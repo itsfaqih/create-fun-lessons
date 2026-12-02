@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawnSync, spawn } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, copyFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
-import { selfcheck, resumeMatches, findChrome, chromeArgs } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
+import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -672,4 +673,204 @@ test('selfcheck exits 1 with the cause, not 3, when the browser drops its DevToo
 test('selfcheck gives up on a browser that stops answering, naming what it waited for', { skip: process.platform === 'win32' }, async () => {
   const { root, dir } = freshCourse()
   await assert.rejects(selfcheck(join(dir, 'index.html'), { chrome: fakeChrome(root, 'silent'), timeoutMs: 1000 }), { message: 'timed out after 1s waiting for the page to open' })
+})
+
+async function withChrome(file, fn) {
+  const profile = mkdtempSync(join(tmpdir(), 'glossary-test-'))
+  const proc = spawn(CHROME, chromeArgs(profile), { stdio: 'ignore' })
+  const gone = new Promise(r => { proc.on('exit', r); proc.on('error', r) })
+  const waiting = new Map()
+  let ws, id = 0
+  const send = (method, params = {}) => new Promise((ok, no) => {
+    waiting.set(++id, [ok, no])
+    ws.send(JSON.stringify({ id, method, params }))
+  })
+  const evalJs = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result?.value
+  }
+  try {
+    let port
+    for (let i = 0; i < 200 && !port; i++) {
+      await sleep(50)
+      const f = join(profile, 'DevToolsActivePort')
+      if (existsSync(f)) port = readFileSync(f, 'utf8').split('\n')[0]
+    }
+    assert.ok(port, 'Chrome started DevTools port')
+    const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json())
+    const page = targets.find(t => t.type === 'page')
+    ws = new WebSocket(page.webSocketDebuggerUrl)
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data)
+      const [ok, no] = waiting.get(m.id) ?? []
+      waiting.delete(m.id)
+      if (m.error) no?.(new Error(m.error.message))
+      else ok?.(m.result)
+    }
+    await send('Runtime.enable')
+    await send('Emulation.setDeviceMetricsOverride', { ...SCREEN, deviceScaleFactor: 1, mobile: false })
+    await send('Page.navigate', { url: pathToFileURL(file).href })
+    for (let i = 0; i < 100; i++) {
+      if (await evalJs("document.readyState === 'complete' && !!document.getElementById('g-open')")) break
+      await sleep(50)
+    }
+    return await fn({ send, evalJs })
+  } finally {
+    ws?.close()
+    for (const signal of ['SIGTERM', 'SIGKILL']) {
+      if (proc.exitCode !== null || proc.signalCode !== null) break
+      proc.kill(signal)
+      await Promise.race([gone, sleep(5000)])
+    }
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) } catch {}
+  }
+}
+
+test('glossary sidebar, fuzzy search, inline term dotted underlines, hover and click-to-pin popovers work end-to-end', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    // 1. Home screen: Glossary button opens sidebar, no duplicate Cheat sheet details
+    const homeState = await evalJs(`(() => {
+      const openBtn = document.getElementById('g-open')
+      const hasCheatSheet = [...document.querySelectorAll('summary')].some(s => /Cheat sheet/i.test(s.textContent))
+      openBtn.click()
+      const opened = !document.getElementById('g-sidebar').hidden && document.getElementById('g-sidebar').classList.contains('is-open')
+      const initialTerms = [...document.querySelectorAll('#g-list dt')].map(el => el.textContent.trim())
+      return { hasOpenBtn: !!openBtn, hasCheatSheet, opened, initialTerms }
+    })()`)
+    assert.equal(homeState.hasOpenBtn, true)
+    assert.equal(homeState.hasCheatSheet, false)
+    assert.equal(homeState.opened, true)
+    assert.deepEqual(homeState.initialTerms, ['Card', 'Visual', 'Hint'])
+
+    // 2. Fuzzy search over term names and definitions
+    const searchResults = await evalJs(`(() => {
+      const search = document.getElementById('g-search')
+      const query = q => {
+        search.value = q
+        search.dispatchEvent(new Event('input'))
+        return {
+          terms: [...document.querySelectorAll('#g-list dt')].map(el => el.textContent.trim()),
+          empty: document.querySelector('#g-list .g-empty')?.textContent || null,
+        }
+      }
+      const subseq = query('vsl')
+      const defInline = query('inline svg')
+      const defFirstTry = query('first try')
+      const ranked = query('card')
+      const none = query('zzzzz')
+      query('')
+      document.getElementById('g-close').click()
+      return { subseq, defInline, defFirstTry, ranked, none, closed: document.getElementById('g-sidebar').hidden }
+    })()`)
+    assert.deepEqual(searchResults.subseq.terms, ['Visual'])
+    assert.deepEqual(searchResults.defInline.terms, ['Visual'])
+    assert.deepEqual(searchResults.defFirstTry.terms, ['Hint'])
+    assert.equal(searchResults.ranked.terms[0], 'Card')
+    assert.deepEqual(searchResults.none.terms, [])
+    assert.equal(searchResults.none.empty, 'No matching terms.')
+    assert.equal(searchResults.closed, true)
+
+    // 3. Inside a lesson: Glossary button accessible, inline .g-term highlighting with dotted underline,
+    //    and no .g-term inside pre, code, svg, or button
+    const lessonState = await evalJs(`(() => {
+      document.querySelector('[data-lesson="u1l1"]').click()
+      const hasBtn = !!document.querySelector('.lesson-top #g-open')
+      const term = document.querySelector('.panel .g-term')
+      const cs = term ? getComputedStyle(term) : null
+      const badAncestors = [...document.querySelectorAll('.panel .g-term')].filter(el => el.closest('pre,code,svg,button')).length
+      const rect = term.getBoundingClientRect()
+      return {
+        hasBtn,
+        termText: term?.textContent,
+        decorationStyle: cs?.textDecorationStyle,
+        decorationLine: cs?.textDecorationLine,
+        badAncestors,
+        x: Math.round(rect.left + rect.width / 2),
+        y: Math.round(rect.top + rect.height / 2),
+      }
+    })()`)
+    assert.equal(lessonState.hasBtn, true)
+    assert.equal(lessonState.termText.toLowerCase(), 'card')
+    assert.equal(lessonState.decorationStyle, 'dotted')
+    assert.match(lessonState.decorationLine, /underline/)
+    assert.equal(lessonState.badAncestors, 0)
+
+    // 4. Hovering .g-term opens popover; moving away closes it
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lessonState.x, y: lessonState.y })
+    const hoverOpen = await evalJs(`(() => {
+      const pop = document.getElementById('g-pop')
+      const r = pop.getBoundingClientRect()
+      return {
+        visible: !pop.hidden,
+        pinned: pop.classList.contains('is-pinned'),
+        text: pop.textContent,
+        inBounds: r.left >= 10 && r.right <= window.innerWidth - 10,
+      }
+    })()`)
+    assert.equal(hoverOpen.visible, true)
+    assert.equal(hoverOpen.pinned, false)
+    assert.match(hoverOpen.text, /Card/)
+    assert.match(hoverOpen.text, /One screen of a lesson/)
+    assert.equal(hoverOpen.inBounds, true)
+
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 })
+    await sleep(250)
+    const hoverClosed = await evalJs("document.getElementById('g-pop').hidden")
+    assert.equal(hoverClosed, true)
+
+    // 5. Clicking .g-term pins popover; moving away does NOT close it; X button closes it
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lessonState.x, y: lessonState.y })
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: lessonState.x, y: lessonState.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: lessonState.x, y: lessonState.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 })
+    await sleep(250)
+    const pinnedStillOpen = await evalJs(`(() => {
+      const pop = document.getElementById('g-pop')
+      return { visible: !pop.hidden, pinned: pop.classList.contains('is-pinned'), hasClose: !!document.getElementById('g-pop-close') }
+    })()`)
+    assert.equal(pinnedStillOpen.visible, true)
+    assert.equal(pinnedStillOpen.pinned, true)
+    assert.equal(pinnedStillOpen.hasClose, true)
+
+    const closedByX = await evalJs(`(() => {
+      document.getElementById('g-pop-close').click()
+      const pop = document.getElementById('g-pop')
+      return { hidden: pop.hidden, pinned: pop.classList.contains('is-pinned') }
+    })()`)
+    assert.equal(closedByX.hidden, true)
+    assert.equal(closedByX.pinned, false)
+
+    // 6. Sidebar inside lesson blocks lesson keyboard shortcuts and closes on Escape;
+    //    and Lesson complete screen has Glossary trigger while keeping a single footer button
+    const shortcutsAndDone = await evalJs(`(() => {
+      document.getElementById('cta').click() // move to MCQ card 2
+      document.getElementById('g-open').click()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))
+      const selectedWhileOpen = !!document.querySelector('.opt.sel')
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      const closedOnEsc = document.getElementById('g-sidebar').hidden
+      // Check SVG card in u1l2 never highlights inside svg
+      startLesson('u1l2')
+      const svgTerms = document.querySelectorAll('svg .g-term').length
+      // Advance to Lesson complete screen
+      L.pos = L.queue.length
+      renderCard()
+      const doneHasBtn = !!document.querySelector('.lesson-top #g-open')
+      const footerBtns = document.querySelectorAll('.footer button').length
+      document.getElementById('g-open').click()
+      const doneOpensSidebar = !document.getElementById('g-sidebar').hidden
+      document.getElementById('g-close').click()
+      return { selectedWhileOpen, closedOnEsc, svgTerms, doneHasBtn, footerBtns, doneOpensSidebar }
+    })()`)
+    assert.equal(shortcutsAndDone.selectedWhileOpen, false)
+    assert.equal(shortcutsAndDone.closedOnEsc, true)
+    assert.equal(shortcutsAndDone.svgTerms, 0)
+    assert.equal(shortcutsAndDone.doneHasBtn, true)
+    assert.equal(shortcutsAndDone.footerBtns, 1)
+    assert.equal(shortcutsAndDone.doneOpensSidebar, true)
+  })
 })

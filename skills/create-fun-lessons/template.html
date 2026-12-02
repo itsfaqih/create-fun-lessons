@@ -29,7 +29,7 @@ body{background:var(--background);color:var(--foreground);font-family:Inter,var(
 @supports (font-variation-settings:normal){body{font-family:InterVariable,var(--font-sans),system-ui,sans-serif}}
 code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 /* Headings: Geist. Body text stays Inter. */
-.hero h1,.unit-head h2,.panel h3,.done h2,.sheet summary{font-family:Geist,InterVariable,Inter,system-ui,sans-serif;font-weight:700}
+.hero h1,.unit-head h2,.panel h3,.done h2,.sheet summary,.g-head h2,.g-pop-head h4{font-family:Geist,InterVariable,Inter,system-ui,sans-serif;font-weight:700}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .cta:focus-visible{outline-color:color-mix(in oklab,var(--foreground) 28%,transparent);outline-offset:3px}
 .wrap{max-width:672px;margin:0 auto;padding:0 16px}
@@ -103,7 +103,7 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 /* lesson */
 .lesson{min-height:100dvh;display:flex;flex-direction:column}
 .lesson-top{display:flex;align-items:center;gap:12px;height:60px}
-.lesson-top .progress{flex:1}
+.lesson-top .progress,.lesson-top .spacer{flex:1}
 .lesson-top .progress>span{transition:width .45s var(--travel)}
 .panel{flex:1;padding:8px 0 24px;animation:in .24s var(--arrive)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -120,7 +120,7 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .panel ol{margin:0 0 12px;padding-left:22px;list-style:decimal}
 .panel li{margin:4px 0}
 .panel b,.panel strong{font-weight:600}
-.panel :not(pre)>code,.fb code,.sheet code{font-size:.86em;background:var(--muted);border:1px solid var(--border);padding:1px 5px;border-radius:5px;word-break:break-word}
+.panel :not(pre)>code,.fb code,.sheet code,.g-list code,.g-pop code{font-size:.86em;background:var(--muted);border:1px solid var(--border);padding:1px 5px;border-radius:5px;word-break:break-word}
 pre{background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:var(--radius);border:1px solid var(--code-line);overflow-x:auto;font-size:13.5px;line-height:1.6;margin:0 0 14px}
 pre code{background:none !important;padding:0 !important;border:0 !important;font-size:inherit !important;color:inherit;word-break:normal}
 pre .hl{background:rgba(250,204,21,.18);border-radius:3px;padding:0 2px;box-shadow:inset 2px 0 0 rgba(250,204,21,.7)}
@@ -303,11 +303,54 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .tile .progress>span{transition:width .6s var(--travel) .45s}
 .recap{width:100%;max-width:440px;text-align:left;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin:4px 0 0;font-size:15px;background:var(--card)}
 .recap b{display:block;margin-bottom:4px;font-weight:600}
+
+/* glossary sidebar & inline term popover */
+.g-trigger{gap:6px;flex:none}
+.g-trigger svg,#g-open svg{width:16px;height:16px}
+.g-backdrop{position:fixed;inset:0;z-index:45;background:oklch(0 0 0 / 40%);opacity:0;transition:opacity .2s var(--arrive)}
+.g-backdrop.is-open{opacity:1}
+.g-sidebar{position:fixed;inset:0 0 0 auto;width:min(360px,100vw);z-index:50;background:var(--background);border-left:1px solid var(--border);box-shadow:-8px 0 32px oklch(0 0 0 / 16%);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .24s var(--travel)}
+.g-sidebar.is-open{transform:none}
+.g-sidebar[hidden],.g-backdrop[hidden],.g-pop[hidden]{display:none !important}
+.g-head{position:sticky;top:0;z-index:1;padding:14px 16px 12px;border-bottom:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;gap:10px;flex:none}
+.g-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.g-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.015em}
+.g-search{width:100%;height:38px;padding:0 12px;font:inherit;font-size:14px;color:var(--foreground);background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-sizing:border-box}
+.g-search:focus{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 35%,transparent)}
+.g-count{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.g-body{flex:1;overflow-y:auto;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+.g-list{margin:0}
+.g-list dt{font-weight:600;margin-top:14px;font-size:15px}
+.g-list dt:first-child{margin-top:6px}
+.g-list dd{margin:3px 0 0;color:var(--muted-foreground);font-size:14px;line-height:1.5}
+.g-empty{margin:24px 0;font-size:14px;color:var(--muted-foreground);text-align:center}
+.g-term{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in oklab,var(--foreground) 45%,transparent);cursor:help;border-radius:3px;transition:background-color .15s,text-decoration-color .15s}
+.g-term:hover,.g-term:focus-visible,.g-term.is-active{background:color-mix(in oklab,var(--uc,var(--primary)) 12%,transparent);text-decoration-color:var(--uc,var(--primary))}
+.g-pop{position:fixed;z-index:40;width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 10px 30px oklch(0 0 0 / 16%),0 2px 6px oklch(0 0 0 / 8%);padding:12px 14px;font-size:14px;line-height:1.5;box-sizing:border-box;animation:rise .16s var(--arrive)}
+.g-pop.is-pinned{border-color:color-mix(in oklab,var(--ring) 70%,var(--border));box-shadow:0 12px 32px oklch(0 0 0 / 20%),0 0 0 1px color-mix(in oklab,var(--ring) 35%,transparent)}
+.g-pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.g-pop-head h4{margin:0;font-size:15px;font-weight:700;line-height:1.3}
+.g-pop-close{flex:none;width:24px;height:24px;min-width:24px;padding:0;margin:-2px -4px 0 0;color:var(--muted-foreground)}
+.g-pop-close svg{width:14px;height:14px}
+.g-pop-def{margin:0;color:var(--muted-foreground);font-size:13.5px}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="g-backdrop" class="g-backdrop" hidden></div>
+<aside id="g-sidebar" class="g-sidebar" aria-label="Glossary" hidden>
+  <div class="g-head">
+    <div class="g-head-row">
+      <h2>Glossary</h2>
+      <button class="btn" data-variant="ghost" data-size="icon" id="g-close" aria-label="Close glossary"></button>
+    </div>
+    <input type="search" id="g-search" class="g-search" placeholder="Search terms or definitions..." aria-label="Search glossary" autocomplete="off" spellcheck="false">
+    <div id="g-count" class="g-count" aria-live="polite"></div>
+  </div>
+  <div class="g-body"><dl id="g-list" class="g-list"></dl></div>
+</aside>
+<div id="g-pop" class="g-pop" role="dialog" aria-label="Term definition" hidden></div>
 <!-- Arrowheads shared by every .viz diagram: marker-end:url(#viz-arrow), or #viz-arrow-hi for a highlighted edge. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <marker id="viz-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z"/></marker>
@@ -461,6 +504,7 @@ const I={
   undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
   grip:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
   trophy:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>',
   ok:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M7 12.5 10.5 16 17 9"/></svg>',
   no:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>',
@@ -471,6 +515,186 @@ const norm=(s,lang)=>{ s=s.trim().replace(/\s+/g,' '); return lang==='shell'?s.r
 const accepts=(c,v)=>{ const n=norm(v,c.lang); return c.accept.some(a=>{ const m=a.match(/^\/(.*)\/([a-z]*)$/s); return m?new RegExp(m[1],m[2]).test(n):norm(a,c.lang)===n; }); };
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const app=document.getElementById('app');
+
+/* ---------- Glossary sidebar & inline term popovers ---------- */
+const plainText=s=>{ const t=document.createElement('template'); t.innerHTML=s; return (t.content.textContent||'').trim(); };
+const G_INDEX=GLOSSARY.map(([termHtml,defHtml],id)=>{
+  const termText=plainText(termHtml), defText=plainText(defHtml);
+  return {id,termHtml,termText,defHtml,defText,termLow:termText.toLowerCase(),defLow:defText.toLowerCase()};
+});
+function subseqScore(needle,hay){
+  if(!needle||!hay) return 0;
+  const idx=hay.indexOf(needle);
+  if(idx!==-1){
+    let s=40+needle.length*4;
+    if(idx===0) s+=30;
+    else if(/[^a-z0-9]/.test(hay[idx-1])) s+=20;
+    if(hay===needle) s+=40;
+    return s-Math.min(idx,20)*0.2;
+  }
+  let hi=0,score=0,streak=0;
+  for(let ni=0;ni<needle.length;ni++){
+    const pos=hay.indexOf(needle[ni],hi);
+    if(pos===-1) return 0;
+    if(pos===hi&&ni>0){ streak++; score+=6+streak*2; }
+    else { streak=0; score+=2; }
+    if(pos===0) score+=12;
+    else if(/[^a-z0-9]/.test(hay[pos-1])) score+=8;
+    hi=pos+1;
+  }
+  return score;
+}
+function fuzzyScore(query,entry){
+  const q=(query||'').trim().toLowerCase();
+  if(!q) return 1;
+  let total=0;
+  for(const tok of q.split(/\s+/)){
+    const ts=subseqScore(tok,entry.termLow), ds=subseqScore(tok,entry.defLow);
+    if(!ts&&!ds) return 0;
+    total+=Math.max(ts*3,ds);
+  }
+  return total;
+}
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const G_BY_LOW=new Map();
+const G_TERMS_RE=(()=>{
+  const eligible=G_INDEX.filter(e=>e.termText.length>=2&&/[a-z0-9]/i.test(e.termText)).sort((a,b)=>b.termText.length-a.termText.length||a.id-b.id);
+  const parts=[];
+  for(const e of eligible){
+    if(G_BY_LOW.has(e.termLow)) continue;
+    G_BY_LOW.set(e.termLow,e.id);
+    const body=escRe(e.termText);
+    parts.push(`${/^\w/.test(e.termText)?'\\b':''}${body}${/\w$/.test(e.termText)?'\\b':''}`);
+  }
+  return parts.length ? new RegExp(parts.join('|'),'gi') : null;
+})();
+const SKIP_TERM='pre,code,svg,button,a,input,textarea,script,style,.g-term,.kicker,.sr';
+const SIDEBAR={open:false,returnFocus:null};
+const POP={mode:'closed',termId:null,anchor:null,timer:null};
+const gBackdrop=document.getElementById('g-backdrop');
+const gSidebar=document.getElementById('g-sidebar');
+const gClose=document.getElementById('g-close');
+const gSearch=document.getElementById('g-search');
+const gCount=document.getElementById('g-count');
+const gList=document.getElementById('g-list');
+const gPop=document.getElementById('g-pop');
+gClose.innerHTML=I.x;
+const glossaryBtn=kind=>!GLOSSARY.length?'':kind==='bar'
+  ? `<button class="btn g-trigger" data-variant="outline" data-size="sm" id="g-open">${I.book}<span>Glossary</span></button>`
+  : `<button class="btn" data-variant="ghost" data-size="icon" id="g-open" aria-label="Open glossary" title="Glossary">${I.book}</button>`;
+const wireGlossaryTrigger=()=>{ const b=document.getElementById('g-open'); if(b) b.onclick=openSidebar; };
+function renderGlossaryList(query){
+  const matches=G_INDEX.map(e=>({e,score:fuzzyScore(query,e)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.e.id-b.e.id);
+  const q=(query||'').trim();
+  gCount.textContent=q?`${matches.length} of ${G_INDEX.length} term${G_INDEX.length===1?'':'s'}`:`${G_INDEX.length} term${G_INDEX.length===1?'':'s'}`;
+  gList.innerHTML=matches.length?matches.map(({e})=>`<dt>${e.termHtml}</dt><dd>${e.defHtml}</dd>`).join(''):'<p class="g-empty">No matching terms.</p>';
+}
+function openSidebar(){
+  if(!GLOSSARY.length) return;
+  closePop();
+  SIDEBAR.open=true;
+  SIDEBAR.returnFocus=document.activeElement;
+  renderGlossaryList(gSearch.value);
+  gBackdrop.hidden=false; gSidebar.hidden=false;
+  gSidebar.offsetWidth;
+  gBackdrop.classList.add('is-open'); gSidebar.classList.add('is-open');
+  gSearch.focus({preventScroll:true});
+}
+function closeSidebar(){
+  if(!SIDEBAR.open) return;
+  SIDEBAR.open=false;
+  gBackdrop.classList.remove('is-open'); gSidebar.classList.remove('is-open');
+  gBackdrop.hidden=true; gSidebar.hidden=true;
+  if(SIDEBAR.returnFocus&&SIDEBAR.returnFocus.isConnected) SIDEBAR.returnFocus.focus({preventScroll:true});
+}
+gClose.onclick=closeSidebar;
+gBackdrop.onclick=closeSidebar;
+gSearch.addEventListener('input',()=>renderGlossaryList(gSearch.value));
+
+function clearPopTimer(){ if(POP.timer){ clearTimeout(POP.timer); POP.timer=null; } }
+function closePop(){
+  clearPopTimer();
+  if(POP.anchor) POP.anchor.classList.remove('is-active');
+  POP.mode='closed'; POP.termId=null; POP.anchor=null;
+  gPop.hidden=true; gPop.classList.remove('is-pinned');
+}
+function scheduleHidePop(){
+  clearPopTimer();
+  POP.timer=setTimeout(()=>{ if(POP.mode==='hover') closePop(); },140);
+}
+function positionPop(anchor){
+  const r=anchor.getBoundingClientRect(), pw=gPop.offsetWidth, ph=gPop.offsetHeight;
+  const vw=window.innerWidth, vh=window.innerHeight, pad=12, gap=8;
+  const left=Math.max(pad,Math.min(r.left+r.width/2-pw/2,Math.max(pad,vw-pw-pad)));
+  let top=r.bottom+gap;
+  if(top+ph>vh-pad && r.top-gap-ph>=pad) top=r.top-gap-ph;
+  top=Math.max(pad,Math.min(top,Math.max(pad,vh-ph-pad)));
+  gPop.style.left=Math.round(left)+'px';
+  gPop.style.top=Math.round(top)+'px';
+}
+function showPop(termEl,mode){
+  const id=+termEl.dataset.termId, entry=G_INDEX[id];
+  if(!entry) return;
+  clearPopTimer();
+  if(POP.anchor&&POP.anchor!==termEl) POP.anchor.classList.remove('is-active');
+  POP.mode=mode; POP.termId=id; POP.anchor=termEl;
+  termEl.classList.add('is-active');
+  gPop.innerHTML=`<div class="g-pop-head"><h4>${entry.termHtml}</h4><button class="btn g-pop-close" data-variant="ghost" data-size="icon" id="g-pop-close" aria-label="Close definition">${I.x}</button></div><div class="g-pop-def">${entry.defHtml}</div>`;
+  gPop.classList.toggle('is-pinned',mode==='pinned');
+  gPop.hidden=false;
+  positionPop(termEl);
+  document.getElementById('g-pop-close').onclick=e=>{ e.stopPropagation(); closePop(); };
+}
+gPop.addEventListener('mouseenter',clearPopTimer);
+gPop.addEventListener('mouseleave',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
+const repositionPop=()=>{ if(POP.mode!=='closed'&&POP.anchor?.isConnected) positionPop(POP.anchor); };
+addEventListener('resize',repositionPop);
+addEventListener('scroll',repositionPop,{passive:true});
+
+function annotateTerms(root){
+  if(!root||!G_TERMS_RE) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode:n=>{
+      if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      const p=n.parentElement;
+      if(!p||p.closest(SKIP_TERM)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const node of nodes){
+    const text=node.nodeValue;
+    G_TERMS_RE.lastIndex=0;
+    if(!G_TERMS_RE.test(text)) continue;
+    G_TERMS_RE.lastIndex=0;
+    const frag=document.createDocumentFragment();
+    let last=0,m;
+    while((m=G_TERMS_RE.exec(text))){
+      if(m.index>last) frag.append(text.slice(last,m.index));
+      const id=G_BY_LOW.get(m[0].toLowerCase());
+      if(id!==undefined){
+        const sp=document.createElement('span');
+        sp.className='g-term';
+        sp.setAttribute('role','button');
+        sp.tabIndex=0;
+        sp.dataset.termId=String(id);
+        sp.textContent=m[0];
+        sp.addEventListener('mouseenter',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
+        sp.addEventListener('mouseleave',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
+        sp.addEventListener('focus',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
+        sp.addEventListener('blur',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
+        sp.addEventListener('click',e=>{ e.stopPropagation(); showPop(sp,'pinned'); });
+        sp.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); showPop(sp,'pinned'); } });
+        frag.append(sp);
+      } else {
+        frag.append(m[0]);
+      }
+      last=m.index+m[0].length;
+    }
+    if(last<text.length) frag.append(text.slice(last));
+    node.replaceWith(frag);
+  }
+}
 
 /* Syntax colouring with highlight.js. A language is `text` (none), `shell`
    (bash), `code` (COURSE.lang), or any highlight.js name. <pre><code> takes
@@ -518,9 +742,10 @@ function wireField(c){
 
 /* ---------- Home ---------- */
 function renderHome(){
+  closePop();
   const doneCount=ALL.filter(l=>S.done[l.id]).length;
   const nx=nextLesson();
-  let h=`<header class="topbar"><div class="wrap"><div class="logo">${COURSE.logoHtml}</div></div></header>
+  let h=`<header class="topbar"><div class="wrap"><div class="logo">${COURSE.logoHtml}</div>${glossaryBtn('bar')}</div></header>
   <main class="wrap"><section class="hero"><h1>${COURSE.heading}</h1>
     <p>${UNITS.length} unit${UNITS.length===1?'':'s'} · ${ALL.length} lesson${ALL.length===1?'':'s'} · ${COURSE.subtitle}</p>
     <div class="overall"><div class="progress" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="${ALL.length}" aria-valuenow="${doneCount}"><span style="width:${doneCount/ALL.length*100}%"></span></div><span>${doneCount} / ${ALL.length} lessons</span></div>
@@ -536,8 +761,7 @@ function renderHome(){
     });
     h+=`</div></section>`;
   });
-  h+=`<details class="sheet"><summary>Cheat sheet</summary><dl>${GLOSSARY.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>
-    <details class="sheet" id="backup" ${CAN_STORE?'':'open'}><summary>Progress code</summary>
+  h+=`<details class="sheet" id="backup" ${CAN_STORE?'':'open'}><summary>Progress code</summary>
       <p class="hint">Copy this code to keep your progress, or to move it to another browser or device. Paste a code below to restore it.</p>
       <textarea id="code" class="codebox" readonly rows="3" aria-label="Your progress code">${encode(S)}</textarea>
       <div class="row"><button class="btn" data-variant="outline" data-size="sm" id="copy">Copy code</button></div>
@@ -546,6 +770,7 @@ function renderHome(){
     </details>
     ${doneCount||S.cur?'<button class="btn reset" data-variant="ghost" data-size="sm" id="reset">Reset progress</button>':''}</main>`;
   app.innerHTML=h;
+  wireGlossaryTrigger();
   app.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>startLesson(b.dataset.lesson));
   const rs=document.getElementById('resume'); if(rs) rs.onclick=()=>startLesson(S.cur.id);
   const msg=document.getElementById('msg');
@@ -619,13 +844,16 @@ function renderCard(){
   if(c.t!=='learn') body+=`<div class="assist" id="assist">${hint}<button class="btn" data-variant="ghost" data-size="sm" id="skipbtn">Skip</button></div>`;
   const btn = c.t==='learn' ? `<button class="btn cta" data-size="lg" id="cta">Continue</button>` : `<button class="btn cta" data-size="lg" id="cta" disabled>Check</button>`;
   app.innerHTML=`<div class="lesson wrap" style="--uc:${u.color}">
-    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Quit lesson">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="prev" aria-label="Previous card" title="Previous card" ${L.pos?'':'disabled'}>${I.back}</button><div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuenow="${Math.round(progressPct())}" aria-valuemin="0" aria-valuemax="100"><span style="width:${L.shown??progressPct()}%"></span></div></div>
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Quit lesson">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="prev" aria-label="Previous card" title="Previous card" ${L.pos?'':'disabled'}>${I.back}</button><div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuenow="${Math.round(progressPct())}" aria-valuemin="0" aria-valuemax="100"><span style="width:${L.shown??progressPct()}%"></span></div>${glossaryBtn('icon')}</div>
     <div class="panel">${body}</div>
     <div class="footer" id="footer"><div class="fb" id="fb" aria-live="assertive"></div>${btn}</div></div>`;
+  closePop();
   highlight(app);
+  annotateTerms(app.querySelector('.panel'));
   const bar=app.querySelector('.lesson-top .progress>span'); bar.offsetWidth; bar.style.width=(L.shown=progressPct())+'%';
   document.getElementById('quit').onclick=leaveLesson;
   document.getElementById('prev').onclick=()=>{ if(L.pos){ L.pos--; renderCard(); } };
+  wireGlossaryTrigger();
   const cta=document.getElementById('cta');
   if(c.t==='learn'){ cta.onclick=()=>{L.pos++; renderCard();}; cta.focus({preventScroll:true}); return; }
   if(c.t==='mcq'||c.t==='fill'){
@@ -817,7 +1045,7 @@ function hintSteps(c){
   return steps;
 }
 function useHint(c,h){
-  if(h.text){ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=h.text; document.getElementById('hints').append(d); }
+  if(h.text){ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=h.text; annotateTerms(d); document.getElementById('hints').append(d); }
   if(h.drop!==undefined){
     const b=app.querySelector(`.opt[data-i="${h.drop}"]`); b.disabled=true; b.classList.add('gone'); b.setAttribute('aria-label','Ruled out by a hint');
     if(L.sel===h.drop){ L.sel=null; b.classList.remove('sel'); b.setAttribute('aria-checked','false'); document.getElementById('cta').disabled=true;
@@ -861,7 +1089,9 @@ function grade(c,ok,skipped=false){
   const footer=document.getElementById('footer'); footer.classList.add(ok?'ok':'no');
   const answer = ok ? '' : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
   document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':''}`;
-  highlight(document.getElementById('fb'));
+  const fb=document.getElementById('fb');
+  highlight(fb);
+  annotateTerms(fb);
   const cta=document.getElementById('cta'); cta.disabled=false; relabel(cta,ok?'Continue':'Got it'); cta.focus({preventScroll:true});
   saveLesson(L.pos+1);
 }
@@ -876,10 +1106,16 @@ function finish(){
   S.done[L.lesson.id]=true; S.cur=null; save();
   const doneCount=ALL.filter(l=>S.done[l.id]).length;
   const u=L.lesson.unit;
-  app.innerHTML=`<div class="lesson wrap"><div class="done"><div class="trophy">${I.trophy}</div><h2>Lesson complete</h2><p>${L.lesson.title}</p>
+  closePop();
+  app.innerHTML=`<div class="lesson wrap" style="--uc:${u.color}">
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Back to map">${I.x}</button><div class="spacer"></div>${glossaryBtn('icon')}</div>
+    <div class="done"><div class="trophy">${I.trophy}</div><h2>Lesson complete</h2><p>${L.lesson.title}</p>
     <div class="tiles"><div class="tile"><small>First try</small><b>${acc}%</b></div><div class="tile" style="--uc:${u.color}"><small>Course</small><b>${doneCount} / ${ALL.length}</b><div class="progress" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="${ALL.length}" aria-valuenow="${doneCount}"><span style="width:${before}%"></span></div></div></div>
     <div class="recap"><b>Remember</b>${L.lesson.recap}</div></div>
     <div class="footer"><button class="btn cta" data-size="lg" id="cta">${nextLesson()?'Next lesson':'Back to map'}</button></div></div>`;
+  annotateTerms(app.querySelector('.recap'));
+  document.getElementById('quit').onclick=leaveLesson;
+  wireGlossaryTrigger();
   const bar=app.querySelector('.tile .progress>span'); bar.offsetWidth; bar.style.width=pct()+'%';
   const n=nextLesson();
   document.getElementById('cta').onclick=()=> n?startLesson(n.id):leaveLesson();
@@ -892,11 +1128,16 @@ addEventListener('popstate',e=>{ if(L&&!e.state?.lesson) showHome(); });
 function shuffle(a){ let b=a.slice(); do{ for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} }while(b.length>1 && b.every((v,k)=>v===k)); return b; }
 
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(SIDEBAR.open){ e.preventDefault(); closeSidebar(); return; }
+    if(POP.mode!=='closed'){ e.preventDefault(); closePop(); return; }
+  }
+  if(SIDEBAR.open) return;
   if(!L || !document.getElementById('cta')) return;
   if(e.target.matches('textarea')) return;
   if(e.target.matches('input')){ if(e.key==='Enter'){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } } return; }
   if(e.key>='1'&&e.key<='9'){ const b=app.querySelector(`.opt[data-i="${+e.key-1}"]`); if(b&&!b.disabled) b.click(); }
-  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
+  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
 });
 renderHome();
 

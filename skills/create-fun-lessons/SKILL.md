@@ -5,7 +5,7 @@ description: Build a complete course of fun, bite-sized lessons as one HTML page
 
 # Create fun lessons
 
-A course is one self-contained HTML page. Its engine, [`template.html`](template.html), holds the lesson map, card player with hints, a Skip button, and instant feedback, retry of missed cards, a Back button to the previous card, overall course progress, saved progress, and reset for one lesson, one unit, or the whole course. You write the content as plain files in a course folder, and [`scripts/lessons.mjs`](scripts/lessons.mjs) builds the page from them. [`references/lessons.md`](references/lessons.md) is the authoring contract: the folder, `course.json`, the lesson file format with an example of every card type, and how to write good cards. Run the CLI with `node` (18 or later); it needs no install.
+A course is one self-contained HTML page. Its engine, [`template.html`](template.html), holds the lesson map, card player with hints, a Skip button, and instant feedback, retry of missed cards, a Back button to the previous card, a searchable glossary sidebar with inline term popovers, overall course progress, saved progress, and reset for one lesson, one unit, or the whole course. You write the content as plain files in a course folder, and [`scripts/lessons.mjs`](scripts/lessons.mjs) builds the page from them. [`references/lessons.md`](references/lessons.md) is the authoring contract: the folder, `course.json`, the lesson file format with an example of every card type, and how to write good cards. Run the CLI with `node` (18 or later); it needs no install.
 
 ## Steps
 
