@@ -110,27 +110,20 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
 
     <article class="tile wide">
       <div class="art">
-        <div class="cfl mini m-write">
-          <div class="kicker">Your turn</div>
-          <div class="q">Add <code>GET /orders/:id</code> to the router.</div>
-          <div class="cols">
-            <pre><code>router.<span class="f">get</span>(<span class="s">'/:id'</span>, <span class="k">async</span> (req, res) =&gt; &#123;
-  <span class="k">const</span> order = <span class="k">await</span> <span class="f">findOrder</span>(req.params.id)
-  <span class="k">if</span> (!order) <span class="k">return</span> res.<span class="f">sendStatus</span>(<span class="n">404</span>)
-  res.<span class="f">json</span>(order)
-&#125;)</code></pre>
-            <div class="rubric">
-              <small>Your answer should</small>
-              <label class="is-on"><span class="box"><P name="check" size={12} /></span>Read the id from <code>req.params</code></label>
-              <label class="is-on"><span class="box"><P name="check" size={12} /></span>Await the lookup</label>
-              <label><span class="box"></span>Answer 404 when no order exists</label>
-            </div>
+        <div class="cfl mini m-blanks">
+          <div class="kicker">Fill the blanks</div>
+          <div class="q">Keep only the open orders.</div>
+          <pre><code>orders.<span class="blank is-done">filter</span>(o =&gt; o.status <span class="blank is-done">===</span> <span class="s">'open'</span>)</code></pre>
+          <p class="crit">2 blanks · 2 spare chips</p>
+          <div class="bank">
+            <span class="chip"><code>map</code></span>
+            <span class="chip"><code>=</code></span>
           </div>
         </div>
       </div>
       <div class="copy">
-        <h3>Written answer</h3>
-        <p>Write code, a script or a short essay. Then compare it with a model answer and tick the rubric you saw before writing.</p>
+        <h3>Fill the blanks</h3>
+        <p>Tap chips into two or more blanks in code or a sentence, with spare distractors to rule out.</p>
       </div>
     </article>
 
@@ -202,13 +195,8 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
   #cards .dollar { color: var(--muted-foreground); margin-right: 10px; }
   #cards .caret { width: 1.5px; height: 18px; margin-left: 2px; background: var(--foreground); }
 
-  #cards .m-write .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
-  #cards .m-write pre { margin: 0; }
-  #cards .rubric { display: grid; gap: 8px; align-content: start; font-size: 14px; }
-  #cards .rubric small { font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
-  #cards .rubric label { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
-  #cards .rubric .box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 5px; border: 1px solid var(--input); color: #fff; }
-  #cards .rubric .is-on .box { background: var(--ok); border-color: var(--ok); }
+  #cards .m-blanks pre { font-size: 13.5px; }
+  #cards .m-blanks .blank.is-done { color: var(--ok); border-bottom: 2px solid var(--ok); min-width: 0; padding: 0 4px; }
 
   #cards .note { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
   #cards .note-body { padding: 28px; display: grid; gap: 16px; align-content: start; height: 100%; }
@@ -230,9 +218,6 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
     #cards .m-mcq .footer { margin: 0 -16px; padding: 14px 16px 32px; }
     #cards .art { height: 230px; }
     #cards .wide .art { height: 250px; }
-    /* Compact: the rubric is the point; the code waits for a wider screen */
-    #cards .m-write .cols { grid-template-columns: minmax(0, 1fr); }
-    #cards .m-write pre { display: none; }
     #cards .copy { padding: 18px 20px 22px; }
   }
 </style>

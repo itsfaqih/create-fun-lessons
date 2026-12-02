@@ -45,10 +45,8 @@ node <skill-dir>/scripts/lessons.mjs build <course-dir>
 - `homeUrl` is the served home (optional; see SKILL.md, Steps).
 - `lang` is the course's main code language, or `text` for a course without code.
 - `languages` (optional) adds highlight.js languages the page does not bundle. Build loads each from the highlight.js CDN.
-- `repo` is the git repo a codebase course teaches, relative to the course folder, or `null` for a library or topic course. Build fails while it is missing. `init` writes it: the repo holding the course folder or the working directory, else the one repo directly inside the working directory, else `null`. When the working directory holds several repos, init leaves it out for you to set. A Sources path may start at the repo root (`src/routes/`) or at its parent, under the repo folder's name (`orders-api/src/routes/`). The page never contains it.
+- `repo` is the git repo a whole-codebase low-level course teaches, relative to the course folder, or `null` for a library, topic, single-feature, or high-level course. Build fails while it is missing. `init` writes it: the repo holding the course folder or the working directory, else the one repo directly inside the working directory, else `null`. When the working directory holds several repos, init leaves it out for you to set. A Sources path may start at the repo root (`src/routes/`) or at its parent, under the repo folder's name (`orders-api/src/routes/`). The page never contains it.
 - Each unit has its own `color`, readable under white text (it fills the unit dot, finished-lesson checks and the Start badge), and a darker `dark` for their borders. `lessons` lists the unit's lesson ids in order; each is the `id:` of a lesson in `lessons/`.
-
-Every unit needs a `write` card, ideally closing the unit.
 
 ## Lesson files
 
@@ -119,7 +117,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
   - `covers:` the syllabus Areas this lesson teaches, comma-separated, matched without regard to case. Build lists the lesson in those rows. An Area whose name holds a comma still matches on one line; the list form (`covers:` then one `- ` line per Area) also works.
   - `terms:` one `- Term: meaning` line per term the lesson introduces (split at the first `: `). The glossary is every lesson's terms, in course order; a term defined twice keeps its first meaning.
 - `## learn: <heading>` starts a learn card. Its body is everything up to the next `## ` line.
-- `## mcq`, `## fill`, `## blanks`, `## order`, `## type` and `## write` start quiz cards made of fields.
+- `## mcq`, `## fill`, `## blanks`, `## order` and `## type` start quiz cards made of fields.
 - A field is `name: value` at the start of a line. A field the card type does not take is an error that lists the fields it does take.
 - A list field is `name:` followed by one `- ` line per item. In `mcq` and `fill` options, mark the right one `- [x]` and every other `- [ ]`.
 - `hint:` is one hint, or a list of hints revealed one at a time.
@@ -127,7 +125,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 
 ### HTML fields
 
-`recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint`, `mcq` options and `rubric` items are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
+`recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint` and `mcq` options are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
 
 - `` `x` `` becomes `<code>x</code>`, escaped for you, so `` `a<b` `` is safe. As in Markdown, a span ends at the next run of the same number of backticks on its line: `` `/` or `?` `` is two spans, and ``` ``x`y`` ``` is code that holds a backtick. An entity in a span stands for its character, so `` `a &lt; b` `` and `` `a < b` `` both show `a < b`. Backticks inside tags, `<pre>` and `<code>` stay as written. A backtick that no run closes is an error; write a literal one as `&#96;`.
 - A ``` fence becomes a code box, `<pre><code class="language-ts">` for ```` ```ts ````, escaped for you. It shows its text exactly, entities included, so write `<` itself; build rejects an entity in a fence named for a language that is not markup (such as ```` ```ts ````). Wrap the part that matters in `«…»` to highlight it. A highlight may run over line breaks, so a highlighted line stays highlighted when you break it to fit the code width. A `«` or `»` without its partner is an error. A fence with no language uses `lang` from course.json.
@@ -137,7 +135,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 
 ### Plain fields
 
-`code`, `model`, `starter`, and the items of `accept`, `items`, `answers`, `extra` and `fill` options are plain text, shown exactly as written, so `«…»` does not highlight there and is an error. Give a one-line value on the field line, or write `name:` and a fence on the next line:
+`code`, and the items of `accept`, `items`, `answers`, `extra` and `fill` options are plain text, shown exactly as written, so `«…»` does not highlight there and is an error. Give a one-line value on the field line, or write `name:` and a fence on the next line:
 
 ````md
 code:
@@ -151,7 +149,7 @@ The fence's language sets the card's `lang`. Alternatively give `lang: shell` as
 
 ### Code width
 
-A phone fits 41 columns of code in a code box, and 36 in the `write` answer editor (`starter`). A longer line scrolls sideways, so build rejects it. A line judged by eye is usually a few columns longer than it looks, so write each line well under the limit and shape the code as you write it:
+A phone fits 41 columns of code in a code box. A longer line scrolls sideways, so build rejects it. A line judged by eye is usually a few columns longer than it looks, so write each line well under the limit and shape the code as you write it:
 
 - Put one statement on a line, and an `if` body on the line below its `if`.
 - Put a comment on its own line above the code, never after it.
@@ -277,42 +275,14 @@ why: `-l` is long format and `-a` includes dotfiles; flags combine in any order.
 
 A one-line answer, checked automatically. It passes when, with whitespace trimmed and collapsed (and a leading `$` dropped for `shell`), it equals any literal in `accept` or matches any entry written as `/regex/flags`. The first `accept` entry is a literal, shown as the answer on a miss. List every real variant: reordered flags, `--long` forms, optional quotes. Anchor regexes with `^…$`. Give at least two hints. `code` is optional plain-text context above the field. Above the field the page states the expected form, then the matching rule ("One command. Spacing and a leading `$` are ignored; capitals count."). `expect` (HTML) replaces the expected form. It describes the answer's form and what the match ignores beyond spacing, such as "One command, flags in any order." or "A method name, without the parentheses.", and never the answer itself. Build rejects an `expect` that contains an answer `accept` takes.
 
-### write
-
-````md
-## write
-q: Write `double(n)`, which returns twice its argument.
-starter:
-```code
-function double(n) {
-  
-}
-```
-model:
-```code
-function double(n) {
-  return n * 2
-}
-```
-rubric:
-- Returns a value with `return`
-- Multiplies `n` by 2 (or adds it to itself)
-hint:
-- A function hands back its result with one keyword.
-- `return n * 2` is one way; there are others.
-why: A function hands its result back with `return`; without it the call yields `undefined`.
-````
-
-For work too open to match by text: code, a script, a config block, or an essay. The `rubric` is the acceptance criteria, listed under "Your answer should" before the learner writes. After Check the learner sees `model`, the sample answer, and ticks each criterion their answer meets: all ticked counts as right, anything less sends the card to the retry queue. Write 2–4 criteria, each a yes-or-no requirement observable in the answer ("Calls `await` on the fetch"). `starter` prefills the field, such as a function signature. A `write` card needs at least two hints. For an essay, leave out `lang` (or give `lang: text`) and write `model` on one line or in a plain fence; for code, give the fence its language.
-
 ## Hints
 
-Every quiz card has a Hint button. Each tap reveals the next step: the card's own `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `type` reveals how the answer starts. A right answer after a hint passes without the first-try bonus. Order hints from gentle to specific, each narrowing the search: the concept, then the file, then the part to change. Build names the cards that need an authored `hint`, and rejects a `type` or `write` card with fewer than two hints, because their automatic help adds no idea.
+Every quiz card has a Hint button. Each tap reveals the next step: the card's own `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `type` reveals how the answer starts. A right answer after a hint passes without the first-try bonus. Order hints from gentle to specific, each narrowing the search: the concept, then the file, then the part to change. Build names the cards that need an authored `hint`, and rejects a `type` card with fewer than two hints, because its automatic help adds no idea.
 
 ## Syntax highlighting
 
 highlight.js colours every code sample, command, and code answer field, live as the learner types. A `lang` is one of:
-- `text`: prose, uncoloured (the default for `type` and `write`)
+- `text`: prose, uncoloured (the default for `type`)
 - `shell`: bash, with command names and flags coloured; a `type` field also gets a `$` prompt
 - `code`: the course language, course.json's `lang`
 - any highlight.js name, such as `python`, `sql`, or `yaml`
@@ -322,9 +292,10 @@ Give every shell fence the language `shell`, and every fence in another language
 ## Writing the cards
 
 - **Bite.** One idea per card. A learn card fits on a phone screen without scrolling past the code sample; `lessons.mjs selfcheck` warns about any learn card taller than a 400x860px screen.
+- **Level.** Pace cards to the learner: `Beginner` introduces every term and concept before quizzing it; `Intermediate` skips basic definitions and tests connections and tradeoffs; `Master` keeps `learn` cards tight and skimmable—leading with architecture, invariants, and gotchas—and quizzes edge cases and judgement.
+- **Goal and depth.** Teach and quiz what serves the learner's stated goal and depth, and cut trivia outside it. For a high-level course on how a feature works, quiz the feature's steps, flows, decisions, and tradeoffs rather than syntax or constructs of the language it happens to be written in. For a low-level course, teach and quiz real names: the actual file, function, arguments, return value, callers, and what breaks when it changes, pointing to real paths so the learner can open the code next.
 - **Picture** every concept that is spatial, a flow, or numeric: a diagram, chart, or illustration in a `learn` card, or in a quiz `q` that asks the learner to read it. Draw it from the patterns in [`visuals.md`](visuals.md).
 - Quiz each new concept within one or two cards of teaching it.
-- **Recall over recognition.** After an `mcq` introduces a command, ask for it again as a `type` card. Close each unit on a `write` card that produces something real: a function, a script, a config block, or a few sentences explaining a design choice.
-- Make wrong options plausible: a real neighbouring file, a real but wrong function. `why` says why the right answer is right, in one or two sentences.
-- **Depth.** Teach each area at the level of real names: the actual file, the function, its arguments and return value, who calls it, and what breaks when it changes. A lesson that only names an area has not taught it yet. Point to real paths, so the learner can open the code next.
+- **Recall over recognition.** Move from recognition (`mcq`, `fill`) to active assembly (`order`, `blanks`) and exact recall (`type`). Every quiz card is checked programmatically.
+- Make wrong options plausible: a real neighbouring file, a real but wrong step or function. `why` says why the right answer is right, in one or two sentences.
 - A lesson holds 3–6 cards, so a bigger area gets more lessons rather than longer ones. Build rejects a lesson with fewer or more.

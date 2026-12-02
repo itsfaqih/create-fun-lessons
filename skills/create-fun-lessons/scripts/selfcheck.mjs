@@ -39,11 +39,18 @@ const LEARN_HEIGHTS = `(async () => {
   return out
 })()`
 
+// Chrome on Linux refuses to start as root with its sandbox on, as it runs in
+// many containers; only there does the self-check turn the sandbox off.
+export const chromeArgs = (profile, { platform = process.platform, uid = process.getuid?.() } = {}) => [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+  ...(platform === 'linux' && uid === 0 ? ['--no-sandbox'] : []), 'about:blank',
+]
+
 export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_000 } = {}) {
   if (!chrome) throw new NoBrowser('no Chrome, Chromium or Edge found; set CHROME_PATH')
   if (typeof WebSocket !== 'function') throw new NoBrowser(`Node ${process.versions.node} has no WebSocket; Node 22 or later runs the self-check`)
   const profile = mkdtempSync(join(tmpdir(), 'selfcheck-'))
-  const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' })
+  const proc = spawn(chrome, chromeArgs(profile), { stdio: 'ignore' })
   const gone = new Promise(r => { proc.on('exit', r); proc.on('error', r) })
   const waiting = new Map(), thrown = new Set()
   let ws, id = 0, step = 'the browser to start', dropped
@@ -62,6 +69,10 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
       if (v) return v
     }
   }
+  // The page plays and measures in one task, so an error a card throws later,
+  // such as an image's onerror, lands after it; a reload or a closed browser
+  // would lose it. Let the page run its queued tasks and a frame first.
+  const settle = () => send('Runtime.evaluate', { expression: 'new Promise(r => requestAnimationFrame(() => setTimeout(r, 250)))', awaitPromise: true })
   try {
     let port
     for (let i = 0; i < 200 && !port && !dropped; i++) {
@@ -92,11 +103,13 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
     await send('Emulation.setDeviceMetricsOverride', { ...SCREEN, deviceScaleFactor: 1, mobile: false })
     await send('Page.navigate', { url: `${pathToFileURL(file)}#selfcheck` })
     const report = await until("document.title.startsWith('Self-check') && (document.getElementById('selfcheck') || document.getElementById('app')).textContent", 'the self-check report')
+    await settle()
     await send('Page.reload')
     const resume = await until("document.getElementById('resume')?.innerText", 'the map\'s resume card after the reload')
     step = 'the learn cards\' heights'
     const measured = await send('Runtime.evaluate', { expression: LEARN_HEIGHTS, awaitPromise: true, returnByValue: true })
     if (measured.exceptionDetails) throw new Error(`measuring learn cards stopped with ${measured.exceptionDetails.exception?.description ?? measured.exceptionDetails.text}`)
+    await settle()
     return { report, resume: resume.replace(/\s+/g, ' ').trim(), tall: measured.result.value.filter(c => c.px > SCREEN.height), thrown: [...thrown] }
   } catch (e) {
     if (thrown.size) e.message += `\nThe page threw:\n${[...thrown].join('\n')}`

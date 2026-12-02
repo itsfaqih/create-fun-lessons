@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
-import { selfcheck, resumeMatches, findChrome } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
+import { selfcheck, resumeMatches, findChrome, chromeArgs } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -49,7 +49,7 @@ test('init then build gives a page that check.mjs passes', () => {
   assert.equal(init.code, 0, init.out)
   const built = lessons(root, 'build', 'my-course')
   assert.equal(built.code, 0, built.out)
-  assert.match(built.out, /^OK: 1 units, 2 lessons, 12 cards, \d+ syllabus rows/)
+  assert.match(built.out, /^OK: 1 units, 2 lessons, 11 cards, \d+ syllabus rows/)
   const checked = run(root, CHECK, 'my-course/index.html')
   assert.equal(checked.code, 0, checked.out)
   assert.match(checked.out, /^OK: /)
@@ -63,6 +63,68 @@ test('init refuses a folder that already has course.json', () => {
   const again = lessons(root, 'init', 'course')
   assert.equal(again.code, 1)
   assert.match(again.out, /course\.json already exists/)
+})
+
+test('init refuses to replace a syllabus.md or lesson file already in the folder', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'syllabus.md'), 'mine\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), 'mine too\n')
+  const r = lessons(root, 'init', 'course')
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /^init would replace course\/syllabus\.md, course\/lessons\/u1\.md; move them aside, or init a new folder\n$/)
+  assert.equal(read(dir, 'syllabus.md'), 'mine\n')
+  assert.equal(read(dir, 'lessons/u1.md'), 'mine too\n')
+  assert.ok(!existsSync(join(dir, 'course.json')))
+})
+
+test('a lesson file reports a number entity past the last character, an empty option list, and a file name that is no id, without crashing', () => {
+  const { root, dir } = freshCourse()
+  const f = join(dir, 'lessons/u1.md')
+  const recap = /^id: u1l2\nrecap: .*$/m.exec(read(f))[0]
+  edit(f, recap, 'id: u1l2\nrecap: Code `&#99999999;` stays as written.')
+  const big = lessons(root, 'build', 'course')
+  assert.equal(big.code, 1, big.out)
+  assert.match(big.out, new RegExp(`^1 problem\\(s\\):\ncourse/lessons/u1\\.md:${lineOf(f, 'recap: Code')}: the learner sees the text "&#99999999;"`), big.out)
+  edit(f, 'id: u1l2\nrecap: Code `&#99999999;` stays as written.', recap)
+  const mcq = /\n## mcq\n[\s\S]*?\n(o:\n(?:- .*\n)+)/.exec(read(f))
+  edit(f, mcq[1], 'o:\n')
+  const empty = lessons(root, 'check', 'course')
+  assert.equal(empty.code, 1)
+  assert.match(empty.out, new RegExp(`\ncourse/lessons/u1\\.md:${lineOf(f, 'o:') }: mcq card \\d: o has no items; o takes a list: "o:" then one "- " line per item, marking the right one \\[x\\]\n`), empty.out)
+  writeFileSync(join(dir, 'lessons/my lesson.md'), STRAY)
+  const named = lessons(root, 'check', 'course')
+  assert.match(named.out, /\ncourse\/lessons\/my lesson\.md:1: the file name "my lesson" is not a lesson id/, named.out)
+})
+
+test('syllabus: a later table is notes, \\| is a literal pipe that build keeps, and a lesson id in a skip reason maps nothing', () => {
+  const { root, dir } = freshCourse()
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Card types | `template.html` \\| `a \\| b` | |\n| Visual patterns | `references/visuals.md` | |\n\nNotes:\n\n| Term | Meaning |\n|---|---|\n| x | y |\n')
+  const r = lessons(root, 'build', 'course')
+  assert.equal(r.code, 0, r.out)
+  assert.match(read(dir, 'syllabus.md'), /^\| Card types \| `template\.html` \\\| `a \\\| b` \| u1l1 \|$/m)
+  assert.match(read(dir, 'syllabus.md'), /\n\| x \| y \|\n$/)
+  edit(join(dir, 'syllabus.md'), '| Visual patterns | `references/visuals.md` | u1l2 |', '| Visual patterns | `references/visuals.md` | skip: taught in u1l2 |')
+  const checked = run(root, CHECK, 'course/index.html')
+  assert.equal(checked.code, 1, checked.out)
+  assert.match(checked.out, /syllabus\.md: lesson "u1l2" is in no row/)
+})
+
+test('check.mjs reports UNITS that is not a list instead of crashing', () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  const page = join(dir, 'index.html')
+  writeFileSync(page, read(page).replace(/const UNITS = [\s\S]*?;\n\nconst GLOSSARY/, 'const UNITS = {};\n\nconst GLOSSARY'))
+  const r = run(root, CHECK, 'course/index.html')
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /\n- UNITS: empty\n/, r.out)
+})
+
+test('selfcheck turns Chrome\'s sandbox off only for root on Linux', () => {
+  assert.ok(chromeArgs('p', { platform: 'linux', uid: 0 }).includes('--no-sandbox'))
+  assert.ok(!chromeArgs('p', { platform: 'linux', uid: 1000 }).includes('--no-sandbox'))
+  assert.ok(!chromeArgs('p', { platform: 'darwin', uid: 0 }).includes('--no-sandbox'))
+  assert.ok(!chromeArgs('p', { platform: 'win32', uid: undefined }).includes('--no-sandbox'))
 })
 
 test('importing the template and building gives back the same content', () => {
@@ -152,7 +214,7 @@ const broken = [
   }],
   ['a lesson of 7 cards', dir => {
     const f = join(dir, 'lessons/u1.md')
-    edit(f, '## order', '## learn: One more\n<p>One more.</p>\n\n## order')
+    edit(f, '## order', '## learn: One more\n<p>One more.</p>\n\n## learn: Two more\n<p>Two more.</p>\n\n## order')
     return [f, lineOf(f, '# Card types'), /the lesson has 7 cards; a lesson holds 3–6, so split it into two lessons, or move a card to the lesson before or after it/]
   }],
   ['a lesson of 1 card', dir => {
@@ -250,7 +312,7 @@ test('check with ids validates only those lessons and units', () => {
   writeFileSync(join(dir, 'lessons/stray.md'), STRAY)
   const one = lessons(root, 'check', 'course', 'u1l1')
   assert.equal(one.code, 0, one.out)
-  assert.match(one.out, /^OK: 1 lessons, 6 cards \(u1l1\)/)
+  assert.match(one.out, /^OK: 1 lessons, 5 cards \(u1l1\)/)
   const other = lessons(root, 'check', 'course', 'u1l2')
   assert.equal(other.code, 1)
   assert.match(other.out, new RegExp(`^1 problem\\(s\\):\ncourse/lessons/u1\\.md:${lineOf(join(dir, 'lessons/u1.md'), '- [ ] v3')}: mcq card 5: mark exactly one o item`))
@@ -304,21 +366,19 @@ test('code with backticks, ${, <T> and a shell line continuation comes through v
     '## learn: Generics', '<p>`id<T>` keeps the type.</p>', '```ts', ts, '```', '',
     '## type', 'q: Run the image once.', 'code:', '```shell', sh, '```',
     'accept:', '- docker run --rm "$IMAGE"', 'expect: One command.', 'hint:', '- Start the container with docker run.', '- Add the flag that removes it on exit.', 'why: `--rm` removes it after.', '',
-    '## write', 'q: Write `id`.', 'starter:', '````ts', 'const s = `${a}`', '````', 'model:', '````ts', ts, '````',
-    'rubric:', '- Takes `<T>`', '- Returns ``x`${y}`` or `x`', 'hint:', '- It returns a string.', '- Wrap the argument in a template.', 'why: Done.', '',
+    '## mcq', 'q: What does `id` take?', 'o:',
+    '- [x] Takes `<T>`', '- [ ] Returns ``x`${y}`` or `x`', '- [ ] Takes nothing', 'why: Done.', '',
   ].join('\n'))
   edit(join(dir, 'course.json'), '"u1l2"', '"u1l2", "u1l3"')
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 0, r.out)
   const lesson = pageData(join(dir, 'index.html')).UNITS[0].lessons[2]
-  const [learn, type, write] = lesson.cards
+  const [learn, type, mcq] = lesson.cards
   assert.equal(learn.body, '<p><code>id&lt;T&gt;</code> keeps the type.</p>\n<pre><code class="language-ts">const s = `${a}-${b}`\nfunction id&lt;T&gt;(x: T): T {\n  return x\n}</code></pre>')
   assert.equal(type.code, sh)
   assert.equal(type.lang, 'shell')
   assert.deepEqual(type.accept, ['docker run --rm "$IMAGE"'])
-  assert.equal(write.model, ts)
-  assert.equal(write.starter, 'const s = `${a}`')
-  assert.deepEqual(write.rubric, ['Takes <code>&lt;T&gt;</code>', 'Returns <code>x`${y}</code> or <code>x</code>'])
+  assert.deepEqual(mcq.o, ['Takes <code>&lt;T&gt;</code>', 'Returns <code>x`${y}</code> or <code>x</code>', 'Takes nothing'])
 
   const again = join(root, 'again')
   copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
@@ -334,7 +394,7 @@ test('a copy of the template with its own storageKey passes check.mjs', () => {
   writeFileSync(join(root, 'syllabus.md'), TWO_ROWS)
   const r = run(root, CHECK, 'index.html')
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^OK: 1 units, 2 lessons, 12 cards, 2 syllabus rows/)
+  assert.match(r.out, /^OK: 1 units, 2 lessons, 11 cards, 2 syllabus rows/)
 })
 
 test('every example in references/lessons.md builds', () => {
@@ -363,7 +423,7 @@ test('every example in references/lessons.md builds', () => {
   const { UNITS } = pageData(join(dir, 'index.html'))
   assert.deepEqual(UNITS[0].lessons.map(l => l.id), ['u1l1', 'u1l2', 'u1l3', 'u1l4'])
   const cards = UNITS[0].lessons.slice(2).flatMap(l => l.cards.map(c => c.t))
-  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'fill', 'learn', 'mcq', 'order', 'type', 'write'])
+  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'fill', 'learn', 'mcq', 'order', 'type'])
 })
 
 test('a unit file of several lessons builds the same page as one file per lesson', () => {
@@ -537,7 +597,7 @@ test('a check of some units skips the repo coverage rule, even with --repo', () 
   gitRepo(join(root, 'other'), ['lib/a.ts'])
   const some = lessons(root, 'check', 'course', 'u1', '--repo', 'other')
   assert.equal(some.code, 0, some.out)
-  assert.match(some.out, /^OK: 2 lessons, 12 cards \(u1\)/)
+  assert.match(some.out, /^OK: 2 lessons, 11 cards \(u1\)/)
   const all = lessons(root, 'check', 'course', '--repo', 'other')
   assert.equal(all.code, 1)
   assert.match(all.out, /course\/syllabus\.md: top-level directory "lib\/" of the repo "other" appears in no Sources cell/)
@@ -556,12 +616,12 @@ test('index.html#selfcheck plays every card at 400px, names a card that sticks o
   assert.equal(lessons(root, 'build', 'wide').code, 0)
   const good = await selfcheck(join(dir, 'index.html'))
   if (good.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
-  assert.match(good.report, /^Self-check PASS\nPlayed 12 cards in 2 lessons in a 400px window: 2 quiz cards skipped twice and 6 answered wrong, then retried with 6 hints and answered right; 6 code blocks checked for colour\./, good.report)
-  assert.match(good.resume, /Continue where you left off\s+Card types\s+Card 2 of 6/)
+  assert.match(good.report, /^Self-check PASS\nPlayed 11 cards in 2 lessons in a 400px window: 2 quiz cards skipped twice and 5 answered wrong, then retried with 5 hints and answered right; 5 code blocks checked for colour\./, good.report)
+  assert.match(good.resume, /Continue where you left off\s+Card types\s+Card 2 of 5/)
   assert.ok(resumeMatches(good.report, good.resume))
   const r = lessons(root, 'selfcheck', 'course')
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^Self-check PASS\n[\s\S]*\nAfter a reload, the map's resume card reads: Continue where you left off Card types Card 2 of 6\nResume OK\.\n$/)
+  assert.match(r.out, /^Self-check PASS\n[\s\S]*\nAfter a reload, the map's resume card reads: Continue where you left off Card types Card 2 of 5\nResume OK\.\n$/)
   const bad = lessons(root, 'selfcheck', 'wide')
   assert.equal(bad.code, 1, bad.out)
   assert.match(bad.out, /^Self-check FAIL: 2 problem\(s\)\n/, bad.out)

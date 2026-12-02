@@ -26,9 +26,9 @@ Ask your agent for a course and it writes a single self-contained HTML file. Ope
 | Learn | Reads one idea, a few sentences and the real code | Not graded |
 | Multiple choice | Picks one option | Automatically |
 | Fill the blank | Chooses the missing piece of a real line of code | Automatically |
+| Fill the blanks | Places chips into two or more blanks in code or a sentence | Automatically |
 | Order | Taps the steps of a flow into sequence | Automatically |
 | Typed answer | Types a command or a one-liner | Automatically, against every accepted form; the card states the expected form and the matching rule |
-| Written answer | Writes code, a script or a short essay | The learner compares it with a model answer and ticks the rubric they were shown before writing |
 
 ## Install
 

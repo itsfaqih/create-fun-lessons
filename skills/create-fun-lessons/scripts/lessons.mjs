@@ -132,7 +132,8 @@ export function parseLessonFile(text, name) {
   const lessons = cuts.slice(0, -1).map((a, k) => {
     const L = parseLesson(blocks.slice(a, cuts[k + 1]))
     L.end = cuts[k + 1] < blocks.length ? blocks[cuts[k + 1]].line - 1 : lines.length
-    if (L.id === undefined && cuts.length === 2) L.id = name
+    if (L.id === undefined && cuts.length === 2 && name !== undefined && !LESSON_ID.test(name)) L.problems.push({ line: L.lines.title, msg: `the file name "${name}" is not a lesson id, so it cannot name this lesson; rename the file with letters, digits, _, . and -, as in u2l1, or add an "id: <lesson id>" line under the # title` })
+    else if (L.id === undefined && cuts.length === 2) L.id = name
     else if (L.id === undefined) L.problems.push({ line: L.lines.title, msg: `this file holds ${cuts.length - 1} lessons, so each needs an "id: <lesson id>" line under its # title` })
     else if (!LESSON_ID.test(L.id)) { L.problems.push({ line: L.lines.fields.id, msg: `id "${L.id}" is not a lesson id; use letters, digits, _, . and -, as in u2l1` }); L.id = undefined }
     L.lesson = { id: L.id, ...L.lesson }
@@ -220,7 +221,7 @@ function parseFields(blocks, spec, what, fileErr) {
       while (end < own.length && (listItem(own[end]) || blank(own[end]))) end++
       const list = own.slice(0, end).filter(listItem)
       stray(own.slice(end))
-      values[key] = listValue(key, f, list.map(x => ({ text: x.text.slice(2), line: x.line })), values, err, fileErr)
+      values[key] = listValue(key, f, list.map(x => ({ text: x.text.slice(2), line: x.line })), values, err, fileErr, b.line)
       continue
     }
     if (f.kind === 'names') { values[key] = rest.split(',').map(s => s.trim()).filter(Boolean); stray(own); continue }
@@ -250,7 +251,7 @@ function hint(key, f) {
 
 // `err` marks the field as reported; `shown` reports what the learner would
 // see wrongly without hiding the schema's other problems with the field.
-function listValue(key, f, items, values, err, shown) {
+function listValue(key, f, items, values, err, shown, fieldLine) {
   if (f.kind === 'names') return items.map(x => x.text.trim()).filter(Boolean)
   if (f.kind === 'terms') return items.flatMap(x => {
     const at = x.text.indexOf(': ')
@@ -271,7 +272,7 @@ function listValue(key, f, items, values, err, shown) {
     return item(m[2], x.line)
   })
   if (right.length === 1) values.a = right[0]
-  else err(items[0]?.line, `mark exactly one ${key} item [x]; ${right.length} are marked`)
+  else err(items[0]?.line ?? fieldLine, items.length ? `mark exactly one ${key} item [x]; ${right.length} are marked` : `${key} has no items; ${hint(key, f)}, marking the right one [x]`)
   return out
 }
 
@@ -629,6 +630,9 @@ function init(dir, from, repo) {
     if (texts.length) files.set(u.id, texts.join('\n'))
   }
   if (failed.length) throw new Error(`${failed.length} lesson(s) cannot be imported:\n- ${failed.join('\n- ')}`)
+  // init writes a new course and never replaces a file someone wrote.
+  const taken = [join(dir, 'syllabus.md'), ...[...files.keys()].map(id => join(dir, 'lessons', `${id}.md`))].filter(f => existsSync(f))
+  if (taken.length) throw new Error(`init would replace ${taken.map(rel).join(', ')}; move ${taken.length > 1 ? 'them' : 'it'} aside, or init a new folder`)
   mkdirSync(join(dir, 'lessons'), { recursive: true })
   // Several candidate repos leave "repo" out, so build asks for it.
   if (repos.length < 2) course.repo = repos.length ? relative(realpathSync(dir), realpathSync(repos[0])).split(sep).join('/') || '.' : null

@@ -233,29 +233,25 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 #viz-arrow path{fill:var(--muted-foreground)}
 #viz-arrow-hi path{fill:var(--foreground)}
 
-/* Answer fields. A code field stacks a transparent textarea/input over a
+/* Answer fields. A code field stacks a transparent input over a
    highlighted <pre> mirror; both share font, padding and wrapping. */
-.entry,.wbox{background:var(--card);border:1px solid var(--input);border-radius:var(--radius);margin-top:6px;box-shadow:0 1px 2px oklch(0 0 0 / 4%);transition:border-color .2s,box-shadow .2s,background-color .2s}
-.entry{display:flex;align-items:center;gap:8px;padding:0 12px}
-.entry:focus-within,.wbox:focus-within{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 35%,transparent)}
+.entry{background:var(--card);border:1px solid var(--input);border-radius:var(--radius);margin-top:6px;box-shadow:0 1px 2px oklch(0 0 0 / 4%);transition:border-color .2s,box-shadow .2s,background-color .2s;display:flex;align-items:center;gap:8px;padding:0 12px}
+.entry:focus-within{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 35%,transparent)}
 .entry .prompt{font-family:"Geist Mono",ui-monospace,monospace;color:var(--muted-foreground)}
 .ed{flex:1;min-width:0;display:grid}
-.ed>*,.wbox>*{grid-area:1/1;min-width:0}
+.ed>*{grid-area:1/1;min-width:0}
 .entry input{border:0;background:none;color:var(--foreground);font:inherit;font-size:16px;padding:10px 0;outline:0;width:100%}
-.wbox{display:grid;overflow:hidden}
-.wbox textarea{border:0;background:none;color:var(--foreground);font:inherit;font-size:16px;line-height:1.5;padding:12px 14px;resize:vertical;outline:0;width:100%;min-height:8.5em}
-.code.entry,.code.wbox{background:var(--code-bg);border-color:var(--code-line)}
+.code.entry{background:var(--code-bg);border-color:var(--code-line)}
 .code .prompt{color:#7f8aa3}
-.code input,.code textarea,.code pre{font:16px/1.5 "Geist Mono",ui-monospace,monospace;letter-spacing:0;tab-size:2;white-space:pre}
-.code input,.code textarea{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--code-text)}
-.code input::selection,.code textarea::selection{background:rgba(130,170,255,.35)}
+.code input,.code pre{font:16px/1.5 "Geist Mono",ui-monospace,monospace;letter-spacing:0;tab-size:2;white-space:pre}
+.code input{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--code-text)}
+.code input::selection{background:rgba(130,170,255,.35)}
 .code pre{margin:0;border-radius:0;border:0;background:none;overflow:hidden;pointer-events:none}
 .code.entry pre{padding:10px 0}
-.code.wbox pre{padding:12px 14px}
-.entry.right,.wbox.right{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
-.entry.wrong,.wbox.wrong{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
-.entry.right:not(.code),.wbox.right:not(.code){background:var(--ok-soft)}
-.entry.wrong:not(.code),.wbox.wrong:not(.code){background:var(--bad-soft)}
+.entry.right{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.entry.wrong{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.entry.right:not(.code){background:var(--ok-soft)}
+.entry.wrong:not(.code){background:var(--bad-soft)}
 .assist{display:flex;gap:8px;margin-top:14px}
 #skipbtn{margin-left:auto}
 .hintbtn{gap:6px}
@@ -266,21 +262,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .hints{display:flex;flex-direction:column}
 .hint-item{background:var(--warn-soft);border:1px solid color-mix(in oklab,var(--warn) 35%,transparent);border-radius:var(--radius);padding:8px 12px;font-size:15px;margin-top:8px;overflow:hidden;animation:open .24s var(--travel),drop .2s .08s var(--arrive) backwards}
 .hint-item:first-child{margin-top:14px}
-.criteria{border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin:0 0 4px;font-size:15px}
-.criteria .kicker{margin:0 0 4px}
-.criteria ul{margin:0;padding-left:20px;list-style:disc}
-.criteria li{margin:3px 0}
 .expect{font-size:14px;color:var(--muted-foreground);margin:0 0 4px}
-.model{margin-top:16px}
-#review>*{animation:rise .24s var(--arrive) backwards}
-#review>:nth-child(2){animation-delay:.06s}
-#review>:nth-child(3){animation-delay:.12s}
-.model p{background:var(--muted);border-radius:var(--radius);padding:10px 14px;font-size:15px}
-.rubric{display:flex;flex-direction:column;gap:8px;margin-top:4px}
-.chk{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;font-size:15px;cursor:pointer;min-height:48px}
-.chk input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--ok)}
-.chk{transition:border-color .2s,background-color .2s}
-.chk:has(input:checked){border-color:var(--ok);background:var(--ok-soft)}
 
 .footer{position:sticky;bottom:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom));--footer-bg:var(--background);--footer-line:var(--border)}
 /* The band and its top line reach the screen edges by a shadow, which paints past the footer without widening the page. */
@@ -349,7 +331,7 @@ const UNITS = [
   id:'u1', title:'Using this template', blurb:'Every card type and visual, once.',
   color:'#1f9d6b', dark:'#157a52',
   lessons:[
-  { id:'u1l1', title:'Card types', recap:'learn teaches; mcq, fill and order check; type and write ask for the answer itself.', cards:[
+  { id:'u1l1', title:'Card types', recap:'learn teaches; mcq, fill, blanks and order check; type asks for the answer itself.', cards:[
     {t:'learn', h:'A learn card', body:`<p>Body is HTML. Use <code>code</code>, lists, and the helpers below.</p>
 <div class="flow"><div class="step">Step one<small>detail</small></div><div class="arrow">↓</div><div class="step">Step two</div></div>
 <div class="where">📄 <code>path/to/file.ts</code></div><div class="tip">A highlighted tip.</div>
@@ -360,7 +342,6 @@ const UNITS = [
     {t:'fill', q:'Fill the blank.', code:`const answer = ____`, o:['42','"forty-two"'], a:0, hint:'The answer is a number, not a string.', why:'The blank is four underscores in <code>code</code>.'},
     {t:'order', q:'Put these in order.', items:['First','Second','Third','Fourth'], why:'Write <code>items</code> in the correct order; the page shuffles them.'},
     {t:'type', q:'List every file, hidden ones included, in long format.', lang:'shell', accept:['ls -la','ls -al','/^ls -l -a$|^ls -a -l$/'], expect:'One command, flags in any order.', hint:['The command that lists files is <code>ls</code>.','Combine two flags: one for long format, one for all files.'], why:'<code>-l</code> is long format and <code>-a</code> includes dotfiles; flags combine in any order.'},
-    {t:'write', q:'Write <code>double(n)</code>, which returns twice its argument.', lang:'code', starter:'function double(n) {\n  \n}', model:'function double(n) {\n  return n * 2\n}', rubric:['Returns a value with <code>return</code>','Multiplies <code>n</code> by 2 (or adds it to itself)'], hint:['A function hands back its result with one keyword.','<code>return n * 2</code> is one way; there are others.'], why:'A function hands its result back with <code>return</code>; without it the call yields <code>undefined</code>.'},
   ]},
   { id:'u1l2', title:'Visuals', recap:'Draw what is spatial, a flow, or numeric: diagrams, charts and illustrations.', cards:[
     {t:'learn', h:'A flow diagram', body:`<p>Draw a branch as a diagram; a straight pipeline fits the <code>.flow</code> helper.</p>
@@ -430,7 +411,7 @@ const UNITS = [
 ];
 
 const GLOSSARY = [
-  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order, type or write.'],
+  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order or type.'],
   ['Visual','A diagram, chart or illustration drawn in inline SVG inside a card.'],
   ['Hint','Help on a quiz card. A right answer after a hint does not count as first try.'],
 ];
@@ -517,13 +498,11 @@ function highlight(root){
   });
 }
 /* Answer field markup: a plain field for text, a highlighted editor for code. */
-/* An answer field without a lang is prose, matching the sample answer. */
 const entryLang=c=>langOf(c.lang||'text');
 function field(c){
-  const lang=entryLang(c), multi=c.t==='write', cls=lang?'code':'';
-  const attrs=`id="entry" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="${!lang&&multi}" aria-label="Your answer"`;
+  const lang=entryLang(c), cls=lang?'code':'';
+  const attrs=`id="entry" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"`;
   const mirror=lang?'<pre aria-hidden="true"><code></code></pre>':'';
-  if(multi) return `<div class="wbox ${cls}" id="entrybox">${mirror}<textarea ${attrs} rows="${lang?8:6}" ${lang?'wrap="off"':''}>${esc(c.starter||'')}</textarea></div>`;
   return `<label class="entry ${cls}" id="entrybox">${c.lang==='shell'?'<span class="prompt">$</span>':''}<span class="ed">${mirror}<input ${attrs}></span></label>`;
 }
 function wireField(c){
@@ -634,8 +613,6 @@ function renderCard(){
     body=`<div class="kicker">${c._retry?'Try again':'Fill the blanks'}</div><h3>${c.q}</h3>${blanksMarkup(c)}<p class="expect">${blanksExpect(c)}</p><div class="bank chips" id="bank">${c._bank.map(i=>`<button class="chip" data-i="${i}">${esc(blankPool(c)[i])}</button>`).join('')}</div><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='type'){
     body=`<div class="kicker">${c._retry?'Try again':'Type the answer'}</div><h3>${c.q}</h3>${c.code?`<pre><code class="language-${c.lang||'code'}">${esc(c.code)}</code></pre>`:''}<p class="expect" id="expect">${expectText(c)}</p>${field(c)}`;
-  } else if(c.t==='write'){
-    body=`<div class="kicker">${c._retry?'Try again':'Your turn'}</div><h3>${c.q}</h3><div class="criteria" id="criteria"><div class="kicker">Your answer should</div><ul>${c.rubric.map(r=>`<li>${r}</li>`).join('')}</ul></div>${field(c)}<div id="review"></div>`;
   }
   const hint = L.steps.length ? `<button class="btn hintbtn" data-variant="outline" data-size="sm" id="hintbtn">${I.bulb}<span>Hint</span><small id="hintleft">${L.steps.length}</small></button>` : '';
   if(L.steps.length) body+=`<div class="hints" id="hints" aria-live="polite"></div>`;
@@ -666,12 +643,11 @@ function renderCard(){
     const left=L.steps.length-L.hinted, n=document.getElementById('hintleft');
     if(left){ n.textContent=left; roll(n); }
     else { hb.disabled=true; n.style.opacity=0; setTimeout(()=>n.hidden=true,200); const t=hb.querySelector('span'); t.textContent='No more hints'; roll(t); } };
-  if(c.t==='type'||c.t==='write'){
-    const en=wireField(c), start=c.starter||'';
-    en.oninput=()=>{ cta.disabled=!en.value.trim()||en.value===start; };
-    if(c.t==='write') en.onkeydown=e=>{ if(e.key==='Tab'&&!e.shiftKey&&entryLang(c)&&!en.readOnly){ e.preventDefault(); en.setRangeText('  ',en.selectionStart,en.selectionEnd,'end'); en.dispatchEvent(new Event('input')); } };
+  if(c.t==='type'){
+    const en=wireField(c);
+    en.oninput=()=>{ cta.disabled=!en.value.trim(); };
   }
-  cta.onclick=()=> L.phase==='answer' ? check(c) : L.phase==='review' ? grade(c,[...app.querySelectorAll('.rubric input')].every(x=>x.checked)) : next(c);
+  cta.onclick=()=> L.phase==='answer' ? check(c) : next(c);
 }
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* FLIP: an element that moved glides from where it was to where it now sits. */
@@ -857,7 +833,6 @@ function fillCode(c,sel){
   return parts.join(filler);
 }
 function check(c){
-  if(c.t==='write') return review(c);
   let ok;
   if(c.t==='order') ok=L.order.every((v,k)=>v===k);
   else if(c.t==='blanks'){ const pool=blankPool(c); ok=L.fills.every((j,k)=>pool[j]===c.answers[k]); }
@@ -865,19 +840,6 @@ function check(c){
   else ok=L.sel===c.a;
   grade(c,ok);
 }
-/* A write card is self-graded: show the sample answer and the rubric, and the
-   learner ticks each point their answer covers. All ticked counts as right. */
-function review(c){
-  L.phase='review'; document.getElementById('assist').remove(); document.getElementById('criteria').remove();
-  document.getElementById('entry').readOnly=true;
-  const box=document.getElementById('review');
-  box.innerHTML=`<div class="model"><div class="kicker">Sample answer</div>${modelMarkup(c)}</div>
-    <div class="kicker">Tick each point your answer meets</div><div class="rubric">${c.rubric.map(r=>`<label class="chk"><input type="checkbox"><span>${r}</span></label>`).join('')}</div>`;
-  highlight(box);
-  const cta=document.getElementById('cta'); relabel(cta,'Done');
-  box.scrollIntoView({behavior:'smooth',block:'start'});
-}
-const modelMarkup=c=>(c.lang||'text')==='text' ? `<p>${esc(c.model).replace(/\n/g,'<br>')}</p>` : `<pre><code class="language-${c.lang}">${esc(c.model)}</code></pre>`;
 /* A skip counts as a miss and shows the answer. A skipped retry does not come
    back again, so Skip always moves the lesson forward. */
 function grade(c,ok,skipped=false){
@@ -889,16 +851,15 @@ function grade(c,ok,skipped=false){
   else { L.missed.add(key); again=!(skipped&&c._retry); if(again) L.queue.push({...c,_retry:true,_shuffled:null,_bank:null}); }
   if(c.t==='order'){ document.getElementById('slots').classList.add(ok?'right':'wrong'); }
   else if(c.t==='blanks'){ const pool=blankPool(c); app.querySelectorAll('#cloze .slot').forEach((s,k)=>{ s.disabled=true; s.classList.remove('next'); s.classList.add(pool[L.fills[k]]===c.answers[k]?'right':'wrong'); }); }
-  else if(c.t==='type'||c.t==='write'){
+  else if(c.t==='type'){
     const en=document.getElementById('entry'); en.readOnly=true;
     document.getElementById('entrybox').classList.add(ok?'right':'wrong');
-    app.querySelectorAll('.rubric input').forEach(x=>x.disabled=true);
   }
   else {
     app.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; const i=+b.dataset.i; if(i===c.a && ok) b.classList.add('right'); if(i===L.sel && !ok) b.classList.add('wrong'); });
   }
   const footer=document.getElementById('footer'); footer.classList.add(ok?'ok':'no');
-  const answer = ok ? '' : c.t==='write' ? (skipped ? `<p><b>Sample answer:</b></p>${modelMarkup(c)}` : '<p>Compare your answer with the sample above.</p>') : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
+  const answer = ok ? '' : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
   document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':''}`;
   highlight(document.getElementById('fb'));
   const cta=document.getElementById('cta'); cta.disabled=false; relabel(cta,ok?'Continue':'Got it'); cta.focus({preventScroll:true});
@@ -960,9 +921,8 @@ async function selfCheck(){
     if(page>w+1) fail(at,`the page is wider than the window (${page}px in ${w}px)`);
     app.querySelectorAll('*').forEach(el=>{
       if(el.closest('[aria-hidden="true"]')||out.some(o=>o.contains(el))) return;
-      /* An answer field is judged on its starter; once answered, a long typed line may scroll. */
-      if(el.matches('pre,textarea')){ if(!el.readOnly&&el.scrollWidth>el.clientWidth+1){ out.push(el); const long=(el.value??el.textContent).split('\n').reduce((a,b)=>b.length>a.length?b:a); fail(at,`the code line "${long.trim().slice(0,40)}" scrolls sideways (${el.scrollWidth}px of content in ${el.clientWidth}px)`); } return; }
-      if(el.closest('pre,textarea')) return;
+      if(el.matches('pre')){ if(el.scrollWidth>el.clientWidth+1){ out.push(el); const long=el.textContent.split('\n').reduce((a,b)=>b.length>a.length?b:a); fail(at,`the code line "${long.trim().slice(0,40)}" scrolls sideways (${el.scrollWidth}px of content in ${el.clientWidth}px)`); } return; }
+      if(el.closest('pre')) return;
       const r=el.getBoundingClientRect();
       if(r.width&&(r.right>w+1||r.left<-1)){ out.push(el); fail(at,`${name(el)} sticks out past the window (${Math.round(r.left)} to ${Math.round(r.right)}px of ${w}px)`); }
     });
@@ -990,7 +950,6 @@ async function selfCheck(){
         click($(`#bank .chip[data-i="${right?free.find(j=>pool[j]===a):free.find(j=>pool[j]!==a)??free[0]}"]`)); });
     }
     if(c.t==='type') type(right?c.accept[0]:'self-check wrong answer');
-    if(c.t==='write'){ type(right?c.model:'self-check wrong answer'); click(cta()); if(right) app.querySelectorAll('.rubric input').forEach(click); }
     click(cta());
   };
   look('map');

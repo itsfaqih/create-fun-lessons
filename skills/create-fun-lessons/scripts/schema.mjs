@@ -17,25 +17,23 @@
 export const BUNDLED = 'bash c cpp csharp css diff go graphql ini java javascript json kotlin less lua makefile markdown objectivec perl php php-template plaintext python python-repl r ruby rust scss shell sql swift typescript vbnet wasm xml yaml js jsx ts tsx sh zsh html svg py rb rs kt yml golang console'.split(' ')
 
 // Characters of Geist Mono that fit one code line at a 400px viewport, measured
-// in a browser: a <pre> (13.5px, 8.1px a character) fits 41 (36 at 360px); the
-// write card's answer editor (16px) fits 36 (32 at 360px).
-export const CODE_COLUMNS = { pre: 41, editor: 36 }
+// in a browser: a <pre> (13.5px, 8.1px a character) fits 41 (36 at 360px).
+export const CODE_COLUMNS = { pre: 41 }
 
 // Field kinds: html (the engine inserts it as markup), plain (the engine
 // escapes it), lang, index (set by the [x] option). `list`: 'list' is an array,
 // 'choices' an array whose [x] item sets `a`, 'maybe' a string or an array.
-// `shows(c)` names the code surface a plain field appears in ('pre' or
-// 'editor'), or null where the engine wraps it.
+// `shows(c)` names the code surface a plain field appears in ('pre'), or null
+// where the engine wraps it.
 const html = o => ({ kind: 'html', ...o })
 const plain = o => ({ kind: 'plain', ...o })
 const q = html({ required: true })
 const why = html({ required: true })
 const hint = html({ list: 'maybe' })
-// Only a type or write card's own hints narrow an open answer; the automatic help adds no idea.
+// Only a type card's own hints narrow an open answer; the automatic help adds no idea.
 const hints = html({ list: 'maybe', min: 2, about: 'hints as a list, gentle to specific: the idea first, then where to look or how the answer is built' })
 const lang = { kind: 'lang' }
 const a = { kind: 'index' }
-const isText = c => (c.lang || 'text') === 'text'
 const fewOptions = c => Array.isArray(c.o) && c.o.length < 3
 const str = v => typeof v === 'string' && v.trim().length > 0
 
@@ -83,9 +81,6 @@ export const CARD_TYPES = {
       if (leak) err(`expect shows "${leak}", an answer accept takes, so the learner reads the answer before typing it; describe its form and what the match ignores instead, such as "One command, flags in any order." or "A method name, without the parentheses."`, 'expect')
     },
   },
-  write: {
-    fields: { q, lang, starter: plain({ shows: c => isText(c) ? null : 'editor' }), model: plain({ required: true, about: 'the sample answer', shows: c => isText(c) ? null : 'pre' }), rubric: html({ list: 'list', required: true, min: 2, max: 4, about: 'criteria' }), hint: hints, why },
-  },
 }
 
 export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } = {}) {
@@ -120,7 +115,6 @@ export function validateUnit(u, ui, { languages = [] } = {}) {
   for (const k of ['title', 'blurb']) if (!str(u?.[k])) err(`missing ${k}`)
   for (const k of ['color', 'dark']) if (!/^#[0-9a-f]{6}$/i.test(u?.[k] ?? '')) err(`${k} must be #rrggbb`)
   if (!Array.isArray(u?.lessons) || !u.lessons.length) { err('no lessons'); return problems }
-  if (!u.lessons.some(l => l?.cards?.some?.(c => c?.t === 'write'))) err('needs at least one write card, ideally closing the unit')
   for (const l of u.lessons) problems.push(...validateLesson(l, { languages }))
   return problems
 }
@@ -217,13 +211,17 @@ function checkWidth(text, surface, blankCols, err) {
     const fix = blank ? 'so shorten the longest chip or break the line'
       : /\s/.test(trimmed) ? 'so break it over lines'
       : 'and it has no space, so break it after a "(" or before a ".", or shorten it; a long URL reads fine in the text, which wraps'
-    err(`code line "${start}" is ${width} columns${blank}; ${cols} fit ${surface === 'editor' ? 'the answer editor' : 'a code box'} on a phone without sideways scrolling, ${fix}`, plain)
+    err(`code line "${start}" is ${width} columns${blank}; ${cols} fit a code box on a phone without sideways scrolling, ${fix}`, plain)
   }
 }
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+// A number past the last code point is no character, so it stays as written.
 export function decode(s) {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
-    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e.toLowerCase()] ?? m)
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m
+    const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)
+    return n <= 0x10ffff ? String.fromCodePoint(n) : m
+  })
 }
 
 // What the learner would see that no author means, on the 0-based line of
@@ -249,20 +247,25 @@ export function shownProblems(value, kind = 'html') {
 }
 
 // syllabus.md: a markdown table | Area | Sources | Lessons |, one row per part
-// of the subject. The first table line is the header.
+// of the subject. The first table line is the header, and the table ends at
+// the first line after it that is not a table line, so later tables are notes.
+// As in Markdown, \| in a cell is a literal pipe; `cells` keeps it escaped so
+// a row written back stays one row.
 export function parseSyllabus(text) {
   const rows = [], problems = []
-  let header = false, n = 0
+  let header = false, ended = false, n = 0
   text.split('\n').forEach((raw, i) => {
     const line = raw.trim()
-    if (!line.startsWith('|')) return
+    if (ended) return
+    if (!line.startsWith('|')) { ended = header; return }
     if (!header) { header = true; return }
     if (/^\|[\s:|-]+\|$/.test(line)) return
-    const cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
-    const at = { line: i + 1, n: ++n, area: cells[0] || '?' }
+    const cells = line.replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim())
+    const unpipe = c => c.replace(/\\\|/g, '|')
+    const at = { line: i + 1, n: ++n, area: unpipe(cells[0]) || '?' }
     if (cells.length < 3 || !cells[0] || !cells[1]) return problems.push({ syllabus: at, msg: 'needs Area, Sources and Lessons cells' })
     const skip = /^skip:/i.test(cells[2])
-    rows.push({ ...at, cells, sources: cells[1], lessons: cells[2], skip })
+    rows.push({ ...at, cells, sources: unpipe(cells[1]), lessons: unpipe(cells[2]), skip })
     if (skip && !cells[2].slice(5).trim()) problems.push({ syllabus: at, msg: 'skip needs a reason' })
   })
   if (!rows.length) problems.push({ syllabus: {}, msg: 'has no table rows' })
@@ -280,7 +283,8 @@ export function checkSyllabus(text, lessonIds) {
     if (!listed.length) problems.push({ syllabus: r, msg: 'lists no lessons; add lesson ids or skip: <reason>' })
     for (const id of listed) if (!ids.has(id)) problems.push({ syllabus: r, msg: `lesson "${id}" does not exist` })
   }
-  const taught = new Set(rows.flatMap(r => r.lessons.split(/[\s,]+/)))
+  // A skip row's reason is prose; a lesson id in it maps nothing.
+  const taught = new Set(rows.filter(r => !r.skip).flatMap(r => r.lessons.split(/[\s,]+/)))
   for (const id of ids) if (!taught.has(id)) problems.push({ syllabus: {}, msg: `lesson "${id}" is in no row; map it to the area it teaches` })
   return { rows, problems }
 }

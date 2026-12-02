@@ -13,7 +13,8 @@ import { validateCourse, checkSyllabus, checkRepoCoverage } from './schema.mjs'
 const BLOCK = /\/\* ===== COURSE CONTENT[\s\S]*?\*\/([\s\S]*?)\/\* ===== END COURSE CONTENT ===== \*\//
 
 // The page's content block as data, and the extra highlight.js languages its
-// script tags load. Throws an Error whose message says what is wrong.
+// script tags load. Throws an Error whose message says what is wrong. The
+// block runs as JavaScript, so only pages this skill built are loaded.
 export function loadPage(html) {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1]
   if (!script) throw new Error('no inline <script> found')
@@ -35,9 +36,11 @@ export function trackedFiles(repo) {
 // counts. `syllabus` is the text of syllabus.md, or null when it is missing.
 export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 'syllabus.md' } = {}) {
   const { data, languages } = loadPage(html)
-  const { UNITS } = data
+  // validateCourse reports a malformed UNITS; the counts skip what is not a list.
+  const units = Array.isArray(data.UNITS) ? data.UNITS : []
+  const lessons = units.flatMap(u => Array.isArray(u?.lessons) ? u.lessons : [])
   const problems = validateCourse(data, { languages })
-  const lessonIds = (Array.isArray(UNITS) ? UNITS : []).flatMap(u => Array.isArray(u?.lessons) ? u.lessons.map(l => l?.id).filter(Boolean) : [])
+  const lessonIds = lessons.map(l => l?.id).filter(Boolean)
   let rows = []
   if (syllabus === null) problems.push({ syllabus: {}, msg: `missing beside the page (${syllabusPath})` })
   else {
@@ -46,8 +49,7 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
     problems.push(...s.problems)
     if (repoFiles) problems.push(...checkRepoCoverage(rows, repoFiles, repoName))
   }
-  const lessons = (UNITS ?? []).flatMap(u => u?.lessons ?? [])
-  const counts = { units: UNITS?.length ?? 0, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (l?.cards?.length ?? 0), 0), rows: rows.length }
+  const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length }
   return { problems: problems.map(formatProblem), counts }
 }
 
