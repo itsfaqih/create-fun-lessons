@@ -1,6 +1,6 @@
 # Visuals
 
-Patterns for drawing a concept inside a card: diagrams, charts, and illustrations. Each is inline SVG coloured by the page's `.viz` classes, so it follows the light and dark themes, scales to the card, and needs nothing beyond the page itself. The template's sample lesson `u1l2` shows each kind running.
+Patterns for drawing a concept inside a card: static diagrams, charts, and illustrations, plus interactive visuals where the learner steps, inspects, toggles, tweaks inputs, or drives a state machine. Each uses inline SVG coloured by the page's `.viz` classes, so it follows the light and dark themes, scales to the card, and needs nothing beyond the page itself. The template's sample lesson `u1l2` shows static visuals and `u1l3` shows interactive ones.
 
 ## Picking a pattern
 
@@ -13,8 +13,14 @@ Patterns for drawing a concept inside a card: diagrams, charts, and illustration
 | sizes to compare | [Bar chart](#bar-chart) |
 | a value changing over time or input | [Line chart](#line-chart) |
 | a shape: memory, an array, layers, a tree | [Illustration](#illustrations) |
+| a trace over time, or code synced with a diagram | [Interactive: Step](#step) |
+| parts of a system with details on tap | [Interactive: Inspect](#inspect) |
+| two branches or a before/after tradeoff | [Interactive: Switch](#switch) |
+| inputs affecting cells, bars, curves, or shapes | [Interactive: Param](#param) |
+| a lifecycle with valid and blocked transitions | [Interactive: Machine](#machine) |
+| custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
 
-A visual earns its card when the learner would otherwise hold the picture in their head. Put it in a `learn` card's `body`, or in a quiz `q` after the question text, so the learner reads the picture to answer. In a quiz, draw every part neutrally: a highlighted box gives the answer away.
+A visual earns its card when the learner would otherwise hold the picture in their head. Put it in a `learn` card's `body`, or in a quiz `q` after the question text, so the learner reads or manipulates the picture to answer. In a static `mcq` or `hotspot` quiz, draw every part neutrally: a highlighted box gives the answer away.
 
 ## The frame
 
@@ -162,3 +168,186 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 ```
 
 **Trees** for file layouts, DOM, and ASTs: a file layout reads best as a `<pre><code class="language-text">` tree; draw a DOM or AST as `box` nodes with `edge`s fanning down, at most three levels and four leaves across.
+
+## Interactive visuals
+
+Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body or a quiz `q`. Separate its parts with `---`:
+
+```text
+```viz
+{ JSON spec }
+---
+<svg viewBox="0 0 320 H" role="img" aria-label="…">…</svg>   (optional for auto-rendered modes)
+---
+// JS widget body                                           (widget mode only)
+```
+```
+
+- **Target elements by `data-id`.** Give any SVG `<rect>`, `<path>`, `<text>`, or `<g>` a `data-id="name"` attribute so `step`, `inspect`, `switch`, `param` (`custom`), `machine`, or `hotspot` can highlight, dim, hide, or update it.
+- **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
+- **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
+- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, or `machine` whenever one fits; `scripts/schema.mjs` validates their `data-id` references, expressions, code lines, and transitions at build time. Use `widget` only when a concept needs custom scripted drawing.
+
+### Step
+
+Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). Optional `"code"` and `"lang"` show a syntax-highlighted snippet synced via 1-based `"lines"` (each code line must fit 41 columns).
+
+````md
+```viz
+{
+  "type": "step",
+  "caption": "Read-through cache on a miss.",
+  "lang": "js",
+  "code": "const hit = cache.get(key)\nif (!hit) {\n  const row = db.query(id)\n  cache.set(key, row)\n}",
+  "steps": [
+    { "note": "Check `cache` first.", "hi": ["app", "e1", "cache"], "text": { "stat": "miss" }, "lines": [1] },
+    { "note": "Query `db` on a miss.", "done": ["app", "cache"], "hi": ["e2", "db"], "text": { "stat": "1 row" }, "lines": [2, 3] },
+    { "note": "Write back to `cache`.", "done": ["db"], "hi": ["cache", "e3", "app"], "text": { "stat": "saved" }, "lines": [4] }
+  ]
+}
+---
+<svg viewBox="0 0 320 96" role="img" aria-label="App checks Cache, misses to Database, and saves the row.">
+  <rect class="box" data-id="app" x="8" y="24" width="76" height="34" rx="8"/><text x="46" y="41" dy=".35em" text-anchor="middle">App</text>
+  <rect class="box" data-id="cache" x="122" y="24" width="76" height="34" rx="8"/><text x="160" y="41" dy=".35em" text-anchor="middle">Cache</text>
+  <rect class="box soft" data-id="db" x="236" y="24" width="76" height="34" rx="8"/><text x="274" y="41" dy=".35em" text-anchor="middle">DB</text>
+  <path class="edge" data-id="e1" d="M84 35H120"/>
+  <path class="edge" data-id="e2" d="M198 41H234"/>
+  <path class="edge back" data-id="e3" d="M122 49H86"/>
+  <text class="sub" data-id="stat" x="160" y="80" text-anchor="middle">idle</text>
+</svg>
+```
+````
+
+### Inspect
+
+Tap-to-inspect hotspots (`items` maps `data-id` -> `{ title, detail, where?, edges?, related? }`, optional `"initial"` and `"dimOthers": true|false`).
+
+````md
+```viz
+{
+  "type": "inspect",
+  "caption": "Tap any box to trace its edges.",
+  "initial": "router",
+  "items": {
+    "router": { "title": "Router", "where": "src/routes.ts", "detail": "Matches path to handler.", "edges": ["e-rh"], "related": ["handlers"] },
+    "handlers": { "title": "Handlers", "where": "src/orders.ts", "detail": "Validates input and calls Redis.", "edges": ["e-rh"] }
+  }
+}
+---
+<svg viewBox="0 0 320 60" role="img" aria-label="Router forwards requests to Handlers.">
+  <rect class="box" data-id="router" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Router</text>
+  <path class="edge" data-id="e-rh" d="M120 30H198"/>
+  <rect class="box" data-id="handlers" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Handlers</text>
+</svg>
+```
+````
+
+### Switch
+
+A 2–4 tab segmented switcher toggling `hi`, `dim`, `show`, `hide`, `text`, and `attrs` on one SVG.
+
+````md
+```viz
+{
+  "type": "switch",
+  "caption": "Toggle query strategy.",
+  "views": [
+    { "label": "N+1 queries", "note": "Runs 21 round trips.", "hi": ["b1"], "text": { "v1": "21" }, "attrs": { "b1": { "width": 168 } } },
+    { "label": "Single JOIN", "note": "Runs 1 query.", "hi": ["b1"], "text": { "v1": "1" }, "attrs": { "b1": { "width": 12 } } }
+  ]
+}
+---
+<svg viewBox="0 0 320 44" role="img" aria-label="Round trips: 21 for N+1 vs 1 for Single JOIN.">
+  <path class="axis" d="M76 4V40"/>
+  <text x="68" y="22" dy=".35em" text-anchor="end">Queries</text><rect class="fill" data-id="b1" x="76" y="12" width="168" height="20" rx="3"/><text class="mono" data-id="v1" x="250" y="22" dy=".35em">21</text>
+</svg>
+```
+````
+
+### Param
+
+Live parameter playground with 1–3 controls (`stepper`, `range`, or `toggle`) driving one of four renderers:
+- `cells`: 2–6 array cells (`items`), `highlight` expression (vars: controls + `i`, `len`), optional `pointers` (`{ label, at, hi?, align? }`), optional `output` template (`{selected}`, `{count}`, `{ctrlId}`).
+- `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`).
+- `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`).
+- `custom`: requires inline `<svg>` + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`).
+
+Expressions are pure (no `eval`): `+ - * / % **`, comparisons `== != < <= > >=`, logic `&& || ! ?:`, string literals `'...'`, and functions `min max abs floor ceil round pow sqrt log2 clamp`.
+
+````md
+```viz
+{
+  "type": "param",
+  "kind": "cells",
+  "caption": "Adjust `start` and `end`.",
+  "ariaLabel": "Interactive slice of 5 letters",
+  "controls": [
+    { "id": "start", "label": "start", "kind": "stepper", "min": 0, "max": 5, "value": 1 },
+    { "id": "end", "label": "end", "kind": "stepper", "min": 0, "max": 5, "value": 3 }
+  ],
+  "items": ["'a'", "'b'", "'c'", "'d'", "'e'"],
+  "highlight": "i >= start && i < end",
+  "pointers": [
+    { "label": "start", "at": "start", "hi": true },
+    { "label": "end", "at": "end" }
+  ],
+  "output": "slice({start}, {end}) -> [{selected}]"
+}
+```
+````
+
+### Machine
+
+Finite-state simulator (2–5 states, 1–4 events) with auto-laid-out SVG (or custom inline `<svg>` with `data-id` for each state and optional `edge` IDs on transitions). Unavailable events stay clickable and explain why they are blocked (`blocked["state:event"]`).
+
+````md
+```viz
+{
+  "type": "machine",
+  "caption": "Circuit breaker lifecycle.",
+  "ariaLabel": "Circuit breaker states: Closed, Open, Half-open.",
+  "initial": "closed",
+  "states": [
+    { "id": "closed", "label": "Closed", "note": "Requests flow normally." },
+    { "id": "open", "label": "Open", "note": "Requests fail fast." },
+    { "id": "half", "label": "Half-open", "note": "One probe tests recovery." }
+  ],
+  "events": [
+    { "id": "fail", "label": "fail()" },
+    { "id": "wait", "label": "cooldown()" },
+    { "id": "ok", "label": "succeed()" }
+  ],
+  "transitions": [
+    { "from": "closed", "event": "fail", "to": "open", "note": "Failures tripped the breaker." },
+    { "from": "open", "event": "wait", "to": "half", "note": "Cooldown elapsed." },
+    { "from": "half", "event": "ok", "to": "closed", "note": "Probe succeeded." },
+    { "from": "half", "event": "fail", "to": "open", "note": "Probe failed." }
+  ],
+  "blocked": { "open:ok": "Wait for cooldown before probing." }
+}
+```
+````
+
+### Widget
+
+Escape hatch when a visual needs custom JS beyond the declarative modes. Keep the third section after a second `---` (if no initial `<svg>`, leave the middle section empty between two `---` lines). Use `ctx.svg`, `ctx.controls.button/stepper/range/tabs`, `ctx.setNote(html)`, `ctx.onCleanup(fn)`, and `ctx.reduced`, styling SVG only with `.viz` classes so both themes work.
+
+````md
+```viz
+{
+  "type": "widget",
+  "caption": "Interactive SVG widget."
+}
+---
+<svg viewBox="0 0 320 60" role="img" aria-label="Dynamic counter box">
+  <rect class="box hi" x="110" y="10" width="100" height="40" rx="8"/>
+  <text id="w-num" class="mono" x="160" y="30" dy=".35em" text-anchor="middle">1</text>
+</svg>
+---
+const txt = ctx.svg.querySelector('#w-num')
+ctx.controls.stepper('n', { min: 1, max: 5, value: 1 }, v => {
+  txt.textContent = String(v)
+  ctx.setNote('Current value: <code>' + v + '</code>')
+})
+```
+````

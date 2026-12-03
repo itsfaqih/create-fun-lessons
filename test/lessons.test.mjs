@@ -13,7 +13,7 @@ const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
 const CHECK = join(SKILL, 'scripts/check.mjs')
 const TEMPLATE = join(SKILL, 'template.html')
-const TWO_ROWS = '| Area | Sources | Lessons |\n|---|---|---|\n| Card types | `template.html` | u1l1 |\n| Visual patterns | `references/visuals.md` | u1l2 |\n'
+const TWO_ROWS = '| Area | Sources | Lessons |\n|---|---|---|\n| Card types | `template.html` | u1l1 |\n| Visual patterns | `references/visuals.md` | u1l2 |\n| Interactive visuals | `references/visuals.md` | u1l3 |\n'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'lessons-test-'))
 const run = (cwd, script, ...args) => {
@@ -38,9 +38,12 @@ const STRAY = '# Stray\nrecap: Not in any unit.\ncovers: Card types\n\n## learn:
 // The unit file init writes, cut into one file per lesson named by its id,
 // with no id lines: the shape of a course folder made before unit files.
 const splitUnit = dir => {
-  const unit = read(dir, 'lessons/u1.md'), at = unit.indexOf('\n# Visuals\n') + 1
-  writeFileSync(join(dir, 'lessons/u1l1.md'), unit.slice(0, at - 1).replace('\nid: u1l1\n', '\n'))
-  writeFileSync(join(dir, 'lessons/u1l2.md'), unit.slice(at).replace('\nid: u1l2\n', '\n'))
+  const unit = read(dir, 'lessons/u1.md')
+  const at2 = unit.indexOf('\n# Visuals\n') + 1
+  const at3 = unit.indexOf('\n# Interactive visuals\n') + 1
+  writeFileSync(join(dir, 'lessons/u1l1.md'), unit.slice(0, at2 - 1).replace('\nid: u1l1\n', '\n'))
+  writeFileSync(join(dir, 'lessons/u1l2.md'), unit.slice(at2, at3 - 1).replace('\nid: u1l2\n', '\n'))
+  writeFileSync(join(dir, 'lessons/u1l3.md'), unit.slice(at3).replace('\nid: u1l3\n', '\n'))
   rmSync(join(dir, 'lessons/u1.md'))
 }
 
@@ -50,7 +53,7 @@ test('init then build gives a page that check.mjs passes', () => {
   assert.equal(init.code, 0, init.out)
   const built = lessons(root, 'build', 'my-course')
   assert.equal(built.code, 0, built.out)
-  assert.match(built.out, /^OK: 1 units, 2 lessons, 11 cards, \d+ syllabus rows/)
+  assert.match(built.out, /^OK: 1 units, 3 lessons, 17 cards, \d+ syllabus rows/)
   const checked = run(root, CHECK, 'my-course/index.html')
   assert.equal(checked.code, 0, checked.out)
   assert.match(checked.out, /^OK: /)
@@ -100,7 +103,7 @@ test('a lesson file reports a number entity past the last character, an empty op
 
 test('syllabus: a later table is notes, \\| is a literal pipe that build keeps, and a lesson id in a skip reason maps nothing', () => {
   const { root, dir } = freshCourse()
-  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Card types | `template.html` \\| `a \\| b` | |\n| Visual patterns | `references/visuals.md` | |\n\nNotes:\n\n| Term | Meaning |\n|---|---|\n| x | y |\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Card types | `template.html` \\| `a \\| b` | |\n| Visual patterns | `references/visuals.md` | |\n| Interactive visuals | `references/visuals.md` | |\n\nNotes:\n\n| Term | Meaning |\n|---|---|\n| x | y |\n')
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 0, r.out)
   assert.match(read(dir, 'syllabus.md'), /^\| Card types \| `template\.html` \\\| `a \\\| b` \| u1l1 \|$/m)
@@ -134,6 +137,9 @@ test('importing the template and building gives back the same content', () => {
   writeFileSync(join(root, 'syllabus.md'), TWO_ROWS)
   const init = lessons(root, 'init', 'imported', '--from', 'page.html')
   assert.equal(init.code, 0, init.out)
+  const importedMd = read(root, 'imported/lessons/u1.md')
+  assert.match(importedMd, /```viz/)
+  assert.doesNotMatch(importedMd, /```raw/)
   const built = lessons(root, 'build', 'imported')
   assert.equal(built.code, 0, built.out)
   const want = pageData(TEMPLATE), got = pageData(join(root, 'imported/index.html'))
@@ -169,9 +175,9 @@ const broken = [
     return [f, lineOf(f, 'covers: Visual pattern'), /covers "Visual pattern" matches no syllabus Area; the closest is "Visual patterns"/]
   }],
   ['a lesson file no unit lists', dir => {
-    const f = join(dir, 'lessons/u1l3.md')
+    const f = join(dir, 'lessons/u1l9.md')
     writeFileSync(f, STRAY)
-    return [f, null, /not listed in course\.json; add "u1l3" to a unit's lessons/]
+    return [f, null, /not listed in course\.json; add "u1l9" to a unit's lessons/]
   }],
   ['a code line too wide for a phone', dir => {
     const f = join(dir, 'lessons/u1.md')
@@ -219,15 +225,78 @@ const broken = [
     return [f, lineOf(f, '# Card types'), /the lesson has 7 cards; a lesson holds 3–6, so split it into two lessons, or move a card to the lesson before or after it/]
   }],
   ['a lesson of 1 card', dir => {
-    const f = join(dir, 'lessons/u1l3.md')
+    const f = join(dir, 'lessons/u1l9.md')
     writeFileSync(f, STRAY)
-    edit(join(dir, 'course.json'), '"u1l2"', '"u1l2", "u1l3"')
+    edit(join(dir, 'course.json'), '"u1l3"', '"u1l3", "u1l9"')
     return [f, 1, /the lesson has 1 card; a lesson holds 3–6, so add a card, or move one here from the lesson before or after it/]
   }],
   ['an entity escaped twice', dir => {
     const f = join(dir, 'lessons/u1.md')
     edit(f, 'why: `mcq` shows options', 'why: `Array&amp;lt;T&amp;gt;` shows options')
     return [f, lineOf(f, 'Array&amp;lt;'), /mcq card 2: the learner sees the text "&lt;", an entity escaped twice/]
+  }],
+  ['malformed JSON inside a viz fence', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '"type": "step",', '"type": "step"')
+    return [f, lineOf(f, '"type": "step"') - 1, /viz JSON error/]
+  }],
+  ['step referencing a missing data-id', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '"hi": [\n        "app",', '"hi": [\n        "missing",')
+    return [f, lineOf(f, '<p>Step through code'), /step 1 hi references data-id "missing" not found in <svg>/]
+  }],
+  ['inspect referencing a missing data-id', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '"browser": {', '"missing": {')
+    return [f, lineOf(f, '<p>Hotspots highlight'), /item "missing" matches no data-id in <svg>/]
+  }],
+  ['switch with more than 4 views', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '{\n      "label": "Single JOIN",', '{\n      "label": "V2",\n      "note": "Two."\n    },\n    {\n      "label": "V3",\n      "note": "Three."\n    },\n    {\n      "label": "V4",\n      "note": "Four."\n    },\n    {\n      "label": "Single JOIN",')
+    return [f, lineOf(f, '<p>Switch views in place'), /views needs 2–4 entries/]
+  }],
+  ['param expression with an unknown variable', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '"highlight": "i >= start && i < end",', '"highlight": "i >= nope && i < end",')
+    return [f, lineOf(f, 'q: Set `start`'), /unknown variable "nope"/]
+  }],
+  ['machine with a duplicate transition', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '"transitions": [', '"transitions": [\n    {\n      "from": "closed",\n      "event": "fail",\n      "to": "open"\n    },')
+    return [f, lineOf(f, '<p>Fire events to move'), /duplicate transition for "closed:fail"/]
+  }],
+  ['widget with a script syntax error', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "widget",\n  "caption": "Broken"\n}\n---\n---\nconst x =\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /script syntax error/]
+  }],
+  ['hotspot naming an id not in svg', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, "- [ ] c0: index 0 ('a')", "- [ ] nope: index 0 ('a')")
+    return [f, lineOf(f, 'targets:'), /target "nope" matches no data-id in q's <svg>/]
+  }],
+  ['hotspot marking every target right', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, "- [ ] c0: index 0 ('a')\n- [x] c1: index 1 ('b')\n- [x] c2: index 2 ('c')\n- [ ] c3: index 3 ('d')\n- [ ] c4: index 4 ('e')", "- [x] c0: index 0 ('a')\n- [x] c1: index 1 ('b')\n- [x] c2: index 2 ('c')\n- [x] c3: index 3 ('d')\n- [x] c4: index 4 ('e')")
+    return [f, lineOf(f, 'targets:'), /mark at least one wrong target/]
+  }],
+  ['challenge whose goal starts true', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, 'goal: start == 2 && end == 4', 'goal: start == 0 && end == 1')
+    return [f, lineOf(f, 'goal: start == 0'), /goal is already true in the initial state/]
+  }],
+  ['challenge whose solution misses the goal', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, 'solution: start=2, end=4', 'solution: start=1, end=4')
+    return [f, lineOf(f, 'solution: start=1'), /goal is not satisfied after applying solution/]
+  }],
+  ['challenge machine solution firing a blocked event', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '## learn: Try a state machine', '## challenge\nq: Trip and probe.\n```viz\n{\n  "type": "machine",\n  "ariaLabel": "Breaker",\n  "initial": "closed",\n  "states": [\n    { "id": "closed", "label": "Closed" },\n    { "id": "open", "label": "Open" },\n    { "id": "half", "label": "Half" }\n  ],\n  "events": [\n    { "id": "fail", "label": "fail()" },\n    { "id": "ok", "label": "ok()" }\n  ],\n  "transitions": [\n    { "from": "closed", "event": "fail", "to": "open" },\n    { "from": "half", "event": "ok", "to": "closed" }\n  ]\n}\n```\ngoal: state == \'open\'\nsolution: fail -> ok\nwhy: Blocked.\n\n## learn: Try a state machine')
+    return [f, lineOf(f, 'solution: fail -> ok'), /fires "ok" in state "open", which has no transition/]
   }],
 ]
 for (const [name, breakIt] of broken) {
@@ -258,7 +327,7 @@ test('check reports what the learner would see wrongly, as build does', () => {
 
 test('backtick spans and «…» highlights render as the author meant', () => {
   const { root, dir } = freshCourse()
-  writeFileSync(join(dir, 'lessons/u1l3.md'), [
+  writeFileSync(join(dir, 'lessons/u1l9.md'), [
     '# Spans', 'recap: `?` starts a query.', 'covers: Card types', 'terms:', '- `/`: the root path', '',
     '## learn: Paths and `?`',
     '<p>`/` is the root and `?` starts the query.</p>',
@@ -267,11 +336,11 @@ test('backtick spans and «…» highlights render as the author meant', () => {
     '## mcq', 'q: Which one starts the query?', 'o:', '- [ ] `/`', '- [x] `?`', '- [ ] `#`', 'why: `?` starts it; `/` is the root.', '',
     '## learn: Next', '<p>Next.</p>', '',
   ].join('\n'))
-  edit(join(dir, 'course.json'), '"u1l2"', '"u1l2", "u1l3"')
+  edit(join(dir, 'course.json'), '"u1l3"', '"u1l3", "u1l9"')
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 0, r.out)
   const { UNITS, GLOSSARY } = pageData(join(dir, 'index.html'))
-  const lesson = UNITS[0].lessons[2], [learn, mcq] = lesson.cards
+  const lesson = UNITS[0].lessons[3], [learn, mcq] = lesson.cards
   assert.equal(lesson.recap, '<code>?</code> starts a query.')
   assert.deepEqual(GLOSSARY.at(-1), ['<code>/</code>', 'the root path'])
   assert.equal(learn.h, 'Paths and <code>?</code>')
@@ -340,6 +409,7 @@ test('build writes each Lessons cell from covers and keeps skip rows', () => {
     '| Area | Sources | Lessons |', '|---|---|---|',
     '| Card types | `template.html` | old-id |',
     '| Visual patterns | `references/visuals.md` |  |',
+    '| Interactive visuals | `references/visuals.md` |  |',
     '| Hints | `template.html` | |',
     '| Build output | `index.html` | skip: generated from the lesson files |', '',
   ].join('\n'))
@@ -352,6 +422,7 @@ test('build writes each Lessons cell from covers and keeps skip rows', () => {
     '| Area | Sources | Lessons |', '|---|---|---|',
     '| Card types | `template.html` | u1l1, u1l2 |',
     '| Visual patterns | `references/visuals.md` | u1l2 |',
+    '| Interactive visuals | `references/visuals.md` | u1l3 |',
     '| Hints | `template.html` | u1l1 |',
     '| Build output | `index.html` | skip: generated from the lesson files |', '',
   ].join('\n'))
@@ -362,7 +433,7 @@ test('code with backticks, ${, <T> and a shell line continuation comes through v
   const { root, dir } = freshCourse()
   const ts = 'const s = `${a}-${b}`\nfunction id<T>(x: T): T {\n  return x\n}'
   const sh = 'docker run \\\n  --rm "$IMAGE"'
-  writeFileSync(join(dir, 'lessons/u1l3.md'), [
+  writeFileSync(join(dir, 'lessons/u1l9.md'), [
     '# Tricky code', 'recap: Code survives the lesson format.', 'covers: Card types', '',
     '## learn: Generics', '<p>`id<T>` keeps the type.</p>', '```ts', ts, '```', '',
     '## type', 'q: Run the image once.', 'code:', '```shell', sh, '```',
@@ -370,10 +441,10 @@ test('code with backticks, ${, <T> and a shell line continuation comes through v
     '## mcq', 'q: What does `id` take?', 'o:',
     '- [x] Takes `<T>`', '- [ ] Returns ``x`${y}`` or `x`', '- [ ] Takes nothing', 'why: Done.', '',
   ].join('\n'))
-  edit(join(dir, 'course.json'), '"u1l2"', '"u1l2", "u1l3"')
+  edit(join(dir, 'course.json'), '"u1l3"', '"u1l3", "u1l9"')
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 0, r.out)
-  const lesson = pageData(join(dir, 'index.html')).UNITS[0].lessons[2]
+  const lesson = pageData(join(dir, 'index.html')).UNITS[0].lessons[3]
   const [learn, type, mcq] = lesson.cards
   assert.equal(learn.body, '<p><code>id&lt;T&gt;</code> keeps the type.</p>\n<pre><code class="language-ts">const s = `${a}-${b}`\nfunction id&lt;T&gt;(x: T): T {\n  return x\n}</code></pre>')
   assert.equal(type.code, sh)
@@ -395,7 +466,7 @@ test('a copy of the template with its own storageKey passes check.mjs', () => {
   writeFileSync(join(root, 'syllabus.md'), TWO_ROWS)
   const r = run(root, CHECK, 'index.html')
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^OK: 1 units, 2 lessons, 11 cards, 2 syllabus rows/)
+  assert.match(r.out, /^OK: 1 units, 3 lessons, 17 cards, 3 syllabus rows/)
 })
 
 test('every example in references/lessons.md builds', () => {
@@ -424,7 +495,7 @@ test('every example in references/lessons.md builds', () => {
   const { UNITS } = pageData(join(dir, 'index.html'))
   assert.deepEqual(UNITS[0].lessons.map(l => l.id), ['u1l1', 'u1l2', 'u1l3', 'u1l4'])
   const cards = UNITS[0].lessons.slice(2).flatMap(l => l.cards.map(c => c.t))
-  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'fill', 'learn', 'mcq', 'order', 'type'])
+  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'challenge', 'fill', 'hotspot', 'learn', 'mcq', 'order', 'type'])
 })
 
 test('a unit file of several lessons builds the same page as one file per lesson', () => {
@@ -442,7 +513,7 @@ test('a unit file of several lessons builds the same page as one file per lesson
 test('a folder of one file per lesson, named by id, builds the lessons it always did', () => {
   const { root, dir } = freshCourse()
   splitUnit(dir)
-  assert.doesNotMatch(read(dir, 'lessons/u1l1.md') + read(dir, 'lessons/u1l2.md'), /^id:/m)
+  assert.doesNotMatch(read(dir, 'lessons/u1l1.md') + read(dir, 'lessons/u1l2.md') + read(dir, 'lessons/u1l3.md'), /^id:/m)
   const one = lessons(root, 'check', 'course', 'u1l2')
   assert.match(one.out, /^OK: 1 lessons, 6 cards \(u1l2\)/)
   assert.equal(lessons(root, 'build', 'course').code, 0)
@@ -458,8 +529,8 @@ test('a lesson inserted mid-unit leaves every other id and its progress key alon
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 0, r.out)
   const after = pageData(join(dir, 'index.html')).UNITS[0].lessons
-  assert.deepEqual(after.map(l => l.id), ['u1l1', 'u1n', 'u1l2'])
-  assert.deepEqual([after[0], after[2]], before)
+  assert.deepEqual(after.map(l => l.id), ['u1l1', 'u1n', 'u1l2', 'u1l3'])
+  assert.deepEqual([after[0], after[2], after[3]], before)
 })
 
 test('two lessons with one id are reported at both places, and nothing is written', () => {
@@ -481,15 +552,15 @@ test('a lesson with no id in a unit file, and a listed id no lesson has, are rep
   const { root, dir } = freshCourse()
   const unit = join(dir, 'lessons/u1.md')
   edit(unit, '\nid: u1l2\n', '\n')
-  edit(join(dir, 'course.json'), '"u1l2"', '"u1l2", "u1l3"')
+  edit(join(dir, 'course.json'), '"u1l3"', '"u1l3", "u1l9"')
   const r = lessons(root, 'build', 'course')
   assert.equal(r.code, 1)
-  assert.ok(r.out.includes(`course/lessons/u1.md:${lineOf(unit, '# Visuals')}: this file holds 2 lessons, so each needs an "id: <lesson id>" line under its # title`), r.out)
+  assert.ok(r.out.includes(`course/lessons/u1.md:${lineOf(unit, '# Visuals')}: this file holds 3 lessons, so each needs an "id: <lesson id>" line under its # title`), r.out)
   assert.match(r.out, /course\/course\.json: unit 1 \(u1\) lists "u1l2", but no lesson in lessons\/ has that id/)
-  assert.match(r.out, /course\/course\.json: unit 1 \(u1\) lists "u1l3", but no lesson in lessons\/ has that id/)
+  assert.match(r.out, /course\/course\.json: unit 1 \(u1\) lists "u1l9", but no lesson in lessons\/ has that id/)
   const one = lessons(root, 'check', 'course', 'u1l1')
   assert.equal(one.code, 1)
-  assert.match(one.out, /^1 problem\(s\):\ncourse\/lessons\/u1\.md:\d+: this file holds 2 lessons/)
+  assert.match(one.out, /^1 problem\(s\):\ncourse\/lessons\/u1\.md:\d+: this file holds 3 lessons/)
 })
 
 // A git repo with each file added, as `git ls-files` lists them.
@@ -598,7 +669,7 @@ test('a check of some units skips the repo coverage rule, even with --repo', () 
   gitRepo(join(root, 'other'), ['lib/a.ts'])
   const some = lessons(root, 'check', 'course', 'u1', '--repo', 'other')
   assert.equal(some.code, 0, some.out)
-  assert.match(some.out, /^OK: 2 lessons, 11 cards \(u1\)/)
+  assert.match(some.out, /^OK: 3 lessons, 17 cards \(u1\)/)
   const all = lessons(root, 'check', 'course', '--repo', 'other')
   assert.equal(all.code, 1)
   assert.match(all.out, /course\/syllabus\.md: top-level directory "lib\/" of the repo "other" appears in no Sources cell/)
@@ -617,7 +688,7 @@ test('index.html#selfcheck plays every card at 400px, names a card that sticks o
   assert.equal(lessons(root, 'build', 'wide').code, 0)
   const good = await selfcheck(join(dir, 'index.html'))
   if (good.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
-  assert.match(good.report, /^Self-check PASS\nPlayed 11 cards in 2 lessons in a 400px window: 2 quiz cards skipped twice and 5 answered wrong, then retried with 5 hints and answered right; 5 code blocks checked for colour\./, good.report)
+  assert.match(good.report, /^Self-check PASS\nPlayed 17 cards in 3 lessons in a 400px window: 3 quiz cards skipped twice and 6 answered wrong, then retried with 6 hints and answered right; 6 code blocks checked for colour\./, good.report)
   assert.match(good.resume, /Continue where you left off\s+Card types\s+Card 2 of 5/)
   assert.ok(resumeMatches(good.report, good.resume))
   const r = lessons(root, 'selfcheck', 'course')
@@ -872,5 +943,424 @@ test('glossary sidebar, fuzzy search, inline term dotted underlines, hover and c
     assert.equal(shortcutsAndDone.doneHasBtn, true)
     assert.equal(shortcutsAndDone.footerBtns, 1)
     assert.equal(shortcutsAndDone.doneOpensSidebar, true)
+  })
+})
+
+test('all six interactive modes, hotspot, and challenge round-trip through init --from and build cleanly', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Interactive Test',
+    logoHtml: 'Interactive <span>Test</span>',
+    heading: 'Interactive visuals',
+    subtitle: 'All modes.',
+    storageKey: 'interactive-test-v1',
+    homeUrl: '',
+    lang: 'javascript',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'All modes.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Interactive | `src/` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Part one',
+    'id: u1l1',
+    'recap: Param and widget modes work.',
+    'covers: Interactive',
+    '',
+    '## learn: Exponential backoff bars',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'bars',
+      caption: 'Wait time per retry (`base * 2 ** attempt`).',
+      ariaLabel: 'Exponential backoff bar chart',
+      unit: 'ms',
+      max: 'auto',
+      controls: [{ id: 'base', label: 'base', kind: 'range', min: 50, max: 200, step: 50, value: 100 }],
+      bars: [
+        { label: 'try 1', expr: 'base', hi: 'false' },
+        { label: 'try 2', expr: 'base * 2' },
+        { label: 'try 3', expr: 'base * 4' },
+      ],
+      output: 'total = {sum} ms',
+    }, null, 2),
+    '```',
+    '',
+    '## learn: Growth curve',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'line',
+      caption: 'Curve over 4 points.',
+      ariaLabel: 'Line chart',
+      xLabels: ['1', '2', '3', '4'],
+      max: 100,
+      yExpr: 'scale * (x ** 2)',
+      mark: '2',
+      markLabel: 'x=3',
+      controls: [{ id: 'scale', label: 'scale', kind: 'stepper', min: 1, max: 5, value: 2 }],
+      output: 'max = {max}',
+    }, null, 2),
+    '```',
+    '',
+    '## learn: Custom param SVG',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      caption: 'Toggle cache.',
+      controls: [{ id: 'warm', label: 'warm', kind: 'toggle', value: false }],
+      bindings: [
+        { target: 'box', hi: 'warm == 1' },
+        { target: 'lbl', text: "warm ? 'hit' : 'miss'" },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Cache toggle box"><rect class="box" data-id="box" x="110" y="10" width="100" height="40" rx="8"/><text data-id="lbl" x="160" y="30" dy=".35em" text-anchor="middle">miss</text></svg>',
+    '```',
+    '',
+    '## learn: Custom widget',
+    '```viz',
+    JSON.stringify({
+      type: 'widget',
+      caption: 'Custom SVG widget.',
+      ariaLabel: 'Widget box',
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Counter"><rect class="box hi" x="110" y="10" width="100" height="40" rx="8"/><text id="wn" class="mono" x="160" y="30" dy=".35em" text-anchor="middle">0</text></svg>',
+    '---',
+    'let n = 0',
+    'const el = ctx.svg.querySelector("#wn")',
+    'ctx.controls.button("Inc", () => {',
+    '  n++',
+    '  el.textContent = String(n)',
+    '  ctx.setNote("Count is <code>" + n + "</code>")',
+    '})',
+    'ctx.onCleanup(() => { window.__widgetCleaned = true })',
+    '```',
+    '',
+    '## mcq',
+    'q: Which param mode accepts custom SVG bindings?',
+    'o:',
+    '- [ ] `cells`',
+    '- [x] `custom`',
+    '- [ ] `bars`',
+    'why: `custom` targets elements in an inline SVG by `data-id`.',
+    '',
+    '# Part two',
+    'id: u1l2',
+    'recap: Machine challenge and hotspot work.',
+    'covers: Interactive',
+    '',
+    '## learn: Intro',
+    '<p>Ready for quizzes.</p>',
+    '',
+    '## hotspot',
+    'q: Tap the node that connects to DB.',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="API calls DB"><rect class="box" data-id="api" x="20" y="10" width="90" height="36" rx="8"/><text x="65" y="28" dy=".35em" text-anchor="middle">API</text><path class="edge" d="M110 28H198"/><rect class="box" data-id="db" x="200" y="10" width="90" height="36" rx="8"/><text x="245" y="28" dy=".35em" text-anchor="middle">DB</text></svg>',
+    'targets:',
+    '- [x] api: API',
+    '- [ ] db: DB',
+    'hint: The arrow starts at the caller.',
+    'why: API initiates the edge to DB.',
+    '',
+    '## challenge',
+    'q: Recover the circuit breaker to Closed after a failure.',
+    '```viz',
+    JSON.stringify({
+      type: 'machine',
+      caption: 'Trip and recover.',
+      ariaLabel: 'Breaker',
+      initial: 'closed',
+      states: [
+        { id: 'closed', label: 'Closed' },
+        { id: 'open', label: 'Open' },
+        { id: 'half', label: 'Half-open' },
+      ],
+      events: [
+        { id: 'fail', label: 'fail()' },
+        { id: 'wait', label: 'cooldown()' },
+        { id: 'ok', label: 'succeed()' },
+      ],
+      transitions: [
+        { from: 'closed', event: 'fail', to: 'open' },
+        { from: 'open', event: 'wait', to: 'half' },
+        { from: 'half', event: 'ok', to: 'closed' },
+      ],
+    }, null, 2),
+    '```',
+    'goal: state == \'closed\' && steps == 3',
+    'solution: fail -> wait -> ok',
+    'why: Firing fail, cooldown, and succeed walks all three transitions.',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.equal(run(root, CHECK, 'course/index.html').code, 0)
+  const sc = lessons(root, 'selfcheck', 'course')
+  if (CHROME && !sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+    assert.doesNotMatch(sc.out, /^WARN:/m)
+  }
+
+  // Round-trip through init --from -> build
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const imp = lessons(root, 'init', 'imported', '--from', 'page.html')
+  assert.equal(imp.code, 0, imp.out)
+  const mdOut = read(root, 'imported/lessons/u1.md')
+  assert.match(mdOut, /```viz/)
+  assert.doesNotMatch(mdOut, /```raw/)
+  assert.equal(lessons(root, 'build', 'imported').code, 0)
+  assert.deepEqual(pageData(join(root, 'imported/index.html')).UNITS, pageData(join(dir, 'index.html')).UNITS)
+})
+
+test('interactive visuals and hotspot/challenge quizzes work end-to-end in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  const cj = JSON.parse(read(dir, 'course.json'))
+  cj.units.push({ id: 'u2', title: 'More interactive', blurb: 'Bars, line, custom, widget.', color: '#2563eb', dark: '#1d4ed8', lessons: ['u2l1'] })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify(cj, null, 2))
+  edit(join(dir, 'syllabus.md'), '| Visual patterns | `references/visuals.md` | u1l2 |\n', '| Visual patterns | `references/visuals.md` | u1l2 |\n| Custom modes | `template.html` |  |\n')
+  writeFileSync(join(dir, 'lessons/u2.md'), [
+    '# Extra modes',
+    'id: u2l1',
+    'recap: All param and widget modes work.',
+    'covers: Custom modes',
+    '',
+    '## learn: Bars, line, custom',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'bars',
+      caption: 'Backoff bars.',
+      ariaLabel: 'Backoff',
+      unit: 'ms',
+      controls: [{ id: 'base', label: 'base', kind: 'range', min: 50, max: 200, step: 50, value: 100 }],
+      bars: [{ label: 'a', expr: 'base' }, { label: 'b', expr: 'base * 2' }],
+      output: 'sum={sum}',
+    }),
+    '```',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'line',
+      caption: 'Line curve.',
+      ariaLabel: 'Curve',
+      points: 4,
+      max: 100,
+      yExpr: 'scale * (i + 1) * 5',
+      mark: '2',
+      controls: [{ id: 'scale', label: 'scale', kind: 'stepper', min: 1, max: 4, value: 1 }],
+      output: 'max={max}',
+    }),
+    '```',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      caption: 'Toggle.',
+      controls: [{ id: 'on', label: 'on', kind: 'toggle', value: false }],
+      bindings: [{ target: 'b', hi: 'on == 1' }, { target: 't', text: "on ? 'ON' : 'OFF'" }],
+    }),
+    '---',
+    '<svg viewBox="0 0 320 50" role="img" aria-label="Toggle"><rect class="box" data-id="b" x="110" y="5" width="100" height="40" rx="8"/><text data-id="t" x="160" y="25" dy=".35em" text-anchor="middle">OFF</text></svg>',
+    '```',
+    '',
+    '## learn: Widget with cleanup',
+    '```viz',
+    JSON.stringify({ type: 'widget', caption: 'Widget', ariaLabel: 'Widget' }),
+    '---',
+    '<svg viewBox="0 0 320 50" role="img" aria-label="W"><text id="wt" x="160" y="25" dy=".35em" text-anchor="middle">0</text></svg>',
+    '---',
+    'let v = 0; ctx.controls.button("Bump", () => { v++; ctx.svg.querySelector("#wt").textContent = String(v); ctx.setNote("v=" + v); }); ctx.onCleanup(() => { window.__cleaned = true; });',
+    '```',
+    '',
+    '## challenge',
+    'q: Trip breaker to Half-open.',
+    '```viz',
+    JSON.stringify({
+      type: 'machine',
+      ariaLabel: 'Breaker',
+      initial: 'closed',
+      states: [{ id: 'closed', label: 'Closed' }, { id: 'open', label: 'Open' }, { id: 'half', label: 'Half-open' }],
+      events: [{ id: 'fail', label: 'fail()' }, { id: 'wait', label: 'cooldown()' }],
+      transitions: [{ from: 'closed', event: 'fail', to: 'open' }, { from: 'open', event: 'wait', to: 'half' }],
+    }),
+    '```',
+    'goal: state == \'half\'',
+    'solution: fail -> wait',
+    'why: Fail then cooldown.',
+    '',
+  ].join('\n'))
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    // 1. u1l3 Card 1: Step with synced code lines + keyboard navigation
+    const stepRes = await evalJs(`(() => {
+      startLesson('u1l3')
+      const initOn = [...document.querySelectorAll('.viz-ln.is-on')].map(el => +el.dataset.ln)
+      const initHi = [...document.querySelectorAll('svg .is-hi')].map(el => el.dataset.id)
+      document.querySelector('[data-act="next"]').click()
+      const step2On = [...document.querySelectorAll('.viz-ln.is-on')].map(el => +el.dataset.ln)
+      const step2Done = [...document.querySelectorAll('svg .is-done')].map(el => el.dataset.id)
+      const step2Text = document.querySelector('[data-id="stat"]').textContent
+      const fig = document.querySelector('.viz-ix')
+      fig.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+      const backOn = [...document.querySelectorAll('.viz-ln.is-on')].map(el => +el.dataset.ln)
+      return { initOn, initHi, step2On, step2Done, step2Text, backOn }
+    })()`)
+    assert.deepEqual(stepRes.initOn, [1])
+    assert.deepEqual(stepRes.initHi.sort(), ['app', 'cache', 'e-ac'])
+    assert.deepEqual(stepRes.step2On, [2, 3])
+    assert.deepEqual(stepRes.step2Done, ['app', 'cache'])
+    assert.equal(stepRes.step2Text, '1 row returned')
+    assert.deepEqual(stepRes.backOn, [1])
+
+    // 2. u1l3 Card 2: Inspect hotspots + edges + where badge
+    const inspectRes = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const initWhere = document.querySelector('.viz-where')?.textContent
+      document.querySelector('[data-id="handlers"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      const where = document.querySelector('.viz-where')?.textContent
+      const title = document.querySelector('.viz-note-head b')?.textContent
+      const rel = [...document.querySelectorAll('svg .is-rel')].map(el => el.dataset.id)
+      const dim = [...document.querySelectorAll('svg .is-dim')].map(el => el.dataset.id)
+      return { initWhere, where, title, rel, dim }
+    })()`)
+    assert.equal(inspectRes.initWhere, 'src/routes.ts')
+    assert.equal(inspectRes.where, 'src/orders.ts')
+    assert.equal(inspectRes.title, 'Handlers')
+    assert.deepEqual(inspectRes.rel.sort(), ['e-hr', 'e-rh', 'redis', 'router'])
+    assert.deepEqual(inspectRes.dim.sort(), ['browser', 'e-br'])
+
+    // 3. u1l3 Card 3: Switch tabs update attrs & text
+    const switchRes = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const wBefore = document.querySelector('[data-id="b1"]').getAttribute('width')
+      document.querySelectorAll('.viz-tab')[1].click()
+      const wAfter = document.querySelector('[data-id="b1"]').getAttribute('width')
+      const txtAfter = document.querySelector('[data-id="v1"]').textContent
+      return { wBefore, wAfter, txtAfter }
+    })()`)
+    assert.equal(switchRes.wBefore, '168')
+    assert.equal(switchRes.wAfter, '12')
+    assert.equal(switchRes.txtAfter, '1')
+
+    // 4. u1l3 Card 4: Machine transitions, blocked event, and reset
+    const machineRes = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      document.querySelector('[data-ev="fail"]').click()
+      const afterFail = document.querySelector('.viz-note-head b').textContent
+      document.querySelector('[data-ev="ok"]').click() // blocked in open
+      const afterBlockedState = document.querySelector('.viz-note-head b').textContent
+      const blockedMsg = document.querySelector('.viz-note p').textContent
+      document.querySelector('[data-ev="wait"]').click()
+      document.querySelector('[data-ev="ok"]').click()
+      const afterRecover = document.querySelector('.viz-note-head b').textContent
+      document.querySelector('.viz-ev-reset').click()
+      const afterReset = document.querySelector('.viz-note-head b').textContent
+      const stepReset = document.querySelector('.viz-where').textContent
+      return { afterFail, afterBlockedState, blockedMsg, afterRecover, afterReset, stepReset }
+    })()`)
+    assert.equal(machineRes.afterFail, 'Open')
+    assert.equal(machineRes.afterBlockedState, 'Open')
+    assert.match(machineRes.blockedMsg, /Wait for cooldown/)
+    assert.equal(machineRes.afterRecover, 'Closed')
+    assert.equal(machineRes.afterReset, 'Closed')
+    assert.equal(machineRes.stepReset, 'step 0')
+
+    // 5. u1l3 Card 5: Hotspot quiz (hint dims wrong target, wrong tap marks wrong+miss, retry passes)
+    const hotspotRes = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const ctaDisabledInit = document.getElementById('cta').disabled
+      document.getElementById('hintbtn').click()
+      const goneCount = document.querySelectorAll('svg .is-gone').length
+      const availWrong = [...document.querySelectorAll('.panel svg .viz-hit:not(.is-gone)')].filter(el => ![1, 2].includes(+el.dataset.targetIdx))
+      availWrong[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      document.querySelector('[data-target-idx="1"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      const ctaEnabled = !document.getElementById('cta').disabled
+      document.getElementById('cta').click()
+      const wrongMark = availWrong[0].classList.contains('is-wrong')
+      const rightMark = document.querySelector('[data-target-idx="1"]').classList.contains('is-right')
+      const missMark = document.querySelector('[data-target-idx="2"]').classList.contains('is-miss')
+      const retryQueued = L.queue.some(x => x._i === 4 && x._retry)
+      return { ctaDisabledInit, goneCount, ctaEnabled, wrongMark, rightMark, missMark, retryQueued }
+    })()`)
+    assert.equal(hotspotRes.ctaDisabledInit, true)
+    assert.equal(hotspotRes.goneCount, 1)
+    assert.equal(hotspotRes.ctaEnabled, true)
+    assert.equal(hotspotRes.wrongMark, true)
+    assert.equal(hotspotRes.rightMark, true)
+    assert.equal(hotspotRes.missMark, true)
+    assert.equal(hotspotRes.retryQueued, true)
+
+    // 6. u1l3 Card 6: Challenge param quiz (hint applies step, wrong shows solution, skip queues once)
+    const chalRes = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const initDisabled = document.getElementById('cta').disabled
+      document.getElementById('hintbtn').click()
+      const afterHintStart = L.challenge.handle.getState().start
+      const hintShown = document.querySelectorAll('.hint-item').length
+      const afterHintEnabled = !document.getElementById('cta').disabled
+      document.getElementById('cta').click() // wrong (end is still 1)
+      const markedWrong = document.querySelector('.viz-ix').classList.contains('wrong')
+      const fbText = document.getElementById('fb').textContent
+      // Move to retry of card 5 (hotspot) -> skip -> retry of card 6 (challenge) -> answer right
+      document.getElementById('cta').click()
+      const retry5SkippedBefore = L.queue.length
+      document.getElementById('skipbtn').click() // skips hotspot retry
+      const retry5SkippedQueue = L.queue.length
+      document.getElementById('cta').click() // now on challenge retry
+      const sPlus = document.querySelector('[data-ctrl-id="start"] [data-step="1"]')
+      const ePlus = document.querySelector('[data-ctrl-id="end"] [data-step="1"]')
+      sPlus.click(); sPlus.click()
+      ePlus.click(); ePlus.click(); ePlus.click()
+      document.getElementById('cta').click()
+      const retryRight = document.querySelector('.viz-ix').classList.contains('right')
+      return { initDisabled, afterHintStart, hintShown, afterHintEnabled, markedWrong, fbText, retry5SkippedBefore, retry5SkippedQueue, retryRight }
+    })()`)
+    assert.equal(chalRes.initDisabled, true)
+    assert.equal(chalRes.afterHintStart, 2)
+    assert.equal(chalRes.hintShown, 1)
+    assert.equal(chalRes.afterHintEnabled, true)
+    assert.equal(chalRes.markedWrong, true)
+    assert.match(chalRes.fbText, /start=2, end=4/)
+    assert.equal(chalRes.retry5SkippedQueue, chalRes.retry5SkippedBefore)
+    assert.equal(chalRes.retryRight, true)
+
+    // 7. u2l1: bars range, line stepper, custom toggle, widget button + cleanup, machine challenge
+    const extraRes = await evalJs(`(() => {
+      startLesson('u2l1')
+      const rng = document.querySelector('input[type="range"]')
+      rng.value = '200'; rng.dispatchEvent(new Event('input'))
+      const barsOut = document.querySelectorAll('.viz-out')[0].textContent
+      const lineBefore = document.querySelector('.series').getAttribute('d')
+      document.querySelector('[data-ctrl-id="scale"] [data-step="1"]').click()
+      const lineAfter = document.querySelector('.series').getAttribute('d')
+      const lineOut = document.querySelectorAll('.viz-out')[1].textContent
+      document.querySelector('.viz-toggle').click()
+      const toggleTxt = document.querySelector('[data-id="t"]').textContent
+      document.getElementById('cta').click() // widget card
+      document.querySelector('[data-widget-ctrl]').click()
+      const widgetTxt = document.getElementById('wt').textContent
+      const widgetNote = document.querySelector('.viz-note').textContent
+      document.getElementById('cta').click() // machine challenge (triggers widget cleanup)
+      const cleaned = !!window.__cleaned
+      document.querySelector('[data-ev="fail"]').click()
+      document.querySelector('[data-ev="wait"]').click()
+      document.getElementById('cta').click()
+      const machRight = document.querySelector('.viz-ix').classList.contains('right')
+      return { barsOut, lineChanged: lineBefore !== lineAfter, lineOut, toggleTxt, widgetTxt, widgetNote, cleaned, machRight }
+    })()`)
+    assert.equal(extraRes.barsOut, 'sum=600')
+    assert.equal(extraRes.lineChanged, true)
+    assert.equal(extraRes.lineOut, 'max=40')
+    assert.equal(extraRes.toggleTxt, 'ON')
+    assert.equal(extraRes.widgetTxt, '1')
+    assert.equal(extraRes.widgetNote, 'v=1')
+    assert.equal(extraRes.cleaned, true)
+    assert.equal(extraRes.machRight, true)
   })
 })

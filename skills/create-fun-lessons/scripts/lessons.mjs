@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, realpa
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, shownProblems, decode } from './schema.mjs'
+import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml } from './schema.mjs'
 import { loadPage, checkPage, trackedFiles, summary } from './check.mjs'
 import { selfcheck, resumeMatches, SCREEN, NoBrowser } from './selfcheck.mjs'
 
@@ -62,10 +62,64 @@ const fieldOf = b => !b.fence && FIELD.exec(b.text)
 const listItem = b => !b.fence && LIST.test(b.text)
 const trim = bs => { let a = 0, z = bs.length; while (a < z && blank(bs[a])) a++; while (z > a && blank(bs[z - 1])) z--; return bs.slice(a, z) }
 
+const isPlainObj = v => v && typeof v === 'object' && !Array.isArray(v)
+const DOUBLE_ENTITY = /&amp;(lt|gt|amp|quot|apos|#\d+|#x[\da-f]+);/gi
+
+function compileViz(b, err) {
+  const sections = [{ lines: [], startLine: b.line + 1 }]
+  b.content.forEach((l, k) => {
+    if (l.trim() === '---') sections.push({ lines: [], startLine: b.line + k + 2 })
+    else sections.at(-1).lines.push(l)
+  })
+  if (sections.length > 3) {
+    err(sections[3].startLine - 1, 'a ```viz block takes at most three sections (JSON, optional <svg>, and optional widget script) separated by ---')
+    return ''
+  }
+  let spec
+  try { spec = JSON.parse(sections[0].lines.join('\n')) }
+  catch (e) { err(sections[0].startLine, `viz JSON error: ${e.message}`); return '' }
+  if (!isPlainObj(spec) || typeof spec.type !== 'string' || !spec.type.trim()) {
+    err(sections[0].startLine, 'viz JSON needs a "type" string (step, inspect, switch, param, machine, or widget)')
+    return ''
+  }
+  const { type, caption, width, ...rest } = spec
+  if (width !== undefined && (typeof width !== 'number' || !Number.isFinite(width) || width <= 0)) {
+    err(sections[0].startLine, 'viz "width" must be a positive number')
+    return ''
+  }
+  if (caption !== undefined && typeof caption !== 'string') {
+    err(sections[0].startLine, 'viz "caption" must be a string')
+    return ''
+  }
+  const svg = sections[1]?.lines.join('\n').trim() ?? ''
+  const script = sections[2]?.lines.join('\n').trim() ?? ''
+  if (sections[2] && type !== 'widget') {
+    err(sections[2].startLine - 1, 'only a "widget" visual takes a third script section')
+    return ''
+  }
+  if (type === 'widget' && sections.length === 2 && svg && !/^<svg\b/i.test(svg)) {
+    err(sections[1].startLine, 'for a widget with no initial <svg>, leave the middle section empty between two --- lines and put the script in the third section')
+    return ''
+  }
+  if (script) rest.script = script
+  const compileSnippet = (s, checkDouble) => {
+    const out = inlineCode(s, { depth: 0 }, () => err(sections[0].startLine, STRAY))
+    if (checkDouble && DOUBLE_ENTITY.test(out)) {
+      DOUBLE_ENTITY.lastIndex = 0
+      for (const p of shownProblems(out, 'html')) if (!p.msg.includes('«')) err(sections[0].startLine, p.msg)
+    }
+    return out
+  }
+  mapVizHtml(type, rest, s => compileSnippet(s, true))
+  const captionHtml = caption ? compileSnippet(caption, false) : ''
+  const wAttr = width ? ` style="--w:${width}px"` : ''
+  return `<figure class="viz viz-ix"${wAttr} data-viz="${esc(type)}" data-spec="${encodeSpec(rest)}">${svg ? `\n${svg}\n` : ''}${captionHtml ? `<figcaption>${captionHtml}</figcaption>` : ''}</figure>`
+}
+
 // HTML source -> HTML: a ``` fence becomes <pre><code>, escaped, with «…»
-// highlighted; a ```raw fence goes in as written; `x` outside tags, <pre> and
-// <code> becomes <code>. What the learner would see wrongly is reported at
-// its source line.
+// highlighted; a ```raw fence goes in as written; a ```viz fence compiles to
+// an interactive <figure>; `x` outside tags, <pre> and <code> becomes <code>.
+// What the learner would see wrongly is reported at its source line.
 function renderHtml(blocks, err) {
   const out = [], from = [], state = { depth: 0 }
   let text = []
@@ -79,6 +133,11 @@ function renderHtml(blocks, err) {
   for (const b of blocks) {
     if (!b.fence) { text.push(b); continue }
     flush()
+    if (b.info === 'viz') {
+      const compiled = compileViz(b, err)
+      if (compiled) put(b.indent + compiled, k => Math.min(b.line + 1 + k, b.line + b.content.length))
+      continue
+    }
     const body = b.content.join('\n')
     if (b.info !== 'raw' && !MARKUP.test(b.info)) b.content.forEach((l, k) => {
       const e = /&(lt|gt|amp|quot|apos|#\d+|#x[\da-f]+);/i.exec(l)
@@ -215,7 +274,7 @@ function parseFields(blocks, spec, what, fileErr) {
     const stray = bs => { const s = bs.find(x => !blank(x)); if (s) err(s.line, `unexpected line after ${key}; ${hint(key, f)}`) }
     const items = rest === '' && own.find(x => !blank(x)) && listItem(own.find(x => !blank(x)))
     if (f.kind === 'lang') { values.lang = rest || undefined; if (rest) langs.unshift({ lang: rest, line: b.line, from: 'lang:' }); else err(b.line, 'lang: needs a value'); stray(own); continue }
-    if (items || f.list === 'list' || f.list === 'choices' || f.kind === 'terms' || (f.kind === 'names' && rest === '')) {
+    if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'terms' || (f.kind === 'names' && rest === '')) {
       if (rest !== '' && f.kind !== 'names') { err(b.line, `${key} takes a list: "${key}:" then one "- " line per item`); continue }
       let end = 0
       while (end < own.length && (listItem(own[end]) || blank(own[end]))) end++
@@ -263,7 +322,7 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
     checkPlain(s, line, shown)
     return s
   }
-  if (f.list !== 'choices') return items.map(x => item(x.text, x.line))
+  if (f.list !== 'choices' && f.list !== 'multi') return items.map(x => item(x.text, x.line))
   const right = []
   const out = items.map((x, i) => {
     const m = /^\[([ xX])\] ?(.*)$/.exec(x.text)
@@ -271,8 +330,11 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
     if (m[1] !== ' ') right.push(i)
     return item(m[2], x.line)
   })
-  if (right.length === 1) values.a = right[0]
-  else err(items[0]?.line ?? fieldLine, items.length ? `mark exactly one ${key} item [x]; ${right.length} are marked` : `${key} has no items; ${hint(key, f)}, marking the right one [x]`)
+  const ok = f.list === 'multi' ? right.length >= 1 : right.length === 1
+  if (ok) values.a = f.list === 'multi' ? right : right[0]
+  else err(items[0]?.line ?? fieldLine, items.length
+    ? (f.list === 'multi' ? `mark at least one ${key} item [x]; 0 are marked` : `mark exactly one ${key} item [x]; ${right.length} are marked`)
+    : `${key} has no items; ${hint(key, f)}, marking the right one${f.list === 'multi' ? 's' : ''} [x]`)
   return out
 }
 
@@ -280,9 +342,9 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
 // Each value is written in the most readable form that parses back to it
 // exactly: backticks and fences, then the HTML as it is, then a ```raw fence.
 const fenceTicks = lines => '`'.repeat(Math.max(3, ...lines.map(l => (FENCE_CLOSE.exec(l)?.[1].length ?? 0) + 1)))
-function prettyHtml(v) {
+function prettyInline(v) {
   const state = { depth: 0 }
-  const s = v.replace(/<code>([^<\n]*)<\/code>|<[^>]*>/g, (m, inner) => {
+  return v.replace(/<code>([^<\n]*)<\/code>|<[^>]*>/g, (m, inner) => {
     if (inner === undefined) { codeTag(m, state); return m }
     const code = unesc(inner)
     if (state.depth || !code || esc(code) !== inner || decode(code) !== code) return m
@@ -290,13 +352,43 @@ function prettyHtml(v) {
     const pad = /^`|`$/.test(code) || (/^ .* $/.test(code) && code.trim()) ? ' ' : ''
     return ticks + pad + code + pad + ticks
   })
-  return s.replace(/(^|\n)([ \t]*)<pre><code(?: class="language-([^"\s`]+)")?>([\s\S]*?)<\/code><\/pre>(?=\n|$)/g, (m, nl, indent, info = '', body) => {
+}
+function prettyHtml(v) {
+  const vizSlots = []
+  const withSlots = v.replace(/(^|\n)([ \t]*)<figure\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/figure>(?=\n|$)/g, (m, nl, indent, attrs, inner) => {
+    const vizM = /\bdata-viz=(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    const specM = /\bdata-spec=(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    if (!vizM || !specM) return m
+    let spec
+    try { spec = decodeSpec(specM[1] ?? specM[2]) } catch { return m }
+    if (!isPlainObj(spec)) return m
+    const vizType = vizM[1] ?? vizM[2]
+    const widthM = /\bstyle=(?:"[^"]*--w\s*:\s*(\d+)px[^"]*"|'[^']*--w\s*:\s*(\d+)px[^']*')/i.exec(attrs)
+    const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]?.trim() ?? ''
+    const capM = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i.exec(inner)
+    const { script, ...specRest } = vizType === 'widget' ? spec : { ...spec, script: undefined }
+    mapVizHtml(vizType, specRest, s => prettyInline(s))
+    const outObj = { type: vizType }
+    if (widthM) outObj.width = Number(widthM[1] ?? widthM[2])
+    if (capM) outObj.caption = prettyInline(capM[1])
+    Object.assign(outObj, specRest)
+    const parts = [JSON.stringify(outObj, null, 2)]
+    if (svg || script) parts.push(svg)
+    if (script) parts.push(script)
+    const bodyLines = parts.join('\n---\n').split('\n')
+    const ticks = fenceTicks(bodyLines)
+    const fence = [nl + indent + ticks + 'viz', ...bodyLines.map(l => l && indent + l), indent + ticks].join('\n')
+    const id = vizSlots.push(fence) - 1
+    return `\u0000VIZ${id}\u0000`
+  })
+  const s = prettyInline(withSlots).replace(/(^|\n)([ \t]*)<pre><code(?: class="language-([^"\s`]+)")?>([\s\S]*?)<\/code><\/pre>(?=\n|$)/g, (m, nl, indent, info = '', body) => {
     if (info === 'raw' || /[«»]/.test(body)) return m
     const marked = body.replace(/<span class="hl">([^<«»\n]*)<\/span>/g, '«$1»')
     if (marked.includes('<') || mark(esc(unesc(marked))) !== body) return m
     const lines = unesc(marked).split('\n'), ticks = fenceTicks(lines)
     return [nl + indent + ticks + info, ...lines.map(l => l && indent + l), indent + ticks].join('\n')
   })
+  return s.replace(/\u0000VIZ(\d+)\u0000/g, (_, id) => vizSlots[+id])
 }
 const rawFence = v => { const lines = v.split('\n'), t = fenceTicks(lines); return [`${t}raw`, ...lines, t] }
 const where = path => path.split('.').map((x, i, all) => /^\d+$/.test(x) ? `${{ cards: 'card', terms: 'term' }[all[i - 1]] ?? 'item'} ${+x + 1}` : x)
@@ -311,7 +403,7 @@ function writeLesson(lesson, covers, terms, level) {
   const html = (key, v, path) => {
     if (lv(path) >= 2) return emit(path, `${key}:`, ...rawFence(v))
     const [head, ...more] = htmlSrc(path, v).split('\n')
-    if (oneLine(head)) emit(path, `${key}: ${head}`, ...more)
+    if (oneLine(head) && !FENCE_OPEN.test(head)) emit(path, `${key}: ${head}`, ...more)
     else emit(path, `${key}:`, head, ...more)
   }
   const line = (path, v) => {
@@ -356,7 +448,8 @@ function writeLesson(lesson, covers, terms, level) {
       v.forEach((item, k) => {
         const ip = `${fp}.${k}`, s = f.kind === 'html' ? line(ip, item) : item
         if (typeof s !== 'string' || s.includes('\n')) throw new Error(`${where(ip)} must be one line of text to fit a list item`)
-        emit(ip, `- ${f.list === 'choices' ? (k === c.a ? '[x] ' : '[ ] ') : ''}${s}`)
+        const markBox = f.list === 'choices' ? (k === c.a ? '[x] ' : '[ ] ') : f.list === 'multi' ? (Array.isArray(c.a) && c.a.includes(k) ? '[x] ' : '[ ] ') : ''
+        emit(ip, `- ${markBox}${s}`)
       })
     }
   })
@@ -568,6 +661,7 @@ const SAMPLE_SYLLABUS = `| Area | Sources | Lessons |
 |---|---|---|
 | Card types | \`template.html\` | u1l1 |
 | Visual patterns | \`references/visuals.md\` | u1l2 |
+| Interactive visuals | \`references/visuals.md\` | u1l3 |
 | Generated pages | \`index.html\` | skip: built by lessons.mjs from the lesson files |
 `
 

@@ -159,6 +159,35 @@
 .cfl .fb p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .cfl .fb svg { width: 22px; height: 22px; }
 
+/* Interactive visuals & diagram tiles, mirroring template.html */
+.cfl .viz { margin: 0 0 12px; }
+.cfl .viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cfl .viz text { fill: var(--foreground); font: 500 12px InterVariable, Inter, system-ui, sans-serif; }
+.cfl .viz text.sub { fill: var(--muted-foreground); font-weight: 400; font-size: 11px; }
+.cfl .viz text.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; }
+.cfl .viz .box { fill: var(--card); stroke: var(--border); stroke-width: 1; }
+.cfl .viz .box.hi, .cfl .viz .is-hi .box, .cfl .viz .box.is-hi { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
+.cfl .viz .box.soft { fill: var(--muted); stroke: none; }
+.cfl .viz .edge { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; }
+.cfl .viz .edge.is-hi { stroke: var(--uc); stroke-width: 2; }
+.cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
+.cfl .viz .box.is-right { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+.cfl .viz-ix { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
+.cfl .viz-stage { padding: 10px 10px 8px; }
+.cfl .viz-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: color-mix(in oklab, var(--muted) 45%, var(--card)); border-bottom: 1px solid var(--border); }
+.cfl .viz-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; font-size: 11.5px; font-weight: 500; text-align: center; color: var(--muted-foreground); }
+.cfl .viz-tab.is-on { background: var(--card); color: var(--foreground); border-color: var(--border); margin-bottom: -1px; padding-bottom: 6px; }
+.cfl .viz-stepbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.cfl .viz-dots { display: flex; gap: 4px; }
+.cfl .viz-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+.cfl .viz-dots i.is-on { background: var(--uc); }
+.cfl .viz-ctrls { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 7px 10px; border-top: 1px solid var(--border); align-items: center; }
+.cfl .viz-ctrl { display: flex; align-items: center; gap: 6px; font: 500 11.5px 'Geist Mono', monospace; color: var(--muted-foreground); }
+.cfl .viz-stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); }
+.cfl .viz-stepper span { padding: 2px 7px; font-size: 11.5px; }
+.cfl .viz-stepper span:nth-child(2) { border-inline: 1px solid var(--border); min-width: 22px; text-align: center; }
+.cfl .viz-out { padding: 6px 10px; border-top: 1px solid var(--border); font: 500 11.5px 'Geist Mono', monospace; background: var(--muted); color: var(--foreground); }
+
 /* Shared transitions for things that open in place */
 .cfl .collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.42s cubic-bezier(0.45, 0, 0.1, 1) 0.1s, opacity 0.15s; }
 .cfl .collapse > * { min-height: 0; overflow: hidden; }

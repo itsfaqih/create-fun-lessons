@@ -232,6 +232,79 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .dot{fill:var(--uc,var(--primary));stroke:var(--card);stroke-width:2}
 #viz-arrow path{fill:var(--muted-foreground)}
 #viz-arrow-hi path{fill:var(--foreground)}
+#viz-arrow-uc path{fill:var(--uc,var(--primary))}
+
+/* Interactive visuals */
+.viz .box,.viz .edge,.viz .fill,.viz .dot{transition:fill .2s,stroke .2s,opacity .2s}
+.viz .is-hi .box,.viz .box.is-hi{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
+.viz .is-done .box,.viz .box.is-done{fill:color-mix(in oklab,var(--uc,var(--primary)) 7%,var(--card));stroke:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border))}
+.viz .is-hi .edge,.viz .edge.is-hi{stroke:var(--uc,var(--primary));stroke-width:2;marker-end:url(#viz-arrow-uc)}
+.viz .is-rel .edge,.viz .edge.is-rel{stroke:var(--foreground);stroke-width:1.75;marker-end:url(#viz-arrow-hi)}
+.viz .is-rel .box,.viz .box.is-rel{stroke:var(--foreground);stroke-width:1.4}
+.viz .is-hi .fill,.viz .fill.is-hi{fill:var(--uc,var(--primary));opacity:1}
+.viz .is-hi .dot,.viz .dot.is-hi{fill:var(--uc,var(--primary))}
+.viz .is-dim{opacity:.26}
+.viz .is-hidden{display:none}
+.viz-hit{cursor:pointer;outline:none}
+.viz-hit:hover .box,.viz-hit.box:hover{stroke:var(--foreground)}
+.viz-hit:focus-visible .box,.viz-hit.box:focus-visible,.viz-hit:focus-visible .fill,.viz-hit.fill:focus-visible,.viz-hit:focus-visible .dot,.viz-hit.dot:focus-visible{stroke:var(--ring);stroke-width:2}
+.viz .is-sel .box,.viz .box.is-sel{fill:color-mix(in oklab,var(--primary) 12%,var(--card));stroke:var(--primary);stroke-width:2}
+.viz .is-sel .fill,.viz .fill.is-sel,.viz .is-sel .dot,.viz .dot.is-sel{stroke:var(--primary);stroke-width:2}
+.viz .is-gone{opacity:.26;pointer-events:none}
+.viz .is-right .box,.viz .box.is-right{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.viz .is-right .fill,.viz .fill.is-right,.viz .is-right .dot,.viz .dot.is-right{fill:var(--ok)}
+.viz .is-wrong{animation:nudge .3s ease-in-out}
+.viz .is-wrong .box,.viz .box.is-wrong{fill:var(--bad-soft);stroke:var(--bad);stroke-width:2}
+.viz .is-wrong .fill,.viz .fill.is-wrong,.viz .is-wrong .dot,.viz .dot.is-wrong{fill:var(--bad)}
+.viz .is-miss .box,.viz .box.is-miss{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.75;stroke-dasharray:4 3}
+.viz .is-miss .fill,.viz .fill.is-miss,.viz .is-miss .dot,.viz .dot.is-miss{stroke:var(--ok);stroke-width:2;stroke-dasharray:4 3}
+
+.viz-ix{background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);overflow:hidden;margin:4px 0 16px;box-shadow:0 1px 2px oklch(0 0 0 / 5%);transition:border-color .2s,box-shadow .2s}
+.viz-ix.right{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.viz-ix.wrong{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad);animation:nudge .3s ease-in-out}
+.viz-stage{padding:12px 12px 10px}
+.viz-ix figcaption{padding:0 12px 10px;margin:0}
+.viz-code{margin:0;border:0;border-bottom:1px solid var(--code-line);border-radius:0;padding:10px 14px;font-size:13.5px;line-height:1.55;white-space:normal}
+.viz-ln{display:block;white-space:pre;min-height:1.55em;padding:0 4px;margin:0 -4px;border-radius:3px;transition:background-color .2s,opacity .2s}
+.viz-ln.is-on{background:rgba(250,204,21,.18);box-shadow:inset 2px 0 0 rgba(250,204,21,.7)}
+.viz-ln.is-dim{opacity:.48}
+.viz-tabs{display:flex;gap:4px;padding:8px 10px 0;background:color-mix(in oklab,var(--muted) 45%,var(--card));border-bottom:1px solid var(--border);overflow-x:auto}
+.viz-tab{flex:1;min-width:0;border:1px solid transparent;border-bottom:0;background:none;color:var(--muted-foreground);font:500 13px/1.2 InterVariable,Inter,system-ui,sans-serif;padding:8px 10px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,background-color .2s,border-color .2s}
+.viz-tab:hover{color:var(--foreground)}
+.viz-tab[aria-selected="true"]{background:var(--card);color:var(--foreground);border-color:var(--border);margin-bottom:-1px;padding-bottom:9px}
+.viz-stepbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
+.viz-stepbar .btn{height:32px;padding:0 10px;font-size:13px}
+.viz-stepmid{display:flex;align-items:center;gap:8px;min-width:0}
+.viz-dots{display:flex;align-items:center;gap:5px}
+.viz-sdot{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:var(--border);cursor:pointer;transition:background-color .2s,transform .2s}
+.viz-sdot[aria-current="step"]{background:var(--uc,var(--primary));transform:scale(1.25)}
+.viz-scount{font-size:12px;font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
+.viz-note{border-top:1px solid var(--border);padding:10px 12px;font-size:14px;line-height:1.5;background:color-mix(in oklab,var(--muted) 40%,var(--card));transition:background-color .2s}
+.viz-note.is-nudge{animation:nudge .3s ease-in-out}
+.viz-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;flex-wrap:wrap}
+.viz-note-head b{font-weight:600;font-size:14.5px}
+.viz-where{font:400 11.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+.viz-note p{margin:0;color:var(--foreground)}
+.viz-note .muted{color:var(--muted-foreground)}
+.viz-ctrls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border-top:1px solid var(--border);align-items:center}
+.viz-ctrl{display:flex;align-items:center;gap:8px;min-width:0}
+.viz-ctrl.is-range{flex:1 1 180px}
+.viz-ctrl label{font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);white-space:nowrap}
+.viz-stepper{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:var(--background);overflow:hidden}
+.viz-stepper button{width:30px;height:30px;border:0;background:none;color:var(--foreground);font:600 15px/1 InterVariable,Inter,sans-serif;cursor:pointer;display:grid;place-items:center;transition:background-color .15s}
+.viz-stepper button:hover:not(:disabled){background:var(--accent)}
+.viz-stepper button:disabled{opacity:.35;cursor:default}
+.viz-stepper output{min-width:34px;text-align:center;font:500 13px "Geist Mono",ui-monospace,monospace;padding:0 4px;font-variant-numeric:tabular-nums}
+.viz-range{flex:1;min-width:72px;accent-color:var(--uc,var(--primary));cursor:pointer}
+.viz-rval{font:500 13px "Geist Mono",ui-monospace,monospace;min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.viz-toggle{height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--muted-foreground);font:500 12.5px "Geist Mono",ui-monospace,monospace;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.viz-toggle[aria-pressed="true"]{background:color-mix(in oklab,var(--uc,var(--primary)) 14%,var(--card));color:var(--foreground);border-color:var(--uc,var(--primary))}
+.viz-out{padding:8px 12px;border-top:1px solid var(--border);font:500 13px "Geist Mono",ui-monospace,monospace;background:var(--muted);color:var(--foreground);overflow-wrap:anywhere}
+.viz-events{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--border);align-items:center}
+.viz-ev{height:32px;padding:0 10px;font:500 12.5px "Geist Mono",ui-monospace,monospace}
+.viz-ev.is-off{opacity:.58;border-style:dashed}
+.viz-ev-reset{margin-left:auto;color:var(--muted-foreground)}
+.viz-err{padding:10px 12px;border-top:1px solid var(--bad);background:var(--bad-soft);color:var(--bad-text);font-size:13.5px}
 
 /* Answer fields. A code field stacks a transparent input over a
    highlighted <pre> mirror; both share font, padding and wrapping. */
@@ -351,10 +424,11 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
   <div class="g-body"><dl id="g-list" class="g-list"></dl></div>
 </aside>
 <div id="g-pop" class="g-pop" role="dialog" aria-label="Term definition" hidden></div>
-<!-- Arrowheads shared by every .viz diagram: marker-end:url(#viz-arrow), or #viz-arrow-hi for a highlighted edge. -->
+<!-- Arrowheads shared by every .viz diagram: marker-end:url(#viz-arrow), #viz-arrow-hi, or #viz-arrow-uc for unit-accent highlight. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <marker id="viz-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z"/></marker>
   <marker id="viz-arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z"/></marker>
+  <marker id="viz-arrow-uc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z"/></marker>
 </defs></svg>
 
 <script>
@@ -449,13 +523,58 @@ const UNITS = [
   <text class="mono" x="136" y="122" dy=".35em" text-anchor="middle">→ ['b', 'c']</text>
 </svg><figcaption><code>letters.slice(1, 3)</code></figcaption></figure>`, lang:'text', code:'slice(start, end) copies from index ____ up to, but not including, index ____.', answers:['start','end'], extra:['0','length'], why:'The copy begins at <code>start</code> and stops just before <code>end</code>, so <code>slice(1, 3)</code> holds two items.'},
   ]},
+  { id:'u1l3', title:'Interactive visuals', recap:'Step, inspect, switch, tweak parameters, drive state machines, and answer right on the diagram.', cards:[
+    {t:'learn', h:'Stepping through a cache miss', body:`<p>Step through code and diagram together: each frame highlights both.</p>
+<figure class="viz viz-ix" data-viz="step" data-spec="{&quot;lang&quot;:&quot;js&quot;,&quot;code&quot;:&quot;const hit = cache.get(key)\\nif (!hit) {\\n  const row = db.query(id)\\n  cache.set(key, row)\\n}&quot;,&quot;steps&quot;:[{&quot;note&quot;:&quot;Look up \\u003ccode\\u003ekey\\u003c/code\\u003e in the cache first.&quot;,&quot;hi&quot;:[&quot;app&quot;,&quot;e-ac&quot;,&quot;cache&quot;],&quot;text&quot;:{&quot;stat&quot;:&quot;miss: null&quot;},&quot;lines&quot;:[1]},{&quot;note&quot;:&quot;On a miss, query the database.&quot;,&quot;done&quot;:[&quot;app&quot;,&quot;cache&quot;],&quot;hi&quot;:[&quot;e-cd&quot;,&quot;db&quot;],&quot;text&quot;:{&quot;stat&quot;:&quot;1 row returned&quot;},&quot;lines&quot;:[2,3]},{&quot;note&quot;:&quot;Save the row in cache, then reply.&quot;,&quot;done&quot;:[&quot;db&quot;],&quot;hi&quot;:[&quot;cache&quot;,&quot;e-ca&quot;,&quot;app&quot;],&quot;text&quot;:{&quot;stat&quot;:&quot;cached for next read&quot;},&quot;lines&quot;:[4]}]}">
+<svg viewBox="0 0 320 96" role="img" aria-label="App checks Cache, Cache misses to Database, then Database returns and Cache saves the row.">
+  <rect class="box" data-id="app" x="8" y="24" width="76" height="34" rx="8"/><text x="46" y="41" dy=".35em" text-anchor="middle">App</text>
+  <rect class="box" data-id="cache" x="122" y="24" width="76" height="34" rx="8"/><text x="160" y="41" dy=".35em" text-anchor="middle">Cache</text>
+  <rect class="box soft" data-id="db" x="236" y="24" width="76" height="34" rx="8"/><text x="274" y="41" dy=".35em" text-anchor="middle">Database</text>
+  <path class="edge" data-id="e-ac" d="M84 35H120"/>
+  <path class="edge" data-id="e-cd" d="M198 41H234"/>
+  <path class="edge back" data-id="e-ca" d="M122 49H86"/>
+  <text class="sub" data-id="stat" x="160" y="80" text-anchor="middle">idle</text>
+</svg>
+<figcaption>Read-through cache on a miss.</figcaption></figure>`},
+    {t:'learn', h:'Tap a service to inspect it', body:`<p>Hotspots highlight callers and dependencies without leaving the diagram.</p>
+<figure class="viz viz-ix" data-viz="inspect" data-spec="{&quot;initial&quot;:&quot;router&quot;,&quot;items&quot;:{&quot;browser&quot;:{&quot;title&quot;:&quot;Browser&quot;,&quot;detail&quot;:&quot;Sends HTTP requests to the API.&quot;,&quot;edges&quot;:[&quot;e-br&quot;],&quot;related&quot;:[&quot;router&quot;]},&quot;router&quot;:{&quot;title&quot;:&quot;Router&quot;,&quot;where&quot;:&quot;src/routes.ts&quot;,&quot;detail&quot;:&quot;Matches the URL path and passes control to a handler.&quot;,&quot;edges&quot;:[&quot;e-br&quot;,&quot;e-rh&quot;],&quot;related&quot;:[&quot;browser&quot;,&quot;handlers&quot;]},&quot;handlers&quot;:{&quot;title&quot;:&quot;Handlers&quot;,&quot;where&quot;:&quot;src/orders.ts&quot;,&quot;detail&quot;:&quot;Validates input and reads or writes storage.&quot;,&quot;edges&quot;:[&quot;e-rh&quot;,&quot;e-hr&quot;],&quot;related&quot;:[&quot;router&quot;,&quot;redis&quot;]},&quot;redis&quot;:{&quot;title&quot;:&quot;Redis&quot;,&quot;where&quot;:&quot;cache&quot;,&quot;detail&quot;:&quot;Holds hot order rows in memory.&quot;,&quot;edges&quot;:[&quot;e-hr&quot;],&quot;related&quot;:[&quot;handlers&quot;]}}}">
+<svg viewBox="0 0 320 178" role="img" aria-label="Browser calls Router in api service, Router calls Handlers, and Handlers read Redis.">
+  <rect class="box" data-id="browser" x="110" y="4" width="100" height="32" rx="8"/><text x="160" y="20" dy=".35em" text-anchor="middle">Browser</text>
+  <rect class="zone" x="16" y="50" width="288" height="72" rx="12"/><text class="sub" x="28" y="65">api service</text>
+  <path class="edge" data-id="e-br" d="M160 36V44H90V72"/>
+  <rect class="box" data-id="router" x="40" y="74" width="100" height="36" rx="8"/><text x="90" y="92" dy=".35em" text-anchor="middle">Router</text>
+  <path class="edge" data-id="e-rh" d="M140 92H178"/>
+  <rect class="box" data-id="handlers" x="180" y="74" width="100" height="36" rx="8"/><text x="230" y="92" dy=".35em" text-anchor="middle">Handlers</text>
+  <path class="edge" data-id="e-hr" d="M230 110V138"/>
+  <rect class="box soft" data-id="redis" x="180" y="140" width="100" height="32" rx="8"/><text x="230" y="156" dy=".35em" text-anchor="middle">Redis</text>
+</svg>
+<figcaption>Tap any box to trace its edges.</figcaption></figure>`},
+    {t:'learn', h:'Compare two query plans', body:`<p>Switch views in place to compare branches or performance tradeoffs.</p>
+<figure class="viz viz-ix" data-viz="switch" data-spec="{&quot;views&quot;:[{&quot;label&quot;:&quot;N+1 queries&quot;,&quot;note&quot;:&quot;Fetches 1 list plus 20 per-item queries.&quot;,&quot;hi&quot;:[&quot;b1&quot;,&quot;b2&quot;],&quot;text&quot;:{&quot;v1&quot;:&quot;21&quot;,&quot;v2&quot;:&quot;180 ms&quot;},&quot;attrs&quot;:{&quot;b1&quot;:{&quot;width&quot;:168},&quot;b2&quot;:{&quot;width&quot;:180}}},{&quot;label&quot;:&quot;Single JOIN&quot;,&quot;note&quot;:&quot;One round trip loads orders and items together.&quot;,&quot;hi&quot;:[&quot;b1&quot;,&quot;b2&quot;],&quot;text&quot;:{&quot;v1&quot;:&quot;1&quot;,&quot;v2&quot;:&quot;24 ms&quot;},&quot;attrs&quot;:{&quot;b1&quot;:{&quot;width&quot;:12},&quot;b2&quot;:{&quot;width&quot;:24}}}]}">
+<svg viewBox="0 0 320 76" role="img" aria-label="Comparison bar chart of round trips and latency between N+1 queries and a Single JOIN.">
+  <path class="axis" d="M76 6V70"/>
+  <text x="68" y="22" dy=".35em" text-anchor="end">Queries</text><rect class="fill" data-id="b1" x="76" y="12" width="168" height="20" rx="3"/><text class="mono" data-id="v1" x="272" y="22" dy=".35em">21</text>
+  <text x="68" y="54" dy=".35em" text-anchor="end">Latency</text><rect class="fill" data-id="b2" x="76" y="44" width="180" height="20" rx="3"/><text class="mono" data-id="v2" x="272" y="54" dy=".35em">180 ms</text>
+</svg>
+<figcaption>Toggle query strategy.</figcaption></figure>`},
+    {t:'learn', h:'Try a state machine', body:`<p>Fire events to move between states, or try an invalid event to see why it blocks.</p>
+<figure class="viz viz-ix" data-viz="machine" data-spec="{&quot;ariaLabel&quot;:&quot;Circuit breaker state machine with Closed, Open, and Half-open states&quot;,&quot;initial&quot;:&quot;closed&quot;,&quot;states&quot;:[{&quot;id&quot;:&quot;closed&quot;,&quot;label&quot;:&quot;Closed&quot;,&quot;note&quot;:&quot;Requests flow normally.&quot;},{&quot;id&quot;:&quot;open&quot;,&quot;label&quot;:&quot;Open&quot;,&quot;note&quot;:&quot;Requests fail fast without hitting upstream.&quot;},{&quot;id&quot;:&quot;half&quot;,&quot;label&quot;:&quot;Half-open&quot;,&quot;note&quot;:&quot;One probe request tests recovery.&quot;}],&quot;events&quot;:[{&quot;id&quot;:&quot;fail&quot;,&quot;label&quot;:&quot;fail()&quot;},{&quot;id&quot;:&quot;wait&quot;,&quot;label&quot;:&quot;cooldown()&quot;},{&quot;id&quot;:&quot;ok&quot;,&quot;label&quot;:&quot;succeed()&quot;}],&quot;transitions&quot;:[{&quot;from&quot;:&quot;closed&quot;,&quot;event&quot;:&quot;fail&quot;,&quot;to&quot;:&quot;open&quot;,&quot;note&quot;:&quot;Errors tripped the breaker open.&quot;},{&quot;from&quot;:&quot;open&quot;,&quot;event&quot;:&quot;wait&quot;,&quot;to&quot;:&quot;half&quot;,&quot;note&quot;:&quot;Cooldown elapsed; probing next request.&quot;},{&quot;from&quot;:&quot;half&quot;,&quot;event&quot;:&quot;ok&quot;,&quot;to&quot;:&quot;closed&quot;,&quot;note&quot;:&quot;Probe succeeded; breaker closed.&quot;},{&quot;from&quot;:&quot;half&quot;,&quot;event&quot;:&quot;fail&quot;,&quot;to&quot;:&quot;open&quot;,&quot;note&quot;:&quot;Probe failed; returning to open.&quot;}],&quot;blocked&quot;:{&quot;open:ok&quot;:&quot;Wait for cooldown before probing.&quot;}}"><figcaption>Circuit breaker lifecycle.</figcaption></figure>`},
+    {t:'hotspot', q:`Tap the two cells copied by <code>letters.slice(1, 3)</code>.
+<figure class="viz"><svg viewBox="0 0 320 76" role="img" aria-label="Five array cells a to e at indexes 0 to 4.">
+  <rect class="box" data-id="c0" x="40" y="8" width="48" height="40"/><rect class="box" data-id="c1" x="88" y="8" width="48" height="40"/><rect class="box" data-id="c2" x="136" y="8" width="48" height="40"/><rect class="box" data-id="c3" x="184" y="8" width="48" height="40"/><rect class="box" data-id="c4" x="232" y="8" width="48" height="40"/>
+  <text class="mono" x="64" y="28" dy=".35em" text-anchor="middle" pointer-events="none">'a'</text><text class="mono" x="112" y="28" dy=".35em" text-anchor="middle" pointer-events="none">'b'</text><text class="mono" x="160" y="28" dy=".35em" text-anchor="middle" pointer-events="none">'c'</text><text class="mono" x="208" y="28" dy=".35em" text-anchor="middle" pointer-events="none">'d'</text><text class="mono" x="256" y="28" dy=".35em" text-anchor="middle" pointer-events="none">'e'</text>
+  <text class="sub" x="64" y="62" dy=".35em" text-anchor="middle">0</text><text class="sub" x="112" y="62" dy=".35em" text-anchor="middle">1</text><text class="sub" x="160" y="62" dy=".35em" text-anchor="middle">2</text><text class="sub" x="208" y="62" dy=".35em" text-anchor="middle">3</text><text class="sub" x="256" y="62" dy=".35em" text-anchor="middle">4</text>
+</svg></figure>`, targets:['c0: index 0 (\'a\')','c1: index 1 (\'b\')','c2: index 2 (\'c\')','c3: index 3 (\'d\')','c4: index 4 (\'e\')'], a:[1,2], why:'<code>slice(1, 3)</code> starts at index <code>1</code> (<code>\'b\'</code>) and stops before index <code>3</code> (<code>\'d\'</code>).'},
+    {t:'challenge', q:`Set <code>start</code> and <code>end</code> so <code>letters.slice(start, end)</code> gives <code>['c', 'd']</code>.
+<figure class="viz viz-ix" data-viz="param" data-spec="{&quot;kind&quot;:&quot;cells&quot;,&quot;ariaLabel&quot;:&quot;Interactive array slice cells&quot;,&quot;controls&quot;:[{&quot;id&quot;:&quot;start&quot;,&quot;label&quot;:&quot;start&quot;,&quot;kind&quot;:&quot;stepper&quot;,&quot;min&quot;:0,&quot;max&quot;:5,&quot;value&quot;:0},{&quot;id&quot;:&quot;end&quot;,&quot;label&quot;:&quot;end&quot;,&quot;kind&quot;:&quot;stepper&quot;,&quot;min&quot;:0,&quot;max&quot;:5,&quot;value&quot;:1}],&quot;items&quot;:[&quot;'a'&quot;,&quot;'b'&quot;,&quot;'c'&quot;,&quot;'d'&quot;,&quot;'e'&quot;],&quot;highlight&quot;:&quot;i \\u003e= start \\u0026\\u0026 i \\u003c end&quot;,&quot;pointers&quot;:[{&quot;label&quot;:&quot;start&quot;,&quot;at&quot;:&quot;start&quot;,&quot;hi&quot;:true},{&quot;label&quot;:&quot;end&quot;,&quot;at&quot;:&quot;end&quot;}],&quot;output&quot;:&quot;letters.slice({start}, {end}) -\\u003e [{selected}]&quot;}"><figcaption>Move <code>start</code> and <code>end</code>.</figcaption></figure>`, goal:'start == 2 && end == 4', solution:'start=2, end=4', why:'Index <code>2</code> is <code>\'c\'</code> and stopping before index <code>4</code> keeps <code>\'c\'</code> and <code>\'d\'</code>.'},
+  ]},
   ]
 },
 ];
 
 const GLOSSARY = [
-  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order or type.'],
-  ['Visual','A diagram, chart or illustration drawn in inline SVG inside a card.'],
+  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order, type, hotspot or challenge.'],
+  ['Visual','A static or interactive diagram, chart or illustration drawn in inline SVG inside a card.'],
   ['Hint','Help on a quiz card. A right answer after a hint does not count as first try.'],
 ];
 /* ===== END COURSE CONTENT ===== */
@@ -568,7 +687,7 @@ const G_TERMS_RE=(()=>{
   }
   return parts.length ? new RegExp(parts.join('|'),'gi') : null;
 })();
-const SKIP_TERM='pre,code,svg,button,a,input,textarea,script,style,.g-term,.kicker,.sr';
+const SKIP_TERM='pre,code,svg,button,a,input,textarea,script,style,.g-term,.kicker,.sr,.viz-out,.viz-err';
 const SIDEBAR={open:false,returnFocus:null};
 const POP={mode:'closed',termId:null,anchor:null,timer:null};
 const gBackdrop=document.getElementById('g-backdrop');
@@ -801,12 +920,13 @@ function resumeCard(){
 
 /* ---------- Lesson player ---------- */
 let L=null;
+function runCleanups(){ if(L&&L.cleanup){ L.cleanup.forEach(fn=>{try{fn();}catch(e){}}); L.cleanup=[]; } }
 function startLesson(id){
   const lesson=ALL.find(l=>l.id===id);
   const cur=S.cur&&S.cur.id===id?S.cur:null;
   const queue = cur ? cur.q.map(([i,retry])=>({...lesson.cards[i],_i:i,_retry:!!retry})) : lesson.cards.map((c,i)=>({...c,_i:i}));
   if(!history.state?.lesson){ try{history.pushState({lesson:1},'',location.href);}catch(e){} }
-  L={lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[]};
+  L={lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
   saveLesson();
   window.scrollTo(0,0); renderCard();
 }
@@ -817,11 +937,12 @@ function saveLesson(pos=L.pos){
 }
 function progressPct(){ return Math.min(100,(L.pos/L.queue.length)*100); }
 function renderCard(){
+  runCleanups();
   const c=L.queue[L.pos];
   if(!c){ return finish(); }
   L.far=Math.max(L.far,L.pos); L.revisit=L.pos<L.far;
   saveLesson();
-  L.phase='answer'; L.sel=null; L.order=[]; L.fills=[]; L.given=new Set(); L.redraw=null;
+  L.phase='answer'; L.sel=null; L.order=[]; L.fills=[]; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
   L.steps= c.t==='learn' ? [] : hintSteps(c); L.hinted=0;
   const u=L.lesson.unit;
   let body='';
@@ -838,6 +959,10 @@ function renderCard(){
     body=`<div class="kicker">${c._retry?'Try again':'Fill the blanks'}</div><h3>${c.q}</h3>${blanksMarkup(c)}<p class="expect">${blanksExpect(c)}</p><div class="bank chips" id="bank">${c._bank.map(i=>`<button class="chip" data-i="${i}">${esc(blankPool(c)[i])}</button>`).join('')}</div><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='type'){
     body=`<div class="kicker">${c._retry?'Try again':'Type the answer'}</div><h3>${c.q}</h3>${c.code?`<pre><code class="language-${c.lang||'code'}">${esc(c.code)}</code></pre>`:''}<p class="expect" id="expect">${expectText(c)}</p>${field(c)}`;
+  } else if(c.t==='hotspot'){
+    body=`<div class="kicker">${c._retry?'Try again':'Tap the diagram'}</div><h3>${c.q}</h3><p class="expect">${hotspotExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
+  } else if(c.t==='challenge'){
+    body=`<div class="kicker">${c._retry?'Try again':'Interactive challenge'}</div><h3>${c.q}</h3><p class="expect">${challengeExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
   }
   const hint = L.steps.length ? `<button class="btn hintbtn" data-variant="outline" data-size="sm" id="hintbtn">${I.bulb}<span>Hint</span><small id="hintleft">${L.steps.length}</small></button>` : '';
   if(L.steps.length) body+=`<div class="hints" id="hints" aria-live="polite"></div>`;
@@ -849,7 +974,9 @@ function renderCard(){
     <div class="footer" id="footer"><div class="fb" id="fb" aria-live="assertive"></div>${btn}</div></div>`;
   closePop();
   highlight(app);
-  annotateTerms(app.querySelector('.panel'));
+  const panel=app.querySelector('.panel');
+  mountViz(panel,c,document.getElementById('cta'));
+  annotateTerms(panel);
   const bar=app.querySelector('.lesson-top .progress>span'); bar.offsetWidth; bar.style.width=(L.shown=progressPct())+'%';
   document.getElementById('quit').onclick=leaveLesson;
   document.getElementById('prev').onclick=()=>{ if(L.pos){ L.pos--; renderCard(); } };
@@ -865,6 +992,7 @@ function renderCard(){
   }
   if(c.t==='order') wireOrder(c,cta);
   if(c.t==='blanks') wireBlanks(c,cta);
+  if(c.t==='hotspot') wireHotspot(c,cta);
   document.getElementById('skipbtn').onclick=()=>grade(c,false,true);
   const hb=document.getElementById('hintbtn');
   if(hb) hb.onclick=()=>{ if(L.phase!=='answer'||L.hinted>=L.steps.length) return; useHint(c,L.steps[L.hinted++]);
@@ -886,7 +1014,526 @@ function glide(el,from){
 }
 function say(text){ const s=document.getElementById('said'); if(s) s.textContent=text; }
 
-/* ---------- Order card ---------- */
+/* ---------- Interactive visuals & visual quiz cards ---------- */
+const VIZ_NS='http://www.w3.org/2000/svg';
+const svgEl=(tag,attrs={})=>{ const el=document.createElementNS(VIZ_NS,tag); for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,String(v)); return el; };
+const parseTarget=raw=>{ const s=String(raw).trim(), i=s.indexOf(': '); return i<0?{id:s,label:s}:{id:s.slice(0,i).trim(),label:s.slice(i+2).trim()||s.slice(0,i).trim()}; };
+const EXPR_FNS={min:(...a)=>Math.min(...a),max:(...a)=>Math.max(...a),abs:Math.abs,floor:Math.floor,ceil:Math.ceil,round:Math.round,pow:Math.pow,sqrt:Math.sqrt,log2:Math.log2,clamp:(x,lo,hi)=>Math.min(hi,Math.max(lo,x))};
+function evalExpr(src,env={}){
+  const tok=[]; let i=0;
+  while(i<src.length){
+    if(/\s/.test(src[i])){ i++; continue; }
+    const three=src.slice(i,i+3);
+    if(three==='==='||three==='!=='){ tok.push({t:three.slice(0,2)}); i+=3; continue; }
+    const two=src.slice(i,i+2);
+    if(['**','<=','>=','==','!=','&&','||'].includes(two)){ tok.push({t:two}); i+=2; continue; }
+    if('+-*/%<>!?:(),'.includes(src[i])){ tok.push({t:src[i]}); i++; continue; }
+    if(src[i]==='"'||src[i]==="'"){
+      const q=src[i++]; let s='';
+      while(i<src.length&&src[i]!==q){
+        if(src[i]==='\\'){ i++; s+=({n:'\n',t:'\t',r:'\r','\\':'\\',"'":"'",'"':'"'}[src[i]]??src[i]); i++; }
+        else s+=src[i++];
+      }
+      i++; tok.push({t:'str',v:s}); continue;
+    }
+    const nm=/^(?:\d+(?:\.\d+)?|\.\d+)/.exec(src.slice(i));
+    if(nm){ tok.push({t:'num',v:Number(nm[0])}); i+=nm[0].length; continue; }
+    const id=/^[A-Za-z_]\w*/.exec(src.slice(i));
+    if(id){ const w=id[0]; tok.push(w==='true'||w==='false'?{t:'bool',v:w==='true'}:{t:'id',v:w}); i+=w.length; continue; }
+    throw new Error('Unexpected character in expression: '+src[i]);
+  }
+  let p=0; const peek=()=>tok[p], eat=t=>{ if(tok[p]?.t===t) return tok[p++]; };
+  const prim=()=>{
+    const c=peek(); if(!c) throw new Error('Unexpected end of expression');
+    if(c.t==='num'||c.t==='str'||c.t==='bool'){ p++; return c.v; }
+    if(c.t==='id'){ p++; if(eat('(')){ const args=[]; if(!eat(')')){ do{ args.push(tern()); }while(eat(',')); eat(')'); } return EXPR_FNS[c.v](...args); } return env[c.v]; }
+    if(eat('(')){ const v=tern(); eat(')'); return v; }
+    throw new Error('Unexpected token');
+  };
+  const pow=()=>{ const b=prim(); return eat('**')?Math.pow(Number(b),Number(unary())):b; };
+  const unary=()=> eat('-')?-Number(unary()):eat('+')?Number(unary()):eat('!')?!unary():pow();
+  const mul=()=>{ let v=unary(); while(peek()&&['*','/','%'].includes(peek().t)){ const op=tok[p++].t, r=Number(unary()); v=op==='*'?Number(v)*r:op==='/'?Number(v)/r:Number(v)%r; } return v; };
+  const add=()=>{ let v=mul(); while(peek()&&(peek().t==='+'||peek().t==='-')){ const op=tok[p++].t, r=mul(); v=op==='+'?((typeof v==='string'||typeof r==='string')?String(v)+String(r):Number(v)+Number(r)):Number(v)-Number(r); } return v; };
+  const rel=()=>{ let v=add(); while(peek()&&['<','<=','>','>='].includes(peek().t)){ const op=tok[p++].t, r=add(); v=op==='<'?v<r:op==='<='?v<=r:op==='>'?v>r:v>=r; } return v; };
+  const eq=()=>{ let v=rel(); while(peek()&&(peek().t==='=='||peek().t==='!=')){ const op=tok[p++].t, r=rel(); v=op==='=='?(v==r):(v!=r); } return v; };
+  const and=()=>{ let v=eq(); while(eat('&&')){ const r=eq(); v=v&&r; } return v; };
+  const or=()=>{ let v=and(); while(eat('||')){ const r=and(); v=v||r; } return v; };
+  const tern=()=>{ const c=or(); if(!eat('?')) return c; const a=tern(); eat(':'); const b=tern(); return c?a:b; };
+  return tern();
+}
+function hlLines(text,lang){
+  const raw=hlHTML(text,lang), lines=raw.split('\n'), open=[];
+  return lines.map(line=>{
+    const head=open.join('');
+    for(const m of line.matchAll(/<span\b[^>]*>|<\/span>/g)) if(m[0][1]==='/') open.pop(); else open.push(m[0]);
+    return head+line+'</span>'.repeat(open.length);
+  });
+}
+function wrapStage(fig){
+  let stage=fig.querySelector('.viz-stage');
+  if(!stage){
+    stage=document.createElement('div'); stage.className='viz-stage';
+    const svg=fig.querySelector('svg');
+    if(svg) stage.append(svg);
+    fig.prepend(stage);
+  }
+  return stage;
+}
+function mountStep(fig,spec){
+  const stage=wrapStage(fig), svg=stage.querySelector('svg'), cap=fig.querySelector('figcaption');
+  const idMap=new Map(), baseText=new Map();
+  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); baseText.set(el,el.textContent); });
+  let lnEls=[];
+  if(spec.code){
+    const pre=document.createElement('pre'); pre.className='viz-code';
+    const code=document.createElement('code'); const lc=spec.lang||'code';
+    if(lc!=='text') code.className='language-'+lc;
+    code.dataset.hl='';
+    const hl=langOf(lc);
+    code.innerHTML=hlLines(spec.code,hl).map((line,k)=>`<span class="viz-ln" data-ln="${k+1}">${line}</span>`).join('\n');
+    pre.append(code); fig.prepend(pre);
+    lnEls=[...code.querySelectorAll('.viz-ln')];
+  }
+  const note=document.createElement('div'); note.className='viz-note';
+  const bar=document.createElement('div'); bar.className='viz-stepbar';
+  const dotsHtml=spec.steps.length<=7?`<div class="viz-dots">${spec.steps.map((_,k)=>`<button type="button" class="viz-sdot" data-step="${k}" aria-label="Step ${k+1}"></button>`).join('')}</div>`:'';
+  bar.innerHTML=`<button type="button" class="btn" data-variant="outline" data-size="sm" data-act="prev">Prev</button><div class="viz-stepmid">${dotsHtml}<span class="viz-scount"></span><button type="button" class="btn" data-variant="ghost" data-size="sm" data-act="play" aria-label="Play steps">▶</button></div><button type="button" class="btn" data-variant="outline" data-size="sm" data-act="next">Next</button>`;
+  if(cap) cap.after(note,bar); else stage.after(note,bar);
+  let idx=0, timer=null;
+  const playBtn=bar.querySelector('[data-act="play"]');
+  const stop=()=>{ if(timer){ clearInterval(timer); timer=null; playBtn.textContent='▶'; playBtn.setAttribute('aria-label','Play steps'); } };
+  if(L?.cleanup) L.cleanup.push(stop);
+  const draw=(k,anim)=>{
+    idx=Math.max(0,Math.min(spec.steps.length-1,k));
+    const st=spec.steps[idx];
+    for(const [el,t] of baseText) el.textContent=t;
+    for(const els of idMap.values()) els.forEach(el=>el.classList.remove('is-hi','is-done','is-dim'));
+    (st.dim||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>el.classList.add('is-dim')));
+    (st.done||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>el.classList.add('is-done')));
+    (st.hi||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>{ el.classList.remove('is-dim'); el.classList.add('is-hi'); }));
+    if(st.text) for(const [id,t] of Object.entries(st.text)) (idMap.get(id)||[]).forEach(el=>{ el.textContent=String(t); });
+    const on=new Set(st.lines||[]);
+    lnEls.forEach((el,li)=>{ el.classList.toggle('is-on',on.has(li+1)); el.classList.toggle('is-dim',on.size>0&&!on.has(li+1)); });
+    note.innerHTML=`<p>${st.note}</p>`; highlight(note); annotateTerms(note);
+    const cnt=bar.querySelector('.viz-scount'); cnt.textContent=`${idx+1} / ${spec.steps.length}`; if(anim) roll(cnt);
+    bar.querySelectorAll('.viz-sdot').forEach((d,di)=>di===idx?d.setAttribute('aria-current','step'):d.removeAttribute('aria-current'));
+    bar.querySelector('[data-act="prev"]').disabled=idx===0;
+    bar.querySelector('[data-act="next"]').disabled=idx===spec.steps.length-1;
+  };
+  bar.querySelector('[data-act="prev"]').onclick=()=>{ stop(); draw(idx-1,true); };
+  bar.querySelector('[data-act="next"]').onclick=()=>{ stop(); draw(idx+1,true); };
+  bar.querySelectorAll('.viz-sdot').forEach(d=>d.onclick=()=>{ stop(); draw(+d.dataset.step,true); });
+  playBtn.onclick=()=>{
+    if(timer){ stop(); return; }
+    if(idx>=spec.steps.length-1) draw(0,true);
+    playBtn.textContent='❚❚'; playBtn.setAttribute('aria-label','Pause steps');
+    timer=setInterval(()=>{ if(idx>=spec.steps.length-1) stop(); else draw(idx+1,true); },1500);
+  };
+  fig.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'){ e.preventDefault(); stop(); draw(idx-1,true); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); stop(); draw(idx+1,true); }
+  });
+  draw(0,false);
+}
+function mountInspect(fig,spec){
+  const stage=wrapStage(fig), svg=stage.querySelector('svg'), cap=fig.querySelector('figcaption');
+  const idMap=new Map();
+  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); });
+  const note=document.createElement('div'); note.className='viz-note';
+  if(cap) cap.after(note); else stage.after(note);
+  const keys=Object.keys(spec.items);
+  const select=id=>{
+    const item=spec.items[id]; if(!item) return;
+    for(const els of idMap.values()) els.forEach(el=>{ el.classList.remove('is-hi','is-rel','is-dim'); });
+    if(spec.dimOthers!==false) for(const [k,els] of idMap) if(k!==id) els.forEach(el=>el.classList.add('is-dim'));
+    (idMap.get(id)||[]).forEach(el=>{ el.classList.remove('is-dim'); el.classList.add('is-hi'); el.setAttribute('aria-pressed','true'); });
+    keys.forEach(k=>{ if(k!==id) (idMap.get(k)||[]).forEach(el=>el.setAttribute('aria-pressed','false')); });
+    [...(item.edges||[]),...(item.related||[])].forEach(r=>(idMap.get(r)||[]).forEach(el=>{ el.classList.remove('is-dim'); el.classList.add('is-rel'); }));
+    note.innerHTML=`<div class="viz-note-head"><b>${item.title}</b>${item.where?`<code class="viz-where">${esc(item.where)}</code>`:''}</div><p>${item.detail}</p>`;
+    highlight(note); annotateTerms(note);
+  };
+  keys.forEach(id=>{
+    const item=spec.items[id];
+    (idMap.get(id)||[]).forEach(el=>{
+      el.classList.add('viz-hit'); el.setAttribute('role','button'); el.tabIndex=0;
+      el.setAttribute('aria-pressed','false'); el.setAttribute('aria-label',plainText(item.title));
+      el.addEventListener('click',()=>select(id));
+      el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); select(id); } });
+    });
+  });
+  if(spec.initial) select(spec.initial);
+  else note.innerHTML='<p class="muted">Tap a highlighted part to inspect it.</p>';
+}
+function mountSwitch(fig,spec){
+  const stage=wrapStage(fig), svg=stage.querySelector('svg'), cap=fig.querySelector('figcaption');
+  const idMap=new Map(), baseText=new Map(), baseAttr=new Map();
+  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); baseText.set(el,el.textContent); });
+  spec.views.forEach(v=>{ if(v.attrs) for(const [id,attrs] of Object.entries(v.attrs)) (idMap.get(id)||[]).forEach(el=>{
+    if(!baseAttr.has(el)) baseAttr.set(el,{}); const m=baseAttr.get(el);
+    for(const k of Object.keys(attrs)) if(!(k in m)) m[k]=el.getAttribute(k);
+  }); });
+  const tabs=document.createElement('div'); tabs.className='viz-tabs'; tabs.setAttribute('role','tablist');
+  tabs.innerHTML=spec.views.map((v,i)=>`<button type="button" role="tab" class="viz-tab" data-vi="${i}" aria-selected="${i===0?'true':'false'}">${esc(v.label)}</button>`).join('');
+  fig.prepend(tabs);
+  const note=document.createElement('div'); note.className='viz-note';
+  if(cap) cap.after(note); else stage.after(note);
+  const activate=idx=>{
+    const v=spec.views[idx]; if(!v) return;
+    for(const [el,t] of baseText) el.textContent=t;
+    for(const [el,m] of baseAttr) for(const [k,val] of Object.entries(m)) if(val===null) el.removeAttribute(k); else el.setAttribute(k,val);
+    for(const els of idMap.values()) els.forEach(el=>el.classList.remove('is-hi','is-dim','is-hidden'));
+    (v.dim||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>el.classList.add('is-dim')));
+    (v.hi||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>{ el.classList.remove('is-dim'); el.classList.add('is-hi'); }));
+    (v.hide||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>el.classList.add('is-hidden')));
+    (v.show||[]).forEach(id=>(idMap.get(id)||[]).forEach(el=>el.classList.remove('is-hidden')));
+    if(v.text) for(const [id,t] of Object.entries(v.text)) (idMap.get(id)||[]).forEach(el=>{ el.textContent=String(t); });
+    if(v.attrs) for(const [id,attrs] of Object.entries(v.attrs)) (idMap.get(id)||[]).forEach(el=>{ for(const [k,av] of Object.entries(attrs)) el.setAttribute(k,String(av)); });
+    tabs.querySelectorAll('.viz-tab').forEach((b,bi)=>b.setAttribute('aria-selected',bi===idx?'true':'false'));
+    note.innerHTML=`<p>${v.note}</p>`; highlight(note); annotateTerms(note);
+  };
+  tabs.querySelectorAll('.viz-tab').forEach(b=>b.onclick=()=>activate(+b.dataset.vi));
+  tabs.addEventListener('keydown',e=>{
+    const cur=[...tabs.querySelectorAll('.viz-tab')].findIndex(b=>b.getAttribute('aria-selected')==='true');
+    if(e.key==='ArrowRight'){ e.preventDefault(); const n=(cur+1)%spec.views.length; activate(n); tabs.children[n].focus(); }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); const n=(cur-1+spec.views.length)%spec.views.length; activate(n); tabs.children[n].focus(); }
+  });
+  activate(0);
+}
+const fmtNum=v=>Number.isInteger(v)?String(v):String(Math.round(v*100)/100);
+function mountParam(fig,spec,opts={}){
+  const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
+  let svg=stage.querySelector('svg');
+  if(!svg){
+    svg=svgEl('svg',{role:'img','aria-label':spec.ariaLabel||(cap?cap.textContent:'Interactive visual')});
+    stage.append(svg);
+  }
+  const env={}, ctrlMap=new Map(), domMap=new Map();
+  spec.controls.forEach(c=>{ ctrlMap.set(c.id,c); env[c.id]=c.kind==='toggle'?(c.value?1:0):c.value; });
+  const ctrlsEl=document.createElement('div'); ctrlsEl.className='viz-ctrls';
+  let outEl=null;
+  if(spec.output){ outEl=document.createElement('div'); outEl.className='viz-out'; }
+  const after=[ctrlsEl,...(outEl?[outEl]:[])];
+  if(cap) cap.after(...after); else stage.after(...after);
+  let locked=false;
+  const renderSvg=()=>{
+    if(spec.kind==='cells'){
+      const n=spec.items.length, cw=Math.min(48,Math.floor(280/n)), x0=(320-n*cw)/2;
+      svg.setAttribute('viewBox','0 0 320 112');
+      let h='';
+      const pts=(spec.pointers||[]).map(pt=>{
+        const raw=Number(evalExpr(pt.at,{...env,len:n}));
+        const clamped=Math.max(0,Math.min(n,Number.isFinite(raw)?raw:0));
+        const cx=x0+clamped*cw+(pt.align==='center'?cw/2:0);
+        return {...pt,val:Number.isFinite(raw)?raw:0,cx};
+      });
+      const near=pts.length>=2&&Math.abs(pts[0].cx-pts[1].cx)<54;
+      pts.forEach((pt,pi)=>{
+        let anchor='middle', tx=pt.cx;
+        if(near&&pi===0){ anchor='end'; tx=Math.max(54,pt.cx-6); }
+        else if(near&&pi===1){ anchor='start'; tx=Math.min(266,pt.cx+6); }
+        else tx=Math.max(28,Math.min(292,pt.cx));
+        h+=`<text class="mono" x="${tx}" y="12" dy=".35em" text-anchor="${anchor}">${esc(pt.label)} = ${fmtNum(pt.val)}</text><path class="edge${pt.hi?' hi':''}" d="M${pt.cx} 22V42"/>`;
+      });
+      const selected=[];
+      spec.items.forEach((item,i)=>{
+        const on=!!evalExpr(spec.highlight,{...env,i,len:n}), x=x0+i*cw;
+        if(on) selected.push(item);
+        h+=`<rect class="box${on?' hi':''}" x="${x}" y="44" width="${cw}" height="40"/><text class="mono" x="${x+cw/2}" y="64" dy=".35em" text-anchor="middle">${esc(item)}</text><text class="sub" x="${x+cw/2}" y="98" dy=".35em" text-anchor="middle">${i}</text>`;
+      });
+      svg.innerHTML=h;
+      if(outEl) outEl.textContent=spec.output.replace(/\{(\w+)\}/g,(_,k)=>k==='selected'?selected.join(', '):k==='count'?String(selected.length):(ctrlMap.get(k)?.kind==='toggle'?(env[k]?'true':'false'):fmtNum(env[k]??'')));
+    } else if(spec.kind==='bars'){
+      const hgt=Math.max(48,spec.bars.length*34+6);
+      svg.setAttribute('viewBox',`0 0 320 ${hgt}`);
+      const vals=spec.bars.map(b=>{ const v=Number(evalExpr(b.expr,env)); return Number.isFinite(v)?Math.max(0,v):0; });
+      const maxV=spec.max&&spec.max!=='auto'?spec.max:Math.max(1,...vals);
+      let h=`<path class="axis" d="M76 4V${spec.bars.length*34}"/>`;
+      spec.bars.forEach((b,i)=>{
+        const v=vals[i], w=Math.max(0,Math.min(190,(v/maxV)*190)), y=i*34+10;
+        const hi=b.hi!==undefined?!!evalExpr(b.hi,env):true;
+        const vs=fmtNum(v)+(spec.unit?' '+spec.unit:'');
+        h+=`<text x="68" y="${y+10}" dy=".35em" text-anchor="end">${esc(b.label)}</text><rect class="fill${hi?'':' alt'}" x="76" y="${y}" width="${w.toFixed(1)}" height="20" rx="3"/><text class="mono" x="${(76+w+6).toFixed(1)}" y="${y+10}" dy=".35em">${esc(vs)}</text>`;
+      });
+      svg.innerHTML=h;
+      if(outEl){
+        const sum=vals.reduce((a,b)=>a+b,0);
+        outEl.textContent=spec.output.replace(/\{(\w+)\}/g,(_,k)=>k==='sum'?fmtNum(sum):k==='max'?fmtNum(Math.max(...vals)):k==='min'?fmtNum(Math.min(...vals)):fmtNum(env[k]??''));
+      }
+    } else if(spec.kind==='line'){
+      svg.setAttribute('viewBox','0 0 320 166');
+      const labels=spec.xLabels||Array.from({length:spec.points},(_,i)=>String(i+1)), n=labels.length;
+      const ys=labels.map((lbl,i)=>{ const x=Number.isFinite(Number(lbl))?Number(lbl):i; const v=Number(evalExpr(spec.yExpr,{...env,i,x,n})); return Number.isFinite(v)?v:0; });
+      const pts=ys.map((v,i)=>[36+i*272/(n-1),Math.max(8,Math.min(140,140-(v/spec.max)*128))]);
+      const lineD='M'+pts.map(p=>`${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
+      const areaD=`${lineD}V140H36z`;
+      let h=`<path class="grid" d="M36 12H308M36 54.7H308M36 97.3H308"/><path class="axis" d="M36 140H308"/>`;
+      [1,2/3,1/3,0].forEach((f,k)=>h+=`<text class="sub" x="30" y="${[12,54.7,97.3,140][k]}" dy=".35em" text-anchor="end">${fmtNum(Math.round(spec.max*f))}</text>`);
+      h+=`<path class="area" d="${areaD}"/><path class="series" d="${lineD}"/>`;
+      if(spec.mark!==undefined){
+        const mi=Math.max(0,Math.min(n-1,Math.round(Number(evalExpr(spec.mark,{...env,n}))||0)));
+        const [mx,my]=pts[mi];
+        h+=`<circle class="dot" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4"/><text class="sub" x="${Math.max(48,Math.min(296,mx)).toFixed(1)}" y="${Math.max(12,my-10).toFixed(1)}" text-anchor="middle">${esc(spec.markLabel||fmtNum(ys[mi]))}</text>`;
+      }
+      const stride=n>8?2:1;
+      labels.forEach((lbl,i)=>{ if(i%stride===0||i===n-1) h+=`<text class="sub" x="${pts[i][0].toFixed(1)}" y="156" text-anchor="middle">${esc(lbl)}</text>`; });
+      svg.innerHTML=h;
+      if(outEl) outEl.textContent=spec.output.replace(/\{(\w+)\}/g,(_,k)=>k==='max'?fmtNum(Math.max(...ys)):k==='last'?fmtNum(ys[n-1]):fmtNum(env[k]??''));
+    } else if(spec.kind==='custom'){
+      spec.bindings.forEach(b=>{
+        svg.querySelectorAll(`[data-id="${b.target}"]`).forEach(el=>{
+          if(b.hi!==undefined) el.classList.toggle('is-hi',!!evalExpr(b.hi,env));
+          if(b.dim!==undefined) el.classList.toggle('is-dim',!!evalExpr(b.dim,env));
+          if(b.show!==undefined) el.classList.toggle('is-hidden',!evalExpr(b.show,env));
+          if(b.text!==undefined) el.textContent=String(evalExpr(b.text,env));
+          if(b.attrs) for(const [ak,av] of Object.entries(b.attrs)) el.setAttribute(ak,String(evalExpr(av,env)));
+        });
+      });
+      if(outEl) outEl.textContent=spec.output.replace(/\{(\w+)\}/g,(_,k)=>ctrlMap.get(k)?.kind==='toggle'?(env[k]?'true':'false'):fmtNum(env[k]??''));
+    }
+  };
+  const setControl=(id,val,silent)=>{
+    const c=ctrlMap.get(id); if(!c) return;
+    if(c.kind==='toggle'){
+      env[id]=val?1:0;
+      const b=domMap.get(id); if(b){ b.setAttribute('aria-pressed',env[id]?'true':'false'); b.textContent=env[id]?'on':'off'; }
+    } else {
+      const step=c.step??1, n=Math.max(c.min,Math.min(c.max,Number(val)));
+      env[id]=Math.round((n-c.min)/step)*step+c.min;
+      env[id]=Math.max(c.min,Math.min(c.max,Math.round(env[id]*1e6)/1e6));
+      const d=domMap.get(id);
+      if(c.kind==='stepper'&&d){ d.out.textContent=fmtNum(env[id])+(c.unit?c.unit:''); d.minus.disabled=locked||env[id]<=c.min; d.plus.disabled=locked||env[id]>=c.max; }
+      if(c.kind==='range'&&d){ d.input.value=String(env[id]); d.out.textContent=fmtNum(env[id])+(c.unit?' '+c.unit:''); }
+    }
+    renderSvg();
+    if(!silent) opts.onChange?.({...env});
+  };
+  spec.controls.forEach(c=>{
+    const wrap=document.createElement('div'); wrap.className='viz-ctrl'+(c.kind==='range'?' is-range':'');
+    const lbl=document.createElement('label'); lbl.textContent=c.label; wrap.append(lbl);
+    if(c.kind==='stepper'){
+      const box=document.createElement('div'); box.className='viz-stepper'; box.dataset.ctrlId=c.id; box.dataset.ctrlKind='stepper';
+      const minus=document.createElement('button'); minus.type='button'; minus.textContent='−'; minus.dataset.step='-1'; minus.setAttribute('aria-label',`Decrease ${c.label}`);
+      const out=document.createElement('output'); out.textContent=fmtNum(env[c.id])+(c.unit?c.unit:'');
+      const plus=document.createElement('button'); plus.type='button'; plus.textContent='+'; plus.dataset.step='1'; plus.setAttribute('aria-label',`Increase ${c.label}`);
+      const step=c.step??1;
+      minus.onclick=()=>{ if(!locked) setControl(c.id,env[c.id]-step); };
+      plus.onclick=()=>{ if(!locked) setControl(c.id,env[c.id]+step); };
+      minus.disabled=env[c.id]<=c.min; plus.disabled=env[c.id]>=c.max;
+      box.append(minus,out,plus); wrap.append(box); domMap.set(c.id,{minus,out,plus});
+    } else if(c.kind==='range'){
+      const inp=document.createElement('input'); inp.type='range'; inp.className='viz-range'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]); inp.dataset.ctrlId=c.id; inp.dataset.ctrlKind='range'; inp.setAttribute('aria-label',c.label);
+      const out=document.createElement('span'); out.className='viz-rval'; out.textContent=fmtNum(env[c.id])+(c.unit?' '+c.unit:'');
+      inp.oninput=()=>{ if(!locked) setControl(c.id,inp.value); };
+      wrap.append(inp,out); domMap.set(c.id,{input:inp,out});
+    } else {
+      const b=document.createElement('button'); b.type='button'; b.className='viz-toggle'; b.dataset.ctrlId=c.id; b.dataset.ctrlKind='toggle';
+      b.setAttribute('aria-pressed',env[c.id]?'true':'false'); b.textContent=env[c.id]?'on':'off';
+      b.onclick=()=>{ if(!locked) setControl(c.id,env[c.id]?0:1); };
+      wrap.append(b); domMap.set(c.id,b);
+    }
+    ctrlsEl.append(wrap);
+  });
+  renderSvg();
+  return {
+    getState:()=>({...env}),
+    setControl:(id,v)=>setControl(id,v,false),
+    lock:()=>{ locked=true; ctrlsEl.querySelectorAll('button,input').forEach(el=>el.disabled=true); },
+  };
+}
+function buildMachineSvg(spec){
+  const n=spec.states.length, w=92, h=34;
+  const pos={
+    2:[[66,46],[254,46]],
+    3:[[64,34],[256,34],[160,126]],
+    4:[[64,34],[256,34],[256,126],[64,126]],
+    5:[[64,34],[256,34],[160,96],[64,158],[256,158]],
+  }[n];
+  const vh={2:92,3:160,4:160,5:192}[n];
+  const byId=new Map(spec.states.map((s,i)=>[s.id,{...s,x:pos[i][0],y:pos[i][1]}]));
+  const clip=(cx,cy,dx,dy)=>{
+    const sx=dx?Math.abs((w/2)/dx):1e9, sy=dy?Math.abs((h/2)/dy):1e9, t=Math.min(sx,sy);
+    return [cx+dx*t,cy+dy*t];
+  };
+  const pairSet=new Set(spec.transitions.map(t=>`${t.from}>${t.to}`));
+  const groups=new Map();
+  spec.transitions.forEach(t=>{ const k=`${t.from}>${t.to}`; if(!groups.has(k)) groups.set(k,{from:t.from,to:t.to,events:[]}); groups.get(k).events.push(t.event); });
+  let edges='';
+  for(const g of groups.values()){
+    const a=byId.get(g.from), b=byId.get(g.to), lbl=g.events.join(' / ');
+    const evAttr=g.events.map(e=>`${g.from}:${e}`).join(' ');
+    if(g.from===g.to){
+      edges+=`<path class="edge" data-edge="${evAttr}" d="M${a.x-16} ${a.y-17} C${a.x-18} ${a.y-38} ${a.x+18} ${a.y-38} ${a.x+16} ${a.y-19}"/><text class="sub mono" x="${a.x}" y="${a.y-34}" text-anchor="middle">${esc(lbl)}</text>`;
+      continue;
+    }
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+    const rev=pairSet.has(`${g.to}>${g.from}`);
+    const bend=rev?16:0;
+    const mx=(a.x+b.x)/2+nx*bend, my=(a.y+b.y)/2+ny*bend;
+    const [sx,sy]=clip(a.x,a.y,mx-a.x,my-a.y), [ex,ey]=clip(b.x,b.y,mx-b.x,my-b.y);
+    const ex2=ex-(ex-mx)/Math.hypot(ex-mx,ey-my)*2, ey2=ey-(ey-my)/Math.hypot(ex-mx,ey-my)*2;
+    const d=bend?`M${sx.toFixed(1)} ${sy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex2.toFixed(1)} ${ey2.toFixed(1)}`:`M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex2.toFixed(1)} ${ey2.toFixed(1)}`;
+    const lx=0.25*sx+0.5*mx+0.25*ex2+nx*(bend?9:0), ly=0.25*sy+0.5*my+0.25*ey2+ny*(bend?9:-7);
+    edges+=`<path class="edge" data-edge="${evAttr}" d="${d}"/><text class="sub mono" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(lbl)}</text>`;
+  }
+  const boxes=spec.states.map(s=>{ const p=byId.get(s.id); return `<g data-id="${esc(s.id)}"><rect class="box" x="${p.x-w/2}" y="${p.y-h/2}" width="${w}" height="${h}" rx="8"/><text x="${p.x}" y="${p.y}" dy=".35em" text-anchor="middle">${esc(s.label)}</text></g>`; }).join('');
+  const svg=svgEl('svg',{viewBox:`0 0 320 ${vh}`,role:'img','aria-label':spec.ariaLabel||'State machine diagram'});
+  svg.innerHTML=edges+boxes;
+  return svg;
+}
+function mountMachine(fig,spec,opts={}){
+  const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
+  let svg=stage.querySelector('svg');
+  if(!svg){ svg=buildMachineSvg(spec); stage.append(svg); }
+  const note=document.createElement('div'); note.className='viz-note';
+  const evBar=document.createElement('div'); evBar.className='viz-events';
+  evBar.innerHTML=spec.events.map(e=>`<button type="button" class="btn viz-ev" data-variant="outline" data-size="sm" data-ev="${esc(e.id)}">${esc(e.label)}</button>`).join('')+'<button type="button" class="btn viz-ev-reset" data-variant="ghost" data-size="sm">Reset</button>';
+  if(cap) cap.after(evBar,note); else stage.after(evBar,note);
+  const byState=new Map(spec.states.map(s=>[s.id,s])), byEvent=new Map(spec.events.map(e=>[e.id,e]));
+  const trans=new Map(spec.transitions.map(t=>[`${t.from}:${t.event}`,t]));
+  let cur=spec.initial, steps=0, lastEvent='', lastEdge=null, locked=false;
+  const paint=(msg,nudge)=>{
+    svg.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('is-hi',el.dataset.id===cur));
+    svg.querySelectorAll('.edge').forEach(el=>{
+      const edgeList=(el.dataset.edge||'').split(' '), hit=lastEdge&&(el.dataset.id===lastEdge.id||edgeList.includes(lastEdge.key));
+      el.classList.toggle('is-hi',!!hit);
+    });
+    evBar.querySelectorAll('.viz-ev').forEach(b=>b.classList.toggle('is-off',!trans.has(`${cur}:${b.dataset.ev}`)));
+    const st=byState.get(cur);
+    note.innerHTML=`<div class="viz-note-head"><b>${esc(st.label)}</b><span class="viz-where">step ${steps}</span></div><p>${msg}</p>`;
+    highlight(note); annotateTerms(note);
+    if(nudge&&!reduced()){ note.classList.remove('is-nudge'); note.offsetWidth; note.classList.add('is-nudge'); }
+  };
+  const fire=evId=>{
+    if(locked) return;
+    const key=`${cur}:${evId}`, t=trans.get(key);
+    if(!t){
+      const msg=spec.blocked?.[key]||`<code>${esc(byEvent.get(evId)?.label||evId)}</code> has no effect in <b>${esc(byState.get(cur)?.label||cur)}</b>.`;
+      lastEdge=null; paint(msg,true); opts.onChange?.({state:cur,steps,lastEvent}); return;
+    }
+    cur=t.to; steps++; lastEvent=evId; lastEdge={id:t.edge,key};
+    paint(t.note||byState.get(cur).note||`Moved to <b>${esc(byState.get(cur).label)}</b>.`,false);
+    opts.onChange?.({state:cur,steps,lastEvent});
+  };
+  const reset=()=>{
+    if(locked) return;
+    cur=spec.initial; steps=0; lastEvent=''; lastEdge=null;
+    paint(byState.get(cur).note||`Started in <b>${esc(byState.get(cur).label)}</b>.`,false);
+    opts.onChange?.({state:cur,steps,lastEvent});
+  };
+  evBar.querySelectorAll('.viz-ev').forEach(b=>b.onclick=()=>fire(b.dataset.ev));
+  evBar.querySelector('.viz-ev-reset').onclick=reset;
+  paint(byState.get(cur).note||`Started in <b>${esc(byState.get(cur).label)}</b>.`,false);
+  return {
+    getState:()=>({state:cur,steps,lastEvent}),
+    fire, reset,
+    lock:()=>{ locked=true; evBar.querySelectorAll('button').forEach(b=>b.disabled=true); },
+  };
+}
+function mountWidget(fig,spec){
+  const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
+  let svg=stage.querySelector('svg');
+  if(!svg){ svg=svgEl('svg',{viewBox:'0 0 320 140',role:'img','aria-label':spec.ariaLabel||(cap?cap.textContent:'Interactive visual')}); stage.append(svg); }
+  const ctrls=document.createElement('div'); ctrls.className='viz-ctrls'; ctrls.hidden=true;
+  const note=document.createElement('div'); note.className='viz-note'; note.hidden=true;
+  if(cap) cap.after(ctrls,note); else stage.after(ctrls,note);
+  let tabsEl=null;
+  const ctx={
+    svg, stage, reduced:reduced(),
+    onCleanup:fn=>{ if(L?.cleanup) L.cleanup.push(fn); },
+    setNote:html=>{ note.hidden=false; note.innerHTML=html; highlight(note); annotateTerms(note); },
+    controls:{
+      button:(label,onClick)=>{ ctrls.hidden=false; const b=document.createElement('button'); b.type='button'; b.className='btn'; b.dataset.variant='outline'; b.dataset.size='sm'; b.dataset.widgetCtrl='1'; b.textContent=label; b.onclick=()=>onClick?.(); ctrls.append(b); return b; },
+      stepper:(label,{min,max,step=1,value=min},onChange)=>{
+        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl';
+        const lb=document.createElement('label'); lb.textContent=label;
+        const box=document.createElement('div'); box.className='viz-stepper';
+        const m=document.createElement('button'); m.type='button'; m.textContent='−'; m.dataset.widgetCtrl='1';
+        const o=document.createElement('output');
+        const p=document.createElement('button'); p.type='button'; p.textContent='+'; p.dataset.widgetCtrl='1';
+        let v=value; const sync=()=>{ o.textContent=fmtNum(v); m.disabled=v<=min; p.disabled=v>=max; };
+        m.onclick=()=>{ v=Math.max(min,v-step); sync(); onChange?.(v); };
+        p.onclick=()=>{ v=Math.min(max,v+step); sync(); onChange?.(v); };
+        sync(); box.append(m,o,p); w.append(lb,box); ctrls.append(w); return {get:()=>v,set:n=>{v=Math.max(min,Math.min(max,n));sync();onChange?.(v);}};
+      },
+      range:(label,{min,max,step=1,value=min},onChange)=>{
+        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl is-range';
+        const lb=document.createElement('label'); lb.textContent=label;
+        const inp=document.createElement('input'); inp.type='range'; inp.className='viz-range'; inp.min=String(min); inp.max=String(max); inp.step=String(step); inp.value=String(value); inp.dataset.widgetCtrl='1';
+        const o=document.createElement('span'); o.className='viz-rval'; o.textContent=fmtNum(value);
+        inp.oninput=()=>{ const v=Number(inp.value); o.textContent=fmtNum(v); onChange?.(v); };
+        w.append(lb,inp,o); ctrls.append(w); return inp;
+      },
+      tabs:(labels,onChange)=>{
+        if(!tabsEl){ tabsEl=document.createElement('div'); tabsEl.className='viz-tabs'; tabsEl.setAttribute('role','tablist'); fig.prepend(tabsEl); }
+        tabsEl.innerHTML=labels.map((l,i)=>`<button type="button" role="tab" class="viz-tab" data-widget-ctrl="1" aria-selected="${i===0?'true':'false'}">${esc(l)}</button>`).join('');
+        tabsEl.querySelectorAll('.viz-tab').forEach((b,i)=>b.onclick=()=>{ tabsEl.querySelectorAll('.viz-tab').forEach((x,xi)=>x.setAttribute('aria-selected',xi===i?'true':'false')); onChange?.(i); });
+        return tabsEl;
+      },
+    },
+  };
+  try{ new Function('ctx',spec.script)(ctx); }
+  catch(e){
+    const er=document.createElement('div'); er.className='viz-err'; er.textContent='Interactive visual error: '+e.message; fig.append(er);
+    queueMicrotask(()=>{ throw e; });
+  }
+}
+function mountViz(root,card,cta){
+  if(!root) return;
+  root.querySelectorAll('figure[data-viz]').forEach(fig=>{
+    const type=fig.dataset.viz;
+    let spec; try{ spec=JSON.parse(fig.getAttribute('data-spec')||'null'); }catch{ return; }
+    if(!spec) return;
+    if(type==='step') mountStep(fig,spec);
+    else if(type==='inspect') mountInspect(fig,spec);
+    else if(type==='switch') mountSwitch(fig,spec);
+    else if(type==='param'||type==='machine'){
+      const isChal=card?.t==='challenge'&&!L.challenge;
+      const onChange=isChal?()=>{ if(L.phase==='answer'){ L.challenge.dirty=true; cta.disabled=false; } }:undefined;
+      const handle=type==='param'?mountParam(fig,spec,{onChange}):mountMachine(fig,spec,{onChange});
+      if(isChal) L.challenge={type,fig,spec,handle,dirty:false};
+    }
+    else if(type==='widget') mountWidget(fig,spec);
+  });
+}
+
+/* ---------- Hotspot & Challenge quiz cards ---------- */
+const hotspotExpect=c=>c.expect||(c.a.length===1?'Tap 1 part in the diagram.':`Tap ${c.a.length} parts in the diagram.`);
+const challengeExpect=c=>c.expect||(findChallenge(c.q)?.type==='machine'?'Trigger the events to reach the target state.':'Adjust the controls to match the goal.');
+function findChallenge(q){
+  const t=document.createElement('template'); t.innerHTML=q;
+  const fig=t.content.querySelector('figure[data-viz="param"],figure[data-viz="machine"]');
+  if(!fig) return null;
+  try{ return {type:fig.dataset.viz,spec:JSON.parse(fig.getAttribute('data-spec')||'null')}; }catch{ return null; }
+}
+function wireHotspot(c,cta){
+  const svg=app.querySelector('.panel svg'); if(!svg) return;
+  const parsed=c.targets.map(parseTarget);
+  const redraw=()=>{
+    parsed.forEach((t,i)=>{
+      svg.querySelectorAll(`[data-id="${t.id}"]`).forEach(el=>{
+        const on=L.picks.has(i);
+        el.classList.toggle('is-sel',on); el.setAttribute('aria-pressed',on?'true':'false');
+      });
+    });
+    cta.disabled=L.picks.size!==c.a.length;
+  };
+  parsed.forEach((t,i)=>{
+    svg.querySelectorAll(`[data-id="${t.id}"]`).forEach(el=>{
+      el.classList.add('viz-hit'); el.setAttribute('role','button'); el.tabIndex=0;
+      el.dataset.targetIdx=String(i); el.setAttribute('aria-pressed','false'); el.setAttribute('aria-label',`${i+1}. ${t.label}`);
+      const toggle=()=>{
+        if(L.phase!=='answer'||el.classList.contains('is-gone')) return;
+        if(L.picks.has(i)) L.picks.delete(i);
+        else if(c.a.length===1){ L.picks.clear(); L.picks.add(i); }
+        else if(L.picks.size<c.a.length) L.picks.add(i);
+        redraw();
+        say(`${t.label} ${L.picks.has(i)?'selected':'removed'}.`);
+      };
+      el.addEventListener('click',toggle);
+      el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } });
+    });
+  });
+}
 /* Tap a chip to place it, tap a placed chip to send it back. Drag reorders:
    mouse or pen from anywhere on a chip, touch from its grip or after a long
    press; the other chips move aside, and the dropped chip settles into its
@@ -1042,14 +1689,49 @@ function hintSteps(c){
   if(c.t==='order') c.items.slice(0,-1).forEach((_,k)=>steps.push({place:k}));
   if(c.t==='blanks') c.answers.slice(0,-1).forEach((_,k)=>steps.push({give:k}));
   if(c.t==='type'){ const a=c.accept[0], w=a.split(/\s+/); steps.push({text:`It starts with <code>${esc(w.length>1?w[0]:a.slice(0,Math.ceil(a.length/3)))}</code>…`}); }
+  if(c.t==='hotspot') shuffle(c.targets.map((_,i)=>i).filter(i=>!c.a.includes(i))).slice(1).forEach(i=>steps.push({dropTarget:i}));
+  if(c.t==='challenge'){
+    const ch=findChallenge(c.q);
+    if(ch?.type==='param'){
+      const init={}; (ch.spec.controls||[]).forEach(x=>init[x.id]=x.kind==='toggle'?(x.value?1:0):x.value);
+      const byId=new Map((ch.spec.controls||[]).map(x=>[x.id,x]));
+      const pairs=c.solution.split(',').map(s=>s.trim()).filter(Boolean).map(p=>{
+        const eq=p.indexOf('='), id=p.slice(0,eq).trim(), vs=p.slice(eq+1).trim();
+        return [id, vs==='true'?1:vs==='false'?0:Number(vs)];
+      }).filter(([id,v])=>init[id]!==v);
+      pairs.slice(0,-1).forEach(([id,v])=>steps.push({applyParam:[id,v,byId.get(id)?.label||id]}));
+    } else if(ch?.type==='machine'){
+      const evs=c.solution.split('->').map(s=>s.trim()).filter(Boolean);
+      const byEv=new Map((ch.spec.events||[]).map(e=>[e.id,e.label]));
+      evs.slice(0,-1).forEach(ev=>steps.push({fireEvent:ev,label:byEv.get(ev)||ev}));
+    }
+  }
   return steps;
 }
 function useHint(c,h){
-  if(h.text){ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=h.text; annotateTerms(d); document.getElementById('hints').append(d); }
+  const addHint=html=>{ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=html; annotateTerms(d); document.getElementById('hints').append(d); };
+  if(h.text) addHint(h.text);
   if(h.drop!==undefined){
     const b=app.querySelector(`.opt[data-i="${h.drop}"]`); b.disabled=true; b.classList.add('gone'); b.setAttribute('aria-label','Ruled out by a hint');
     if(L.sel===h.drop){ L.sel=null; b.classList.remove('sel'); b.setAttribute('aria-checked','false'); document.getElementById('cta').disabled=true;
       if(c.t==='fill'){ const fc=document.getElementById('fillcode'); fc.innerHTML=fillCode(c,null); delete fc.dataset.hl; highlight(fc.parentElement); } }
+  }
+  if(h.dropTarget!==undefined){
+    app.querySelectorAll(`.panel svg [data-target-idx="${h.dropTarget}"]`).forEach(el=>{
+      el.classList.add('is-gone'); el.classList.remove('is-sel'); el.setAttribute('aria-disabled','true'); el.setAttribute('aria-pressed','false');
+    });
+    if(L.picks.delete(h.dropTarget)) document.getElementById('cta').disabled=L.picks.size!==c.a.length;
+  }
+  if(h.applyParam&&L.challenge){
+    const [id,val,lbl]=h.applyParam;
+    L.challenge.handle.setControl(id,val);
+    const ctrl=L.challenge.spec.controls.find(x=>x.id===id);
+    const shown=ctrl?.kind==='toggle'?(val?'true':'false'):fmtNum(val);
+    addHint(`Hint set <code>${esc(lbl)}</code> to <code>${esc(shown)}</code>.`);
+  }
+  if(h.fireEvent&&L.challenge){
+    L.challenge.handle.fire(h.fireEvent);
+    addHint(`Hint triggered <code>${esc(h.label)}</code>.`);
   }
   if(h.place!==undefined){ L.order=c.items.map((_,i)=>i).slice(0,h.place+1); L.redraw(); }
   if(h.give!==undefined) giveBlank(c,h.give);
@@ -1065,6 +1747,8 @@ function check(c){
   if(c.t==='order') ok=L.order.every((v,k)=>v===k);
   else if(c.t==='blanks'){ const pool=blankPool(c); ok=L.fills.every((j,k)=>pool[j]===c.answers[k]); }
   else if(c.t==='type') ok=accepts(c,document.getElementById('entry').value);
+  else if(c.t==='hotspot') ok=L.picks.size===c.a.length&&c.a.every(i=>L.picks.has(i));
+  else if(c.t==='challenge') ok=!!(L.challenge&&evalExpr(c.goal,L.challenge.handle.getState()));
   else ok=L.sel===c.a;
   grade(c,ok);
 }
@@ -1083,11 +1767,25 @@ function grade(c,ok,skipped=false){
     const en=document.getElementById('entry'); en.readOnly=true;
     document.getElementById('entrybox').classList.add(ok?'right':'wrong');
   }
+  else if(c.t==='hotspot'){
+    const rightSet=new Set(c.a);
+    app.querySelectorAll('.panel svg [data-target-idx]').forEach(el=>{
+      const i=+el.dataset.targetIdx, picked=L.picks.has(i), isRight=rightSet.has(i);
+      el.classList.remove('viz-hit'); el.tabIndex=-1; el.setAttribute('aria-disabled','true');
+      if(picked&&isRight) el.classList.add('is-right');
+      else if(picked&&!isRight) el.classList.add('is-wrong');
+      else if(!ok&&isRight) el.classList.add('is-miss');
+    });
+  }
+  else if(c.t==='challenge'){
+    L.challenge?.handle.lock();
+    L.challenge?.fig.classList.add(ok?'right':'wrong');
+  }
   else {
     app.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; const i=+b.dataset.i; if(i===c.a && ok) b.classList.add('right'); if(i===L.sel && !ok) b.classList.add('wrong'); });
   }
   const footer=document.getElementById('footer'); footer.classList.add(ok?'ok':'no');
-  const answer = ok ? '' : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
+  const answer = ok ? '' : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='challenge' ? `<p><b>Answer:</b> <code>${esc(c.solution)}</code></p>` : c.t==='hotspot' ? `<p><b>Answer:</b> ${c.a.map(i=>esc(parseTarget(c.targets[i]).label)).join(', ')}</p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
   document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':''}`;
   const fb=document.getElementById('fb');
   highlight(fb);
@@ -1100,6 +1798,7 @@ function next(){ L.pos++; renderCard(); }
 function relabel(el,text){ el.innerHTML=`<span class="lbl">${text}</span>`; roll(el.firstChild); }
 function roll(el){ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate?.([{opacity:0,translate:'0 40%'},{opacity:1,translate:'0 0'}],{duration:200,easing:'cubic-bezier(.25,.8,.25,1)'}); }
 function finish(){
+  runCleanups();
   const quizCount=L.lesson.cards.filter(c=>c.t!=='learn').length;
   const acc= quizCount ? Math.round(L.firstTry.size/quizCount*100) : 100;
   const pct=()=>ALL.filter(l=>S.done[l.id]).length/ALL.length*100, before=pct();
@@ -1123,7 +1822,7 @@ function finish(){
 /* A lesson is one browser history entry above the map, so the back button or
    gesture returns to the map instead of leaving the course. */
 function leaveLesson(){ if(history.state?.lesson) history.back(); else showHome(); }
-function showHome(){ L=null; save(); renderHome(); window.scrollTo(0,0); }
+function showHome(){ runCleanups(); L=null; save(); renderHome(); window.scrollTo(0,0); }
 addEventListener('popstate',e=>{ if(L&&!e.state?.lesson) showHome(); });
 function shuffle(a){ let b=a.slice(); do{ for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} }while(b.length>1 && b.every((v,k)=>v===k)); return b; }
 
@@ -1135,9 +1834,12 @@ document.addEventListener('keydown',e=>{
   if(SIDEBAR.open) return;
   if(!L || !document.getElementById('cta')) return;
   if(e.target.matches('textarea')) return;
-  if(e.target.matches('input')){ if(e.key==='Enter'){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } } return; }
-  if(e.key>='1'&&e.key<='9'){ const b=app.querySelector(`.opt[data-i="${+e.key-1}"]`); if(b&&!b.disabled) b.click(); }
-  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
+  if(e.target.matches('input')&&e.target.type!=='range'){ if(e.key==='Enter'){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } } return; }
+  if(e.key>='1'&&e.key<='9'&&!e.target.matches('input')){
+    const b=app.querySelector(`.opt[data-i="${+e.key-1}"]`); if(b&&!b.disabled){ b.click(); return; }
+    const ht=app.querySelector(`.panel svg [data-target-idx="${+e.key-1}"]`); if(ht&&!ht.classList.contains('is-gone')) ht.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  }
+  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term,.viz-ix,.viz-hit')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
 });
 renderHome();
 
@@ -1176,6 +1878,36 @@ async function selfCheck(){
       if(![...code.querySelectorAll('[class^="hljs-"],[class*=" hljs-"]')].some(t=>getComputedStyle(t).color!==base)) fail(at,`code shows without colour: "${text.slice(0,40)}"`);
     });
   };
+  const probeViz=at=>{
+    app.querySelectorAll('.panel figure[data-viz]').forEach((fig,fi)=>{
+      if(L.challenge?.fig===fig) return;
+      const t=fig.dataset.viz;
+      if(t==='step'){
+        const nx=fig.querySelector('[data-act="next"]'), pv=fig.querySelector('[data-act="prev"]');
+        while(nx&&!nx.disabled){ click(nx); look(`${at} (step ${fi+1})`); }
+        while(pv&&!pv.disabled){ click(pv); }
+      } else if(t==='inspect'){
+        fig.querySelectorAll('.viz-hit').forEach(el=>{ el.dispatchEvent(new MouseEvent('click',{bubbles:true})); look(`${at} (inspect ${fi+1})`); });
+      } else if(t==='switch'){
+        fig.querySelectorAll('.viz-tab').forEach(b=>{ click(b); look(`${at} (switch ${fi+1})`); });
+      } else if(t==='param'){
+        fig.querySelectorAll('[data-ctrl-id]').forEach(el=>{
+          if(el.dataset.ctrlKind==='stepper'){ const p=el.querySelector('[data-step="1"]'), m=el.querySelector('[data-step="-1"]'); if(p&&!p.disabled){ click(p); look(`${at} (param ${fi+1})`); if(m&&!m.disabled) click(m); } else if(m&&!m.disabled){ click(m); look(`${at} (param ${fi+1})`); if(p&&!p.disabled) click(p); } }
+          else if(el.dataset.ctrlKind==='toggle'){ click(el); look(`${at} (param ${fi+1})`); click(el); }
+          else if(el.dataset.ctrlKind==='range'){ const old=el.value; el.value=el.value===el.max?el.min:el.max; el.dispatchEvent(new Event('input')); look(`${at} (param ${fi+1})`); el.value=old; el.dispatchEvent(new Event('input')); }
+        });
+      } else if(t==='machine'){
+        fig.querySelectorAll('.viz-ev').forEach(b=>{ click(b); look(`${at} (machine ${fi+1})`); });
+        click(fig.querySelector('.viz-ev-reset'));
+      } else if(t==='widget'){
+        fig.querySelectorAll('[data-widget-ctrl]').forEach(el=>{
+          if(el.type==='range'){ el.value=el.value===el.max?el.min:el.max; el.dispatchEvent(new Event('input')); }
+          else click(el);
+          look(`${at} (widget ${fi+1})`);
+        });
+      }
+    });
+  };
   const type=v=>{ const en=document.getElementById('entry'); en.value=v; en.dispatchEvent(new Event('input')); };
   const answer=(c,right)=>{
     if(c.t==='mcq'||c.t==='fill') click($(right?`.opt[data-i="${c.a}"]`:`.opt:not([data-i="${c.a}"]):not(:disabled)`));
@@ -1191,6 +1923,50 @@ async function selfCheck(){
         click($(`#bank .chip[data-i="${right?free.find(j=>pool[j]===a):free.find(j=>pool[j]!==a)??free[0]}"]`)); });
     }
     if(c.t==='type') type(right?c.accept[0]:'self-check wrong answer');
+    if(c.t==='hotspot'){
+      const want=new Set(c.a), hits=[...app.querySelectorAll('.panel svg [data-target-idx]')];
+      hits.forEach(el=>{ if(el.classList.contains('is-sel')) el.dispatchEvent(new MouseEvent('click',{bubbles:true})); });
+      const pool=right?hits.filter(el=>want.has(+el.dataset.targetIdx)):[...hits.filter(el=>!el.classList.contains('is-gone')&&!want.has(+el.dataset.targetIdx)),...hits.filter(el=>!el.classList.contains('is-gone')&&want.has(+el.dataset.targetIdx))].slice(0,c.a.length);
+      pool.forEach(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+    }
+    if(c.t==='challenge'&&L.challenge){
+      const ch=L.challenge;
+      if(right){
+        if(ch.type==='machine'){
+          click(ch.fig.querySelector('.viz-ev-reset'));
+          c.solution.split('->').map(s=>s.trim()).filter(Boolean).forEach(ev=>click(ch.fig.querySelector(`.viz-ev[data-ev="${ev}"]`)));
+        } else {
+          c.solution.split(',').map(s=>s.trim()).filter(Boolean).forEach(p=>{
+            const eq=p.indexOf('='), id=p.slice(0,eq).trim(), vs=p.slice(eq+1).trim(), tv=vs==='true'?1:vs==='false'?0:Number(vs);
+            const el=ch.fig.querySelector(`[data-ctrl-id="${id}"]`);
+            if(!el) return;
+            if(el.dataset.ctrlKind==='toggle'){ if((el.getAttribute('aria-pressed')==='true'?1:0)!==tv) click(el); }
+            else if(el.dataset.ctrlKind==='range'){ el.value=String(tv); el.dispatchEvent(new Event('input')); }
+            else if(el.dataset.ctrlKind==='stepper'){
+              for(let k=0;k<100;k++){ const cur=ch.handle.getState()[id]; if(Math.abs(cur-tv)<1e-6) break; click(el.querySelector(`[data-step="${cur<tv?1:-1}"]`)); }
+            }
+          });
+        }
+      } else {
+        if(ch.type==='machine'){
+          click(ch.fig.querySelector('.viz-ev-reset'));
+          const evs=[...ch.fig.querySelectorAll('.viz-ev')];
+          for(const b of evs){ click(b); if(!evalExpr(c.goal,ch.handle.getState())) break; }
+          if(evalExpr(c.goal,ch.handle.getState())) click(ch.fig.querySelector('.viz-ev-reset'));
+        } else {
+          const ctrls=[...ch.fig.querySelectorAll('[data-ctrl-id]')];
+          for(const el of ctrls){
+            if(el.dataset.ctrlKind==='toggle'){ click(el); if(!evalExpr(c.goal,ch.handle.getState())) break; }
+            else if(el.dataset.ctrlKind==='range'){ const old=el.value; el.value=el.value===el.max?el.min:el.max; el.dispatchEvent(new Event('input')); if(!evalExpr(c.goal,ch.handle.getState())) break; el.value=old; el.dispatchEvent(new Event('input')); }
+            else if(el.dataset.ctrlKind==='stepper'){
+              const p=el.querySelector('[data-step="1"]'), m=el.querySelector('[data-step="-1"]');
+              if(p&&!p.disabled){ click(p); if(!evalExpr(c.goal,ch.handle.getState())) break; }
+              if(m&&!m.disabled){ click(m); if(!evalExpr(c.goal,ch.handle.getState())) break; }
+            }
+          }
+        }
+      }
+    }
     click(cta());
   };
   look('map');
@@ -1208,6 +1984,7 @@ async function selfCheck(){
     const at=`${L.lesson.id} card ${c._i+1} (${c.t}${c._retry?', retry':''})`;
     if(!c._retry) tally.cards++;
     look(at);
+    probeViz(at);
     if(c.t==='learn'){ click(cta()); continue; }
     const hb=document.getElementById('hintbtn'), sk=document.getElementById('skipbtn');
     if(!sk) fail(at,'no Skip button');
@@ -1219,7 +1996,7 @@ async function selfCheck(){
     }
     if(!hb) fail(at,'no Hint button');
     else if(c._retry){
-      const shown=()=>app.querySelectorAll('.hint-item,.opt.gone,.slot.given,#slots .chip').length, before=shown();
+      const shown=()=>app.querySelectorAll('.hint-item,.opt.gone,.slot.given,#slots .chip,.viz-hit.is-gone').length, before=shown();
       click(hb);
       if(shown()>before) tally.hints++; else fail(at,'the Hint button showed nothing');
     }

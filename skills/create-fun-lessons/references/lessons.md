@@ -117,9 +117,9 @@ why: `src/routes.ts` maps that path to `getOrder`.
   - `covers:` the syllabus Areas this lesson teaches, comma-separated, matched without regard to case. Build lists the lesson in those rows. An Area whose name holds a comma still matches on one line; the list form (`covers:` then one `- ` line per Area) also works.
   - `terms:` one `- Term: meaning` line per term the lesson introduces (split at the first `: `). The glossary is every lesson's terms, in course order; a term defined twice keeps its first meaning.
 - `## learn: <heading>` starts a learn card. Its body is everything up to the next `## ` line.
-- `## mcq`, `## fill`, `## blanks`, `## order` and `## type` start quiz cards made of fields.
+- `## mcq`, `## fill`, `## blanks`, `## order`, `## type`, `## hotspot` and `## challenge` start quiz cards made of fields.
 - A field is `name: value` at the start of a line. A field the card type does not take is an error that lists the fields it does take.
-- A list field is `name:` followed by one `- ` line per item. In `mcq` and `fill` options, mark the right one `- [x]` and every other `- [ ]`.
+- A list field is `name:` followed by one `- ` line per item. In `mcq` and `fill` options, mark the right one `- [x]` and every other `- [ ]`; in `hotspot` `targets`, mark one or more right ones `- [x]`.
 - `hint:` is one hint, or a list of hints revealed one at a time.
 - Inside a ``` fence nothing is structure: `## `, `name:` and `- ` lines there are content.
 
@@ -130,6 +130,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 - `` `x` `` becomes `<code>x</code>`, escaped for you, so `` `a<b` `` is safe. As in Markdown, a span ends at the next run of the same number of backticks on its line: `` `/` or `?` `` is two spans, and ``` ``x`y`` ``` is code that holds a backtick. An entity in a span stands for its character, so `` `a &lt; b` `` and `` `a < b` `` both show `a < b`. Backticks inside tags, `<pre>` and `<code>` stay as written. A backtick that no run closes is an error; write a literal one as `&#96;`.
 - A ``` fence becomes a code box, `<pre><code class="language-ts">` for ```` ```ts ````, escaped for you. It shows its text exactly, entities included, so write `<` itself; build rejects an entity in a fence named for a language that is not markup (such as ```` ```ts ````). Wrap the part that matters in `«…»` to highlight it. A highlight may run over line breaks, so a highlighted line stays highlighted when you break it to fit the code width. A `«` or `»` without its partner is an error. A fence with no language uses `lang` from course.json.
 - A ```` ```raw ```` fence goes into the page exactly as written, for HTML the rules above would change.
+- A ```` ```viz ```` fence compiles a JSON spec (plus optional `---` `<svg>` and `---` widget script sections) into an interactive `<figure class="viz viz-ix">`; see [`visuals.md`](visuals.md).
 - Everywhere else write HTML: a literal `<` is `&lt;` and `&` is `&amp;`. An entity escaped twice, such as `&amp;lt;`, is an error, because the learner would see `&lt;`. To show that text on purpose, write `&#38;lt;`. For a guillemet in text, write `&laquo;` or `&raquo;`.
 - A continuation line that starts with a lowercase `word:` starts a new field. Begin it with a tag, or put the value in a ```` ```raw ```` fence.
 
@@ -193,7 +194,7 @@ Helpers for the body:
 - ``<div class="where">📄 `path`</div>``, for a source file
 - `<div class="tip">`
 - a ``` fence, with `«…»` around the part that matters
-- `<figure class="viz">`, an inline SVG diagram, chart, or illustration, in a ```` ```raw ```` fence or as HTML; see [`visuals.md`](visuals.md)
+- `<figure class="viz">`, an inline SVG diagram, chart, or illustration, in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, or `widget`); see [`visuals.md`](visuals.md)
 
 ### mcq
 
@@ -275,9 +276,61 @@ why: `-l` is long format and `-a` includes dotfiles; flags combine in any order.
 
 A one-line answer, checked automatically. It passes when, with whitespace trimmed and collapsed (and a leading `$` dropped for `shell`), it equals any literal in `accept` or matches any entry written as `/regex/flags`. The first `accept` entry is a literal, shown as the answer on a miss. List every real variant: reordered flags, `--long` forms, optional quotes. Anchor regexes with `^…$`. Give at least two hints. `code` is optional plain-text context above the field. Above the field the page states the expected form, then the matching rule ("One command. Spacing and a leading `$` are ignored; capitals count."). `expect` (HTML) replaces the expected form. It describes the answer's form and what the match ignores beyond spacing, such as "One command, flags in any order." or "A method name, without the parentheses.", and never the answer itself. Build rejects an `expect` that contains an answer `accept` takes.
 
+### hotspot
+
+```md
+## hotspot
+q: Tap the part that reads from Redis.
+<svg viewBox="0 0 320 110" role="img" aria-label="Router forwards to Handlers, which read Redis.">
+  <rect class="box" data-id="router" x="12" y="14" width="90" height="34" rx="8"/><text x="57" y="31" dy=".35em" text-anchor="middle" pointer-events="none">Router</text>
+  <path class="edge" d="M102 31H134"/>
+  <rect class="box" data-id="handlers" x="136" y="14" width="90" height="34" rx="8"/><text x="181" y="31" dy=".35em" text-anchor="middle" pointer-events="none">Handlers</text>
+  <path class="edge" d="M181 48V70"/>
+  <rect class="box soft" data-id="redis" x="136" y="72" width="90" height="34" rx="8"/><text x="181" y="89" dy=".35em" text-anchor="middle" pointer-events="none">Redis</text>
+</svg>
+targets:
+- [ ] router: Router
+- [x] handlers: Handlers
+- [ ] redis: Redis
+why: Only `Handlers` has an outgoing arrow into `Redis`.
+```
+
+`q` is HTML containing an `<svg>` where each candidate element carries `data-id`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. With fewer than two wrong targets, also give a `hint`. Above the card or below the question the page states how many parts to tap (or `expect`).
+
+### challenge
+
+````md
+## challenge
+q: Set `start` and `end` so `letters.slice(start, end)` gives `['c', 'd']`.
+```viz
+{
+  "type": "param",
+  "kind": "cells",
+  "caption": "Move `start` and `end`.",
+  "ariaLabel": "Interactive slice challenge",
+  "controls": [
+    { "id": "start", "label": "start", "kind": "stepper", "min": 0, "max": 5, "value": 0 },
+    { "id": "end", "label": "end", "kind": "stepper", "min": 0, "max": 5, "value": 1 }
+  ],
+  "items": ["'a'", "'b'", "'c'", "'d'", "'e'"],
+  "highlight": "i >= start && i < end",
+  "pointers": [
+    { "label": "start", "at": "start", "hi": true },
+    { "label": "end", "at": "end" }
+  ],
+  "output": "slice({start}, {end}) -> [{selected}]"
+}
+```
+goal: start == 2 && end == 4
+solution: start=2, end=4
+why: Index `2` is `'c'` and stopping before index `4` keeps `'c'` and `'d'`.
+````
+
+`q` embeds a `param` or `machine` interactive visual (in a ```` ```viz ```` fence). `goal` is a pure expression checked on Check (`state`, `steps`, `lastEvent` for `machine`; control IDs for `param`) that must start `false` and become `true` after applying `solution` (`id=val, ...` for `param`; `ev1 -> ev2` for `machine`). With fewer than two changed controls or transition steps in `solution`, also give a `hint`.
+
 ## Hints
 
-Every quiz card has a Hint button. Each tap reveals the next step: the card's own `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `type` reveals how the answer starts. A right answer after a hint passes without the first-try bonus. Order hints from gentle to specific, each narrowing the search: the concept, then the file, then the part to change. Build names the cards that need an authored `hint`, and rejects a `type` card with fewer than two hints, because its automatic help adds no idea.
+Every quiz card has a Hint button. Each tap reveals the next step: the card's own `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `hotspot` dims wrong targets until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `challenge` applies the next control change or transition up to the last step, `type` reveals how the answer starts. A right answer after a hint passes without the first-try bonus. Order hints from gentle to specific, each narrowing the search: the concept, then the file, then the part to change. Build names the cards that need an authored `hint`, and rejects a `type` card with fewer than two hints, because its automatic help adds no idea.
 
 ## Syntax highlighting
 
@@ -294,8 +347,8 @@ Give every shell fence the language `shell`, and every fence in another language
 - **Bite.** One idea per card. A learn card fits on a phone screen without scrolling past the code sample; `lessons.mjs selfcheck` warns about any learn card taller than a 400x860px screen.
 - **Level.** Pace cards to the learner: `Beginner` introduces every term and concept before quizzing it; `Intermediate` skips basic definitions and tests connections and tradeoffs; `Master` keeps `learn` cards tight and skimmable—leading with architecture, invariants, and gotchas—and quizzes edge cases and judgement.
 - **Goal and depth.** Teach and quiz what serves the learner's stated goal and depth, and cut trivia outside it. For a high-level course on how a feature works, quiz the feature's steps, flows, decisions, and tradeoffs rather than syntax or constructs of the language it happens to be written in. For a low-level course, teach and quiz real names: the actual file, function, arguments, return value, callers, and what breaks when it changes, pointing to real paths so the learner can open the code next.
-- **Picture** every concept that is spatial, a flow, or numeric: a diagram, chart, or illustration in a `learn` card, or in a quiz `q` that asks the learner to read it. Draw it from the patterns in [`visuals.md`](visuals.md).
+- **Picture** every concept that is spatial, a flow, or numeric: a diagram, chart, or illustration in a `learn` card, or in a quiz `q` that asks the learner to read or manipulate it. Draw static or interactive visuals (`step`, `inspect`, `switch`, `param`, `machine`, or `widget`) from [`visuals.md`](visuals.md).
 - Quiz each new concept within one or two cards of teaching it.
-- **Recall over recognition.** Move from recognition (`mcq`, `fill`) to active assembly (`order`, `blanks`) and exact recall (`type`). Every quiz card is checked programmatically.
+- **Recall over recognition.** Move from recognition (`mcq`, `fill`, `hotspot`) to active assembly (`order`, `blanks`, `challenge`) and exact recall (`type`). Every quiz card is checked programmatically.
 - Make wrong options plausible: a real neighbouring file, a real but wrong step or function. `why` says why the right answer is right, in one or two sentences.
 - A lesson holds 3–6 cards, so a bigger area gets more lessons rather than longer ones. Build rejects a lesson with fewer or more.

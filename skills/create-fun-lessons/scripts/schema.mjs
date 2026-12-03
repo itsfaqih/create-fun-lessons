@@ -81,6 +81,37 @@ export const CARD_TYPES = {
       if (leak) err(`expect shows "${leak}", an answer accept takes, so the learner reads the answer before typing it; describe its form and what the match ignores instead, such as "One command, flags in any order." or "A method name, without the parentheses."`, 'expect')
     },
   },
+  hotspot: {
+    fields: { q, targets: plain({ list: 'multi', min: 2, about: 'SVG targets (- [x] id: label or - [ ] id: label)' }), a, expect: html(), hint, why },
+    needsHint: c => Array.isArray(c.targets) && Array.isArray(c.a) && (c.targets.length - c.a.length) < 2,
+    check(c, err) {
+      if (!str(c.q) || !Array.isArray(c.targets)) return
+      const svg = c.q.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]
+      if (!svg) return err('q must contain an <svg> diagram with data-id targets', 'q')
+      const ids = extractSvgIds(svg), seen = new Set()
+      c.targets.forEach(raw => {
+        const { id } = parseTarget(raw)
+        if (!id) return err('each target needs an SVG data-id', 'targets')
+        if (seen.has(id)) err(`duplicate target id "${id}"`, 'targets')
+        else seen.add(id)
+        if (!ids.has(id)) err(`target "${id}" matches no data-id in q's <svg>`, 'targets')
+      })
+      if (Array.isArray(c.a) && c.a.length >= c.targets.length) err('mark at least one wrong target [ ] so there is a choice', 'targets')
+    },
+  },
+  challenge: {
+    fields: { q, goal: plain({ required: true, about: 'expression that becomes true when the visual matches the goal' }), solution: plain({ required: true, about: 'control values (e.g. start=2, end=4) or event sequence (e.g. fail -> cooldown)' }), expect: html(), hint, why },
+    needsHint: c => challengeStepCount(c) < 2,
+    check(c, err) {
+      if (!str(c.q) || !str(c.goal) || !str(c.solution)) return
+      const figs = extractVizFigures(c.q).filter(f => f.type === 'param' || f.type === 'machine')
+      if (!figs.length) return err('q must contain a param or machine interactive visual (```viz)', 'q')
+      if (figs.length > 1) return err('q can contain at most one param or machine challenge visual', 'q')
+      let spec
+      try { spec = decodeSpec(figs[0].specAttr ?? '') } catch { return }
+      simulateChallenge(figs[0].type, spec, c.goal, c.solution, err)
+    },
+  },
 }
 
 export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } = {}) {
@@ -146,11 +177,13 @@ function validateCard(c, err, languages) {
     if (f.kind === 'lang') checkLang(v, name)
     if (f.kind !== 'html' && f.kind !== 'plain') continue
     const count = f.max ? `${f.min}–${f.max}` : `${f.min}+`
-    if (f.list === 'list' || f.list === 'choices') {
+    if (f.list === 'list' || f.list === 'choices' || f.list === 'multi') {
       if (v === undefined) { if (f.required || f.min) err(f.min ? `${name} needs ${count} ${f.about}` : `missing ${name} (${f.about})`, name); continue }
       if (!Array.isArray(v) || !v.every(str)) { err(`${name} must be a list of ${f.about}`, name); continue }
       if (v.length < (f.min ?? 0) || v.length > (f.max ?? Infinity)) { err(`${name} needs ${count} ${f.about}`, name); continue }
       if (f.list === 'choices' && (!Number.isInteger(c.a) || c.a < 0 || c.a >= v.length)) err(`a=${c.a} is not an index into ${name}`, name)
+      if (f.list === 'multi' && (!Array.isArray(c.a) || !c.a.length || new Set(c.a).size !== c.a.length || !c.a.every(i => Number.isInteger(i) && i >= 0 && i < v.length)))
+        err(`a=${JSON.stringify(c.a)} must list one or more distinct indexes into ${name}`, name)
     } else if (f.list === 'maybe') {
       if (v !== undefined && !(str(v) || (Array.isArray(v) && v.length && v.every(str)))) { err(`${name} must be a string or an array of strings`, name); continue }
       if ([].concat(v ?? []).length < (f.min ?? 0)) { err(`${name} needs ${count} ${f.about}`, name); continue }
@@ -165,6 +198,7 @@ function validateCard(c, err, languages) {
       for (const p of shownProblems(item, f.kind)) err(p.msg, name, undefined, true)
       if (f.kind === 'html') {
         checkSvg(item, msg => err(msg, name))
+        checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages)
         for (const m of item.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) checkLang(m[1], name)
         for (const m of item.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
           checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, name, find))
@@ -185,6 +219,551 @@ function checkSvg(html, err) {
     if (!/\sviewBox="\s*-?[\d.]+(?:[\s,]+-?[\d.]+){3}\s*"/.test(tag)) err('an <svg> needs a viewBox so it scales to the card (see references/visuals.md)')
     if (!/\srole="img"/.test(tag) || !/\saria-label="[^"]+"/.test(tag)) err('an <svg> needs role="img" and an aria-label describing what it shows')
     if (/\swidth="\d/.test(tag)) err('an <svg> takes its width from the card; drop the width attribute')
+  }
+}
+
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v)
+const num = v => typeof v === 'number' && Number.isFinite(v)
+const IDENT = /^[A-Za-z_]\w*$/
+const STATE_ID = /^[A-Za-z_][\w-]*$/
+const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'widget'])
+const PARAM_KINDS = new Set(['cells', 'bars', 'line', 'custom'])
+
+export function encodeSpec(obj) {
+  return JSON.stringify(obj)
+    .replace(/&/g, '\\u0026')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/"/g, '&quot;')
+}
+
+export function decodeSpec(attr) {
+  const json = attr.replace(/&(quot|apos|lt|gt|amp);/gi, (_, e) => ({
+    quot: '"', apos: "'", lt: '<', gt: '>', amp: '&',
+  }[e.toLowerCase()]))
+  return JSON.parse(json)
+}
+
+export function extractSvgIds(svg) {
+  const ids = new Set()
+  if (typeof svg !== 'string') return ids
+  for (const m of svg.matchAll(/\bdata-id\s*=\s*(?:"([^"]+)"|'([^']+)')/g)) ids.add(m[1] ?? m[2])
+  return ids
+}
+
+export function extractVizFigures(html) {
+  const out = []
+  if (typeof html !== 'string') return out
+  for (const m of html.matchAll(/<figure\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/figure>/gi)) {
+    const attrs = m[1], inner = m[2]
+    const vizM = /\bdata-viz=(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    if (!vizM) continue
+    const specM = /\bdata-spec=(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    const widthM = /\bstyle=(?:"[^"]*--w\s*:\s*(\d+)px[^"]*"|'[^']*--w\s*:\s*(\d+)px[^']*')/i.exec(attrs)
+    const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0] ?? null
+    const capM = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i.exec(inner)
+    out.push({
+      full: m[0], index: m.index, attrs, inner,
+      type: vizM[1] ?? vizM[2],
+      specAttr: specM ? (specM[1] ?? specM[2]) : null,
+      width: widthM ? Number(widthM[1] ?? widthM[2]) : null,
+      svg, caption: capM ? capM[1] : null,
+    })
+  }
+  return out
+}
+
+// Shared traversal of HTML-bearing strings inside an interactive viz spec.
+export function mapVizHtml(type, spec, fn) {
+  if (!isObj(spec)) return
+  if (type === 'step' && Array.isArray(spec.steps)) {
+    spec.steps.forEach((st, i) => { if (isObj(st) && typeof st.note === 'string') st.note = fn(st.note, `steps[${i}].note`) })
+  } else if (type === 'inspect' && isObj(spec.items)) {
+    for (const [k, item] of Object.entries(spec.items)) {
+      if (!isObj(item)) continue
+      if (typeof item.title === 'string') item.title = fn(item.title, `items.${k}.title`)
+      if (typeof item.detail === 'string') item.detail = fn(item.detail, `items.${k}.detail`)
+    }
+  } else if (type === 'switch' && Array.isArray(spec.views)) {
+    spec.views.forEach((v, i) => { if (isObj(v) && typeof v.note === 'string') v.note = fn(v.note, `views[${i}].note`) })
+  } else if (type === 'machine') {
+    if (Array.isArray(spec.states)) spec.states.forEach((s, i) => { if (isObj(s) && typeof s.note === 'string') s.note = fn(s.note, `states[${i}].note`) })
+    if (Array.isArray(spec.transitions)) spec.transitions.forEach((t, i) => { if (isObj(t) && typeof t.note === 'string') t.note = fn(t.note, `transitions[${i}].note`) })
+    if (isObj(spec.blocked)) for (const [k, msg] of Object.entries(spec.blocked)) if (typeof msg === 'string') spec.blocked[k] = fn(msg, `blocked.${k}`)
+  }
+}
+
+// Pure expression parser and evaluator (no eval / Function) shared with the player.
+const EXPR_FNS = {
+  min: { min: 1, max: 8, fn: (...a) => Math.min(...a) },
+  max: { min: 1, max: 8, fn: (...a) => Math.max(...a) },
+  abs: { min: 1, max: 1, fn: x => Math.abs(x) },
+  floor: { min: 1, max: 1, fn: x => Math.floor(x) },
+  ceil: { min: 1, max: 1, fn: x => Math.ceil(x) },
+  round: { min: 1, max: 1, fn: x => Math.round(x) },
+  pow: { min: 2, max: 2, fn: (a, b) => Math.pow(a, b) },
+  sqrt: { min: 1, max: 1, fn: x => Math.sqrt(x) },
+  log2: { min: 1, max: 1, fn: x => Math.log2(x) },
+  clamp: { min: 3, max: 3, fn: (x, lo, hi) => Math.min(hi, Math.max(lo, x)) },
+}
+
+function tokenizeExpr(src) {
+  const tokens = []
+  let i = 0
+  while (i < src.length) {
+    if (/\s/.test(src[i])) { i++; continue }
+    const three = src.slice(i, i + 3)
+    if (three === '===' || three === '!==') { tokens.push({ t: three.slice(0, 2) }); i += 3; continue }
+    const two = src.slice(i, i + 2)
+    if (['**', '<=', '>=', '==', '!=', '&&', '||'].includes(two)) { tokens.push({ t: two }); i += 2; continue }
+    if ('+-*/%<>!?:(),'.includes(src[i])) { tokens.push({ t: src[i] }); i++; continue }
+    if (src[i] === '"' || src[i] === "'") {
+      const q = src[i++]; let s = ''
+      while (i < src.length && src[i] !== q) {
+        if (src[i] === '\\') {
+          i++
+          if (i >= src.length) throw new Error('unterminated string literal')
+          s += ({ n: '\n', t: '\t', r: '\r', '\\': '\\', "'": "'", '"': '"' }[src[i]] ?? src[i])
+          i++
+        } else s += src[i++]
+      }
+      if (src[i] !== q) throw new Error('unterminated string literal')
+      i++; tokens.push({ t: 'str', v: s }); continue
+    }
+    const nm = /^(?:\d+(?:\.\d+)?|\.\d+)/.exec(src.slice(i))
+    if (nm) { tokens.push({ t: 'num', v: Number(nm[0]) }); i += nm[0].length; continue }
+    const id = /^[A-Za-z_]\w*/.exec(src.slice(i))
+    if (id) {
+      const w = id[0]
+      if (w === 'true' || w === 'false') tokens.push({ t: 'bool', v: w === 'true' })
+      else tokens.push({ t: 'id', v: w })
+      i += w.length; continue
+    }
+    throw new Error(`unexpected character "${src[i]}"`)
+  }
+  return tokens
+}
+
+export function parseExpr(src) {
+  if (typeof src !== 'string' || !src.trim()) throw new Error('expression is empty')
+  const tok = tokenizeExpr(src)
+  let p = 0
+  const peek = () => tok[p]
+  const eat = t => { if (tok[p]?.t === t) return tok[p++] }
+  const expect = t => { const x = eat(t); if (!x) throw new Error(`expected "${t}"`); return x }
+
+  const parseTernary = () => {
+    const cond = parseOr()
+    if (!eat('?')) return cond
+    const then = parseTernary()
+    expect(':')
+    return { op: '?:', c: cond, a: then, b: parseTernary() }
+  }
+  const left = (ops, next) => () => {
+    let node = next()
+    while (peek() && ops.includes(peek().t)) node = { op: tok[p++].t, a: node, b: next() }
+    return node
+  }
+  const parsePrimary = () => {
+    const cur = peek()
+    if (!cur) throw new Error('unexpected end of expression')
+    if (cur.t === 'num' || cur.t === 'str' || cur.t === 'bool') { p++; return { op: 'lit', v: cur.v } }
+    if (cur.t === 'id') {
+      p++
+      if (eat('(')) {
+        const args = []
+        if (!eat(')')) {
+          do { args.push(parseTernary()) } while (eat(','))
+          expect(')')
+        }
+        return { op: 'call', name: cur.v, args }
+      }
+      return { op: 'var', name: cur.v }
+    }
+    if (eat('(')) { const inner = parseTernary(); expect(')'); return inner }
+    throw new Error(`unexpected token "${cur.v ?? cur.t}"`)
+  }
+  const parsePow = () => {
+    const base = parsePrimary()
+    if (eat('**')) return { op: '**', a: base, b: parseUnary() }
+    return base
+  }
+  const parseUnary = () => {
+    if (eat('-')) return { op: 'neg', a: parseUnary() }
+    if (eat('+')) return { op: 'pos', a: parseUnary() }
+    if (eat('!')) return { op: '!', a: parseUnary() }
+    return parsePow()
+  }
+  const parseMul = left(['*', '/', '%'], parseUnary)
+  const parseAdd = left(['+', '-'], parseMul)
+  const parseRel = left(['<', '<=', '>', '>='], parseAdd)
+  const parseEq = left(['==', '!='], parseRel)
+  const parseAnd = left(['&&'], parseEq)
+  const parseOr = left(['||'], parseAnd)
+
+  const ast = parseTernary()
+  if (p < tok.length) throw new Error(`unexpected token "${tok[p].v ?? tok[p].t}"`)
+  return ast
+}
+
+function runAst(node, env) {
+  switch (node.op) {
+    case 'lit': return node.v
+    case 'var': return env[node.name]
+    case 'neg': return -Number(runAst(node.a, env))
+    case 'pos': return Number(runAst(node.a, env))
+    case '!': return !runAst(node.a, env)
+    case '?:': return runAst(node.c, env) ? runAst(node.a, env) : runAst(node.b, env)
+    case '&&': return runAst(node.a, env) && runAst(node.b, env)
+    case '||': return runAst(node.a, env) || runAst(node.b, env)
+    case 'call': {
+      const def = EXPR_FNS[node.name]
+      if (!def) throw new Error(`unknown function "${node.name}"`)
+      return def.fn(...node.args.map(a => runAst(a, env)))
+    }
+    case '+': { const a = runAst(node.a, env), b = runAst(node.b, env); return (typeof a === 'string' || typeof b === 'string') ? String(a) + String(b) : Number(a) + Number(b) }
+    case '-': return Number(runAst(node.a, env)) - Number(runAst(node.b, env))
+    case '*': return Number(runAst(node.a, env)) * Number(runAst(node.b, env))
+    case '/': return Number(runAst(node.a, env)) / Number(runAst(node.b, env))
+    case '%': return Number(runAst(node.a, env)) % Number(runAst(node.b, env))
+    case '**': return Math.pow(Number(runAst(node.a, env)), Number(runAst(node.b, env)))
+    case '==': return runAst(node.a, env) == runAst(node.b, env)
+    case '!=': return runAst(node.a, env) != runAst(node.b, env)
+    case '<': return runAst(node.a, env) < runAst(node.b, env)
+    case '<=': return runAst(node.a, env) <= runAst(node.b, env)
+    case '>': return runAst(node.a, env) > runAst(node.b, env)
+    case '>=': return runAst(node.a, env) >= runAst(node.b, env)
+  }
+}
+
+export function evalExpr(srcOrAst, env = {}) {
+  const ast = typeof srcOrAst === 'string' ? parseExpr(srcOrAst) : srcOrAst
+  return runAst(ast, env)
+}
+
+export function validateExpr(src, allowedVars) {
+  let ast
+  try { ast = parseExpr(src) }
+  catch (e) { return { ok: false, error: e.message } }
+  const allowed = allowedVars instanceof Set ? allowedVars : new Set(allowedVars)
+  const walk = node => {
+    if (!node || typeof node !== 'object') return null
+    if (node.op === 'var' && !allowed.has(node.name)) return `unknown variable "${node.name}"`
+    if (node.op === 'call') {
+      const def = EXPR_FNS[node.name]
+      if (!def) return `unknown function "${node.name}"`
+      if (node.args.length < def.min || node.args.length > def.max) return `${node.name}() takes ${def.min === def.max ? def.min : `${def.min}–${def.max}`} argument(s)`
+      for (const arg of node.args) { const e = walk(arg); if (e) return e }
+      return null
+    }
+    return walk(node.c) || walk(node.a) || walk(node.b)
+  }
+  const error = walk(ast)
+  return error ? { ok: false, error } : { ok: true, ast }
+}
+
+export function parseTarget(raw) {
+  const s = String(raw).trim(), at = s.indexOf(': ')
+  if (at < 0) return { id: s, label: s }
+  return { id: s.slice(0, at).trim(), label: s.slice(at + 2).trim() || s.slice(0, at).trim() }
+}
+
+export function parseParamSolution(raw) {
+  const parts = String(raw).split(',').map(s => s.trim()).filter(Boolean)
+  if (!parts.length) throw new Error('solution must list at least one control assignment (e.g. start=2, end=4)')
+  const out = {}
+  for (const part of parts) {
+    const eq = part.indexOf('=')
+    if (eq < 1) throw new Error(`bad assignment "${part}"; write id=value`)
+    const id = part.slice(0, eq).trim(), valStr = part.slice(eq + 1).trim()
+    if (!valStr) throw new Error(`missing value for "${id}"`)
+    if (id in out) throw new Error(`control "${id}" is set twice in solution`)
+    if (valStr === 'true') out[id] = 1
+    else if (valStr === 'false') out[id] = 0
+    else {
+      const n = Number(valStr)
+      if (!Number.isFinite(n)) throw new Error(`value "${valStr}" for "${id}" must be a number or true/false`)
+      out[id] = n
+    }
+  }
+  return out
+}
+
+export function parseMachineSolution(raw) {
+  const parts = String(raw).split('->').map(s => s.trim())
+  if (!parts.length || parts.some(p => !p)) throw new Error('solution must list events separated by -> (e.g. fail -> cooldown)')
+  return parts
+}
+
+function paramInitEnv(spec) {
+  const env = {}
+  for (const c of spec?.controls ?? []) env[c.id] = c.kind === 'toggle' ? (c.value ? 1 : 0) : c.value
+  return env
+}
+
+function challengeStepCount(c) {
+  if (!str(c?.q) || !str(c?.solution)) return 0
+  const fig = extractVizFigures(c.q).find(f => f.type === 'param' || f.type === 'machine')
+  if (!fig) return 0
+  if (fig.type === 'machine') {
+    try { return parseMachineSolution(c.solution).length } catch { return 0 }
+  }
+  let spec, parsed
+  try { spec = decodeSpec(fig.specAttr ?? ''); parsed = parseParamSolution(c.solution) } catch { return 0 }
+  const init = paramInitEnv(spec)
+  return Object.entries(parsed).filter(([id, val]) => init[id] !== val).length
+}
+
+function simulateChallenge(type, spec, goal, solution, err) {
+  if (!isObj(spec)) return
+  if (type === 'param') {
+    if (!Array.isArray(spec.controls)) return
+    const byId = new Map(spec.controls.map(c => [c.id, c]))
+    const g = validateExpr(goal, byId.keys())
+    if (!g.ok) return err(`goal: ${g.error}`, 'goal')
+    const init = paramInitEnv(spec)
+    if (evalExpr(g.ast, init)) err('goal is already true in the initial state; start at least one control away from the answer', 'goal')
+    let parsed
+    try { parsed = parseParamSolution(solution) } catch (e) { return err(e.message, 'solution') }
+    const env = { ...init }
+    for (const [id, val] of Object.entries(parsed)) {
+      const ctrl = byId.get(id)
+      if (!ctrl) return err(`solution sets unknown control "${id}"`, 'solution')
+      if (ctrl.kind === 'toggle') {
+        if (val !== 0 && val !== 1) return err(`toggle "${id}" takes true/false or 0/1`, 'solution')
+      } else {
+        if (val < ctrl.min || val > ctrl.max) return err(`value ${val} for "${id}" is outside ${ctrl.min}..${ctrl.max}`, 'solution')
+        const step = ctrl.step ?? 1
+        const ticks = (val - ctrl.min) / step
+        if (Math.abs(ticks - Math.round(ticks)) > 1e-6) return err(`value ${val} for "${id}" is not reachable with step ${step} from ${ctrl.min}`, 'solution')
+      }
+      env[id] = val
+    }
+    if (!evalExpr(g.ast, env)) err('goal is not satisfied after applying solution', 'solution')
+    return
+  }
+  const g = validateExpr(goal, ['state', 'steps', 'lastEvent'])
+  if (!g.ok) return err(`goal: ${g.error}`, 'goal')
+  if (evalExpr(g.ast, { state: spec.initial, steps: 0, lastEvent: '' }))
+    err('goal is already true in the initial state; start in another state', 'goal')
+  let events
+  try { events = parseMachineSolution(solution) } catch (e) { return err(e.message, 'solution') }
+  const evIds = new Set((spec.events ?? []).map(e => e.id))
+  const trans = new Map((spec.transitions ?? []).map(t => [`${t.from}:${t.event}`, t]))
+  let state = spec.initial, steps = 0, lastEvent = ''
+  for (const ev of events) {
+    if (!evIds.has(ev)) return err(`solution names unknown event "${ev}"`, 'solution')
+    const t = trans.get(`${state}:${ev}`)
+    if (!t) return err(`solution fires "${ev}" in state "${state}", which has no transition`, 'solution')
+    state = t.to; steps++; lastEvent = ev
+  }
+  if (!evalExpr(g.ast, { state, steps, lastEvent })) err('goal is not satisfied after running solution', 'solution')
+}
+
+function checkViz(html, err, languages) {
+  for (const fig of extractVizFigures(html)) {
+    const pfx = `interactive visual (${fig.type})`
+    if (!VIZ_TYPES.has(fig.type)) { err(`unknown interactive visual type "${fig.type}"`); continue }
+    if (fig.specAttr === null) { err(`${pfx} is missing data-spec`); continue }
+    let spec
+    try { spec = decodeSpec(fig.specAttr) } catch (e) { err(`${pfx} has invalid JSON in data-spec: ${e.message}`); continue }
+    if (!isObj(spec)) { err(`${pfx} data-spec must be a JSON object`); continue }
+    mapVizHtml(fig.type, spec, val => {
+      for (const p of shownProblems(val, 'html')) err(p.msg, undefined, true)
+      return val
+    })
+    const svgIds = extractSvgIds(fig.svg)
+    const needIds = (list, label) => {
+      if (list === undefined) return
+      if (!Array.isArray(list) || !list.every(s => typeof s === 'string')) return err(`${pfx}: ${label} must be a list of data-id strings`)
+      for (const id of list) if (!svgIds.has(id)) err(`${pfx}: ${label} references data-id "${id}" not found in <svg>`)
+    }
+    const checkVizLang = l => {
+      if (l === undefined || ['text', 'code', 'shell'].includes(l)) return
+      if (typeof l !== 'string' || !loaded(l, languages)) err(`${pfx}: lang "${l}" is not a highlight.js language this page loads`)
+    }
+
+    if (fig.type === 'step') {
+      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!Array.isArray(spec.steps) || spec.steps.length < 2) { err(`${pfx}: steps needs 2+ entries`); continue }
+      let lines = 0
+      if (spec.code !== undefined) {
+        if (!str(spec.code)) err(`${pfx}: code must be a non-empty string`)
+        else {
+          checkVizLang(spec.lang)
+          checkWidth(spec.code, 'pre', 0, (msg, find) => err(msg, find))
+          lines = spec.code.split('\n').length
+        }
+      }
+      spec.steps.forEach((st, i) => {
+        if (!isObj(st)) return err(`${pfx}: step ${i + 1} must be an object`)
+        if (!str(st.note)) err(`${pfx}: step ${i + 1} needs a note`)
+        needIds(st.hi, `step ${i + 1} hi`)
+        needIds(st.done, `step ${i + 1} done`)
+        needIds(st.dim, `step ${i + 1} dim`)
+        if (st.text !== undefined) {
+          if (!isObj(st.text)) err(`${pfx}: step ${i + 1} text must be an object`)
+          else for (const [k, v] of Object.entries(st.text)) {
+            if (!svgIds.has(k)) err(`${pfx}: step ${i + 1} text references data-id "${k}" not found in <svg>`)
+            if (typeof v !== 'string' && typeof v !== 'number') err(`${pfx}: step ${i + 1} text.${k} must be a string or number`)
+          }
+        }
+        if (st.lines !== undefined) {
+          if (!lines) err(`${pfx}: step ${i + 1} names lines without code`)
+          else if (!Array.isArray(st.lines) || !st.lines.every(n => Number.isInteger(n) && n >= 1 && n <= lines))
+            err(`${pfx}: step ${i + 1} lines must be line numbers 1–${lines}`)
+        }
+      })
+    } else if (fig.type === 'inspect') {
+      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!isObj(spec.items) || Object.keys(spec.items).length < 2) { err(`${pfx}: items needs 2+ data-id entries`); continue }
+      for (const [id, item] of Object.entries(spec.items)) {
+        if (!svgIds.has(id)) err(`${pfx}: item "${id}" matches no data-id in <svg>`)
+        if (!isObj(item)) { err(`${pfx}: item "${id}" must be an object`); continue }
+        if (!str(item.title)) err(`${pfx}: item "${id}" needs a title`)
+        if (!str(item.detail)) err(`${pfx}: item "${id}" needs a detail`)
+        if (item.where !== undefined && !str(item.where)) err(`${pfx}: item "${id}" where must be a non-empty string`)
+        needIds(item.edges, `item "${id}" edges`)
+        needIds(item.related, `item "${id}" related`)
+      }
+      if (spec.initial !== undefined && !(spec.initial in spec.items)) err(`${pfx}: initial "${spec.initial}" is not in items`)
+    } else if (fig.type === 'switch') {
+      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!Array.isArray(spec.views) || spec.views.length < 2 || spec.views.length > 4) { err(`${pfx}: views needs 2–4 entries`); continue }
+      spec.views.forEach((v, i) => {
+        if (!isObj(v)) return err(`${pfx}: view ${i + 1} must be an object`)
+        if (!str(v.label)) err(`${pfx}: view ${i + 1} needs a label`)
+        if (!str(v.note)) err(`${pfx}: view ${i + 1} needs a note`)
+        needIds(v.hi, `view ${i + 1} hi`)
+        needIds(v.dim, `view ${i + 1} dim`)
+        needIds(v.show, `view ${i + 1} show`)
+        needIds(v.hide, `view ${i + 1} hide`)
+        if (v.text !== undefined) {
+          if (!isObj(v.text)) err(`${pfx}: view ${i + 1} text must be an object`)
+          else for (const [k, tv] of Object.entries(v.text)) {
+            if (!svgIds.has(k)) err(`${pfx}: view ${i + 1} text references data-id "${k}" not found in <svg>`)
+            if (typeof tv !== 'string' && typeof tv !== 'number') err(`${pfx}: view ${i + 1} text.${k} must be a string or number`)
+          }
+        }
+        if (v.attrs !== undefined) {
+          if (!isObj(v.attrs)) err(`${pfx}: view ${i + 1} attrs must be an object`)
+          else for (const [k, av] of Object.entries(v.attrs)) {
+            if (!svgIds.has(k)) err(`${pfx}: view ${i + 1} attrs references data-id "${k}" not found in <svg>`)
+            if (!isObj(av)) err(`${pfx}: view ${i + 1} attrs.${k} must be an object`)
+          }
+        }
+      })
+    } else if (fig.type === 'param') {
+      if (!PARAM_KINDS.has(spec.kind)) { err(`${pfx}: kind must be cells, bars, line, or custom`); continue }
+      if (!Array.isArray(spec.controls) || spec.controls.length < 1 || spec.controls.length > 3) { err(`${pfx}: controls needs 1–3 entries`); continue }
+      const ctrlVars = new Set()
+      const reserved = new Set(spec.kind === 'cells' ? ['i', 'len'] : spec.kind === 'line' ? ['i', 'x', 'n'] : [])
+      spec.controls.forEach((c, i) => {
+        if (!isObj(c)) return err(`${pfx}: control ${i + 1} must be an object`)
+        if (typeof c.id !== 'string' || !IDENT.test(c.id)) err(`${pfx}: control ${i + 1} id must be an identifier`)
+        else if (reserved.has(c.id)) err(`${pfx}: control id "${c.id}" is reserved in kind "${spec.kind}"`)
+        else if (ctrlVars.has(c.id)) err(`${pfx}: duplicate control id "${c.id}"`)
+        else ctrlVars.add(c.id)
+        if (!str(c.label)) err(`${pfx}: control ${i + 1} needs a label`)
+        if (!['stepper', 'range', 'toggle'].includes(c.kind)) err(`${pfx}: control "${c.id ?? i + 1}" kind must be stepper, range, or toggle`)
+        else if (c.kind === 'toggle') {
+          if (typeof c.value !== 'boolean' && c.value !== 0 && c.value !== 1) err(`${pfx}: toggle "${c.id}" value must be boolean or 0/1`)
+        } else {
+          if (!num(c.min) || !num(c.max) || c.min >= c.max) err(`${pfx}: control "${c.id}" needs numeric min < max`)
+          if (!num(c.value) || c.value < c.min || c.value > c.max) err(`${pfx}: control "${c.id}" value must be between min and max`)
+          if (c.step !== undefined && (!num(c.step) || c.step <= 0)) err(`${pfx}: control "${c.id}" step must be a positive number`)
+        }
+      })
+      const checkExprField = (expr, vars, label) => {
+        if (!str(expr)) return err(`${pfx}: ${label} is required`)
+        const r = validateExpr(expr, vars)
+        if (!r.ok) err(`${pfx}: ${label}: ${r.error}`)
+      }
+      if (spec.kind === 'cells') {
+        if (!Array.isArray(spec.items) || spec.items.length < 2 || spec.items.length > 6 || !spec.items.every(x => typeof x === 'string'))
+          err(`${pfx}: cells needs 2–6 items`)
+        const cellVars = new Set([...ctrlVars, 'i', 'len'])
+        checkExprField(spec.highlight, cellVars, 'highlight')
+        if (spec.pointers !== undefined) {
+          if (!Array.isArray(spec.pointers)) err(`${pfx}: pointers must be a list`)
+          else spec.pointers.forEach((pt, i) => {
+            if (!isObj(pt) || !str(pt.label)) return err(`${pfx}: pointer ${i + 1} needs a label`)
+            checkExprField(pt.at, new Set([...ctrlVars, 'len']), `pointer ${i + 1} at`)
+          })
+        }
+      } else if (spec.kind === 'bars') {
+        if (!Array.isArray(spec.bars) || spec.bars.length < 2 || spec.bars.length > 8) err(`${pfx}: bars needs 2–8 entries`)
+        else spec.bars.forEach((b, i) => {
+          if (!isObj(b) || !str(b.label)) return err(`${pfx}: bar ${i + 1} needs a label`)
+          checkExprField(b.expr, ctrlVars, `bar ${i + 1} expr`)
+          if (b.hi !== undefined) checkExprField(b.hi, ctrlVars, `bar ${i + 1} hi`)
+        })
+        if (spec.max !== undefined && spec.max !== 'auto' && (!num(spec.max) || spec.max <= 0)) err(`${pfx}: max must be a positive number or "auto"`)
+      } else if (spec.kind === 'line') {
+        const hasLabels = Array.isArray(spec.xLabels) && spec.xLabels.length >= 3 && spec.xLabels.length <= 12 && spec.xLabels.every(str)
+        const hasPoints = Number.isInteger(spec.points) && spec.points >= 3 && spec.points <= 12
+        if (!hasLabels && !hasPoints) err(`${pfx}: line needs xLabels (3–12 strings) or points (3–12)`)
+        if (!num(spec.max) || spec.max <= 0) err(`${pfx}: line needs a positive numeric max`)
+        checkExprField(spec.yExpr, new Set([...ctrlVars, 'i', 'x', 'n']), 'yExpr')
+        if (spec.mark !== undefined) checkExprField(spec.mark, new Set([...ctrlVars, 'n']), 'mark')
+      } else if (spec.kind === 'custom') {
+        if (!fig.svg) err(`${pfx}: kind "custom" requires an <svg> diagram`)
+        else if (!Array.isArray(spec.bindings) || !spec.bindings.length) err(`${pfx}: custom needs 1+ bindings`)
+        else spec.bindings.forEach((b, i) => {
+          if (!isObj(b) || !str(b.target)) return err(`${pfx}: binding ${i + 1} needs a target`)
+          if (!svgIds.has(b.target)) err(`${pfx}: binding target "${b.target}" matches no data-id in <svg>`)
+          for (const k of ['hi', 'dim', 'show', 'text']) if (b[k] !== undefined) checkExprField(b[k], ctrlVars, `binding ${i + 1} ${k}`)
+          if (b.attrs !== undefined) {
+            if (!isObj(b.attrs)) err(`${pfx}: binding ${i + 1} attrs must be an object`)
+            else for (const [ak, av] of Object.entries(b.attrs)) checkExprField(av, ctrlVars, `binding ${i + 1} attrs.${ak}`)
+          }
+        })
+      }
+      if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+    } else if (fig.type === 'machine') {
+      if (!Array.isArray(spec.states) || spec.states.length < 2 || spec.states.length > 5) { err(`${pfx}: states needs 2–5 entries`); continue }
+      if (!Array.isArray(spec.events) || spec.events.length < 1 || spec.events.length > 4) { err(`${pfx}: events needs 1–4 entries`); continue }
+      const stateIds = new Set(), eventIds = new Set()
+      spec.states.forEach((s, i) => {
+        if (!isObj(s) || typeof s.id !== 'string' || !STATE_ID.test(s.id) || !str(s.label)) return err(`${pfx}: state ${i + 1} needs id and label`)
+        if (stateIds.has(s.id)) err(`${pfx}: duplicate state id "${s.id}"`)
+        else stateIds.add(s.id)
+      })
+      spec.events.forEach((e, i) => {
+        if (!isObj(e) || typeof e.id !== 'string' || !STATE_ID.test(e.id) || !str(e.label)) return err(`${pfx}: event ${i + 1} needs id and label`)
+        if (eventIds.has(e.id)) err(`${pfx}: duplicate event id "${e.id}"`)
+        else eventIds.add(e.id)
+      })
+      if (!stateIds.has(spec.initial)) err(`${pfx}: initial "${spec.initial}" must match a state id`)
+      if (!Array.isArray(spec.transitions) || !spec.transitions.length) err(`${pfx}: transitions needs 1+ entries`)
+      else {
+        const pairs = new Set()
+        spec.transitions.forEach((t, i) => {
+          if (!isObj(t)) return err(`${pfx}: transition ${i + 1} must be an object`)
+          if (!stateIds.has(t.from)) err(`${pfx}: transition ${i + 1} from "${t.from}" is not a state id`)
+          if (!stateIds.has(t.to)) err(`${pfx}: transition ${i + 1} to "${t.to}" is not a state id`)
+          if (!eventIds.has(t.event)) err(`${pfx}: transition ${i + 1} event "${t.event}" is not an event id`)
+          const key = `${t.from}:${t.event}`
+          if (pairs.has(key)) err(`${pfx}: duplicate transition for "${key}"`)
+          else pairs.add(key)
+          if (t.edge !== undefined && fig.svg && !svgIds.has(t.edge)) err(`${pfx}: transition ${i + 1} edge "${t.edge}" matches no data-id in <svg>`)
+        })
+      }
+      if (fig.svg) for (const id of stateIds) if (!svgIds.has(id)) err(`${pfx}: state "${id}" matches no data-id in <svg>`)
+      if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+      if (spec.blocked !== undefined) {
+        if (!isObj(spec.blocked)) err(`${pfx}: blocked must be an object`)
+        else for (const [k, msg] of Object.entries(spec.blocked)) {
+          const [s, e, ...extra] = k.split(':')
+          if (extra.length || !stateIds.has(s) || !eventIds.has(e)) err(`${pfx}: blocked key "${k}" must be <stateId>:<eventId>`)
+          if (!str(msg)) err(`${pfx}: blocked["${k}"] must be a non-empty string`)
+        }
+      }
+    } else if (fig.type === 'widget') {
+      if (!str(spec.script)) err(`${pfx}: requires a non-empty script`)
+      else try { new Function('ctx', spec.script) } catch (e) { err(`${pfx}: script syntax error: ${e.message}`) }
+      if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+    }
   }
 }
 
