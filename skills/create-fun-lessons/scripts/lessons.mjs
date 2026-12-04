@@ -205,6 +205,21 @@ function inlineMarkup(text, state, onErr) {
 const renderLine = (text, line, err) => renderHtml([{ text, line }], err)
 // A plain field is shown as written; only the «…» markers can go wrong.
 const checkPlain = (v, line, err) => { for (const p of shownProblems(v, 'plain')) err(line + p.line, p.msg) }
+// Lesson fields are not YAML: outer '...' or "..." would show on the page.
+// Allow sentences that merely start with one quoted phrase and end with another.
+function outerQuote(s) {
+  const t = s.trim()
+  if (t.length < 2) return null
+  const q = t[0]
+  if ((q !== "'" && q !== '"') || t.at(-1) !== q) return null
+  const inner = t.slice(1, -1)
+  if (q === '"') return inner.replace(/\\"/g, '').includes('"') ? null : q
+  return inner.replace(/''/g, '').replace(/(?<=\w)'(?=\w)/g, '').includes("'") ? null : q
+}
+function checkOuterQuotes(raw, line, err) {
+  const q = outerQuote(raw)
+  if (q) err(line, `the learner sees the outer ${q}…${q} quotes: lesson fields are not YAML, so remove the surrounding quotes (or wrap a literal string in backticks)`)
+}
 
 // A file holds one or more lessons, each starting at a "# <title>" line. A
 // lesson's id is its "id:" line, or, in a file holding one lesson, the file
@@ -322,6 +337,7 @@ function parseFields(blocks, spec, what, fileErr) {
     }
     const cut = own.findIndex(listItem)
     const src = trim([...(rest !== '' ? [{ text: rest, line: b.line }] : []), ...(cut < 0 ? own : own.slice(0, cut))])
+    if (src.length && !src.some(x => x.fence)) checkOuterQuotes(src.map(x => x.text).join('\n'), src[0].line, fileErr)
     values[key] = renderHtml(src, fileErr)
     if (cut >= 0) stray(own.slice(cut))
   }
@@ -341,13 +357,16 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
   if (f.kind === 'terms') return items.flatMap(x => {
     const at = x.text.indexOf(': ')
     if (at < 1) { err(x.line, 'a term is "- <term>: <meaning>"'); return [] }
-    const term = renderLine(x.text.slice(0, at), x.line, shown)
-    const def = renderLine(x.text.slice(at + 2), x.line, shown)
+    const rawTerm = x.text.slice(0, at), rawDef = x.text.slice(at + 2)
+    checkOuterQuotes(rawTerm, x.line, shown)
+    checkOuterQuotes(rawDef, x.line, shown)
+    const term = renderLine(rawTerm, x.line, shown)
+    const def = renderLine(rawDef, x.line, shown)
     if (term.includes('<span class="g-term"') || def.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside terms:; write plain text here')
     return [[term, def]]
   })
   const item = (s, line) => {
-    if (f.kind === 'html') return renderLine(s, line, shown)
+    if (f.kind === 'html') { checkOuterQuotes(s, line, shown); return renderLine(s, line, shown) }
     checkPlain(s, line, shown)
     return s
   }
@@ -697,6 +716,7 @@ const SAMPLE_SYLLABUS = `| Area | Sources | Lessons |
 | Card types | \`template.html\` | u1l1 |
 | Visual patterns | \`references/visuals.md\` | u1l2 |
 | Interactive visuals | \`references/visuals.md\` | u1l3 |
+| Toy before real | \`references/lessons.md\` | u1l4 |
 | Generated pages | \`index.html\` | skip: built by lessons.mjs from the lesson files |
 `
 
