@@ -343,6 +343,17 @@ highlight.js colours every code sample, command, and code answer field, live as 
 
 Give every shell fence the language `shell`, and every fence in another language than the course's its own. A language the page does not bundle goes in course.json's `languages`.
 
+## Explanation flow
+
+Shape each unit and lesson as a causal progression rather than an inventory of facts. Match the pacing to the learner's level (`Master` compresses the naive model to a clause and moves quickly to invariants and edge cases; `Beginner` and `Intermediate` let each step breathe).
+
+- **Framing question.** Open each unit—and each lesson that introduces a core mechanism—with one concrete question about something developers take for granted (what actually happens when X runs, where Y lives, why Z cannot happen). Bookend the lesson or unit by answering that exact question in the closing card and `recap`, flipping the naive intuition where reality breaks it.
+- **Naive model first.** Before revealing a non-obvious mechanism or architecture, state the obvious naive approach and the concrete way it breaks (too slow, clobbers shared state, forces mass rewrites, or is too rigid), so the real design lands as an inevitable solution rather than a rule to memorize.
+- **Job before fields.** Define a structure or mechanism by the problem it solves rather than listing every field or flag. Call out misleading names directly whenever the everyday label hides the real behaviour (for example, an environment being a birth snapshot rather than shared state, or a delete command actually unlinking one name).
+- **Falsifiable probes.** Ground abstractions in tiny, concrete commands, inputs, or scenarios—especially cases that fail or surprise—to prove how the internals behave. Turn these probes into quiz cards that ask the learner to predict the outcome or failure mode, then explain the underlying cause in `why`.
+- **Earned transitions.** Order cards and lessons so each answer exposes the puzzle, limitation, or contradiction that motivates the next. When a detail belongs to a later lesson or sits out of scope, defer it explicitly in one clause so the learner knows it is parked on purpose.
+- **Checkpoint before stretching.** In a unit of four or more lessons, place a brief synthesis beat—a tight causal recap card—once the core mental model is built and right before lessons that stretch it into counterintuitive edge cases.
+
 ## Writing the cards
 
 - **Bite.** One idea per card. A learn card fits on a phone screen without scrolling past the code sample; `lessons.mjs selfcheck` warns about any learn card taller than a 400x860px screen.
