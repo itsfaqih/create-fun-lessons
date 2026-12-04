@@ -62,7 +62,7 @@ terms:
 - Handler: The function that turns one request into a response.
 
 ## learn: Where routes live
-<p>Every route is declared in `src/routes.ts`.</p>
+<p>Every [[route]] is declared in `src/routes.ts`.</p>
 ```ts
 router.get('/orders/:id', «getOrder»)
 ```
@@ -90,7 +90,7 @@ recap: A handler turns one request into one response.
 covers: Request lifecycle
 
 ## learn: One handler per route
-<p>`getOrder` reads the order and sends it back as JSON.</p>
+<p>The `getOrder` [[handler]] reads the order and sends it back as JSON.</p>
 
 ## mcq
 q: What does `getOrder` send back?
@@ -115,7 +115,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 - The header under the title takes:
   - `recap:` one line shown when the lesson is done.
   - `covers:` the syllabus Areas this lesson teaches, comma-separated, matched without regard to case. Build lists the lesson in those rows. An Area whose name holds a comma still matches on one line; the list form (`covers:` then one `- ` line per Area) also works.
-  - `terms:` one `- Term: meaning` line per term the lesson introduces (split at the first `: `). The glossary is every lesson's terms, in course order; a term defined twice keeps its first meaning.
+  - `terms:` one `- Term: meaning` line per term the lesson introduces (split at the first `: `). The glossary is every lesson's terms, in course order; a term defined twice keeps its first meaning; link a term inline in prose with `[[Term]]` or `[[display|Term]]` (see HTML fields).
 - `## learn: <heading>` starts a learn card. Its body is everything up to the next `## ` line.
 - `## mcq`, `## fill`, `## blanks`, `## order`, `## type`, `## hotspot` and `## challenge` start quiz cards made of fields.
 - A field is `name: value` at the start of a line. A field the card type does not take is an error that lists the fields it does take.
@@ -128,6 +128,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 `recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint` and `mcq` options are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
 
 - `` `x` `` becomes `<code>x</code>`, escaped for you, so `` `a<b` `` is safe. As in Markdown, a span ends at the next run of the same number of backticks on its line: `` `/` or `?` `` is two spans, and ``` ``x`y`` ``` is code that holds a backtick. An entity in a span stands for its character, so `` `a &lt; b` `` and `` `a < b` `` both show `a < b`. Backticks inside tags, `<pre>` and `<code>` stay as written. A backtick that no run closes is an error; write a literal one as `&#96;`.
+- `[[Term]]` or `[[display|Term]]` turns a word or phrase in prose into an inline glossary popover (matched to `terms:` without regard to case; `[[display|Term]]` shows `display` while opening `Term`, which handles plurals and disambiguated terms such as `[[HEAD|Git HEAD]]`). Terms are never auto-underlined, so mark a word only where it carries that glossary sense. Inside tags, `<pre>`, `<code>`, `<svg>`, and backtick spans `[[…]]` stays literal; build rejects unknown glossary terms, malformed brackets, and glossary links inside `mcq` options (which are buttons) or `terms:`. For literal double brackets in prose, write `&#91;&#91;`.
 - A ``` fence becomes a code box, `<pre><code class="language-ts">` for ```` ```ts ````, escaped for you. It shows its text exactly, entities included, so write `<` itself; build rejects an entity in a fence named for a language that is not markup (such as ```` ```ts ````). Wrap the part that matters in `«…»` to highlight it. A highlight may run over line breaks, so a highlighted line stays highlighted when you break it to fit the code width. A `«` or `»` without its partner is an error. A fence with no language uses `lang` from course.json.
 - A ```` ```raw ```` fence goes into the page exactly as written, for HTML the rules above would change.
 - A ```` ```viz ```` fence compiles a JSON spec (plus optional `---` `<svg>` and `---` widget script sections) into an interactive `<figure class="viz viz-ix">`; see [`visuals.md`](visuals.md).
@@ -347,10 +348,12 @@ Give every shell fence the language `shell`, and every fence in another language
 - **Bite.** One idea per card. A learn card fits on a phone screen without scrolling past the code sample; `lessons.mjs selfcheck` warns about any learn card taller than a 400x860px screen.
 - **Level.** Pace cards to the learner's background: `Beginner` teaches prerequisites and vocabulary from scratch; `Intermediate` skips general basics and focuses on connections and tradeoffs; `Master` keeps `learn` cards tight and skimmable—leading with architecture, invariants, and gotchas—and quizzes edge cases and judgement.
 - **Goal and depth.** Teach and quiz what serves the learner's stated goal and depth, and cut trivia outside it. For a high-level course on how a feature works, quiz the feature's steps, flows, decisions, and tradeoffs rather than syntax or constructs of the language it happens to be written in. For a low-level course, teach and quiz real names: the actual file, function, arguments, return value, callers, and what breaks when it changes, pointing to real paths so the learner can open the code next.
+- **Explain why.** Whenever a `learn` card introduces a limitation, constraint, gotcha, or design choice, state the underlying mechanism, architectural constraint, or tradeoff that causes it—never just the rule on its own. Ground the reason in the code or authoritative source rather than inventing one. In quiz feedback, `why` gives the causal reason the right answer holds in one or two sentences instead of restating the answer.
 - **Teach first.** Every quiz card is answerable solely from earlier cards in the lesson, earlier lessons in course order, or the code/visual shown in `q` itself. This applies at every level: `Intermediate` and `Master` skip outside prerequisites while still teaching every subject-specific fact, name, rule, and edge case before quizzing it. Trace each quiz answer back to a prior `learn` card or lesson; if a detail sits only in your research notes, a later card, or `why`, teach it first. Quiz each new concept within one or two cards of teaching it.
 - **Self-contained.** The learner sees one card at a time, and missed quiz cards return at the end of the lesson. Put every scenario, sample input, state, code snippet, or diagram a card—`learn` or quiz—refers to right on that card (in the `learn` body, or in `q` / `code`), restated briefly or as a fresh case. Earlier cards and lessons supply the taught concepts, rules, and real names, never the details of a specific example case from another card or lesson; when a `learn` card or quiz builds on an earlier example, carry the needed snippet, values, or state onto the card so the learner never flips back.
 - **Test behaviour and relationships.** Ask how the subject works in practice: what runs *before* or *after* a step, what one part hands to the next, why an order or choice matters, which branch handles a concrete scenario, or what breaks when something changes. Use an `order` card to test a whole sequence. Never quiz presentation trivia from a `learn` card—which step number something is, what sits at step X, list positions, or item counts; reframe any such question around adjacency, cause, or effect.
+- **Link terms in context.** Give overloaded terms specific names in `terms:` (such as `Cache key` or `Git HEAD` rather than bare `Key` or `HEAD`). Link terms inline with `[[Term]]` or `[[display|Term]]` where a word carries that glossary sense—typically its first use in a lesson or where a refresher helps—and leave the same word plain whenever prose uses it in another sense.
 - **Picture** every concept that is spatial, a flow, or numeric: a diagram, chart, or illustration in a `learn` card, or in a quiz `q` that asks the learner to read or manipulate it. Draw static or interactive visuals (`step`, `inspect`, `switch`, `param`, `machine`, or `widget`) from [`visuals.md`](visuals.md).
 - **Recall over recognition.** Move from recognition (`mcq`, `fill`, `hotspot`) to active assembly (`order`, `blanks`, `challenge`) and exact recall (`type`). Every quiz card is checked programmatically.
-- Make wrong options plausible: a real neighbouring file, a real but wrong step or function. `why` says why the right answer is right, in one or two sentences.
+- Make wrong options plausible: a real neighbouring file, a real but wrong step or function.
 - A lesson holds 3–6 cards, so a bigger area gets more lessons rather than longer ones. Build rejects a lesson with fewer or more.

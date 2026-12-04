@@ -397,8 +397,8 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .g-list dt:first-child{margin-top:6px}
 .g-list dd{margin:3px 0 0;color:var(--muted-foreground);font-size:14px;line-height:1.5}
 .g-empty{margin:24px 0;font-size:14px;color:var(--muted-foreground);text-align:center}
-.g-term{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in oklab,var(--foreground) 45%,transparent);cursor:help;border-radius:3px;transition:background-color .15s,text-decoration-color .15s}
-.g-term:hover,.g-term:focus-visible,.g-term.is-active{background:color-mix(in oklab,var(--uc,var(--primary)) 12%,transparent);text-decoration-color:var(--uc,var(--primary))}
+.g-term[data-term-id]{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in oklab,var(--foreground) 45%,transparent);cursor:help;border-radius:3px;transition:background-color .15s,text-decoration-color .15s}
+.g-term[data-term-id]:hover,.g-term[data-term-id]:focus-visible,.g-term[data-term-id].is-active{background:color-mix(in oklab,var(--uc,var(--primary)) 12%,transparent);text-decoration-color:var(--uc,var(--primary))}
 .g-pop{position:fixed;z-index:40;width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 10px 30px oklch(0 0 0 / 16%),0 2px 6px oklch(0 0 0 / 8%);padding:12px 14px;font-size:14px;line-height:1.5;box-sizing:border-box;animation:rise .16s var(--arrive)}
 .g-pop.is-pinned{border-color:color-mix(in oklab,var(--ring) 70%,var(--border));box-shadow:0 12px 32px oklch(0 0 0 / 20%),0 0 0 1px color-mix(in oklab,var(--ring) 35%,transparent)}
 .g-pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
@@ -449,7 +449,7 @@ const UNITS = [
   color:'#1f9d6b', dark:'#157a52',
   lessons:[
   { id:'u1l1', title:'Card types', recap:'learn teaches; mcq, fill, blanks and order check; type asks for the answer itself.', cards:[
-    {t:'learn', h:'A learn card', body:`<p>Body is HTML. Use <code>code</code>, lists, and the helpers below.</p>
+    {t:'learn', h:'A learn <span class="g-term" data-term="card">card</span>', body:`<p>Body is HTML. Use <code>code</code>, lists, and the helpers below.</p>
 <div class="flow"><div class="step">Step one<small>detail</small></div><div class="arrow">↓</div><div class="step">Step two</div></div>
 <div class="where">📄 <code>path/to/file.ts</code></div><div class="tip">A highlighted tip.</div>
 <pre><code>const x = <span class="hl">highlighted</span>('text', 42)</code></pre>
@@ -674,20 +674,9 @@ function fuzzyScore(query,entry){
   }
   return total;
 }
-const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const G_BY_LOW=new Map();
-const G_TERMS_RE=(()=>{
-  const eligible=G_INDEX.filter(e=>e.termText.length>=2&&/[a-z0-9]/i.test(e.termText)).sort((a,b)=>b.termText.length-a.termText.length||a.id-b.id);
-  const parts=[];
-  for(const e of eligible){
-    if(G_BY_LOW.has(e.termLow)) continue;
-    G_BY_LOW.set(e.termLow,e.id);
-    const body=escRe(e.termText);
-    parts.push(`${/^\w/.test(e.termText)?'\\b':''}${body}${/\w$/.test(e.termText)?'\\b':''}`);
-  }
-  return parts.length ? new RegExp(parts.join('|'),'gi') : null;
-})();
-const SKIP_TERM='pre,code,svg,button,a,input,textarea,script,style,.g-term,.kicker,.sr,.viz-out,.viz-err';
+for(const e of G_INDEX){ if(!G_BY_LOW.has(e.termLow)) G_BY_LOW.set(e.termLow,e.id); }
+const SKIP_TERM='pre,code,svg,button,a,input,textarea,script,style,.kicker,.sr,.viz-out,.viz-err';
 const SIDEBAR={open:false,returnFocus:null};
 const POP={mode:'closed',termId:null,anchor:null,timer:null};
 const gBackdrop=document.getElementById('g-backdrop');
@@ -770,48 +759,22 @@ const repositionPop=()=>{ if(POP.mode!=='closed'&&POP.anchor?.isConnected) posit
 addEventListener('resize',repositionPop);
 addEventListener('scroll',repositionPop,{passive:true});
 
-function annotateTerms(root){
-  if(!root||!G_TERMS_RE) return;
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
-    acceptNode:n=>{
-      if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      const p=n.parentElement;
-      if(!p||p.closest(SKIP_TERM)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
-    }
-  });
-  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
-  for(const node of nodes){
-    const text=node.nodeValue;
-    G_TERMS_RE.lastIndex=0;
-    if(!G_TERMS_RE.test(text)) continue;
-    G_TERMS_RE.lastIndex=0;
-    const frag=document.createDocumentFragment();
-    let last=0,m;
-    while((m=G_TERMS_RE.exec(text))){
-      if(m.index>last) frag.append(text.slice(last,m.index));
-      const id=G_BY_LOW.get(m[0].toLowerCase());
-      if(id!==undefined){
-        const sp=document.createElement('span');
-        sp.className='g-term';
-        sp.setAttribute('role','button');
-        sp.tabIndex=0;
-        sp.dataset.termId=String(id);
-        sp.textContent=m[0];
-        sp.addEventListener('mouseenter',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
-        sp.addEventListener('mouseleave',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
-        sp.addEventListener('focus',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
-        sp.addEventListener('blur',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
-        sp.addEventListener('click',e=>{ e.stopPropagation(); showPop(sp,'pinned'); });
-        sp.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); showPop(sp,'pinned'); } });
-        frag.append(sp);
-      } else {
-        frag.append(m[0]);
-      }
-      last=m.index+m[0].length;
-    }
-    if(last<text.length) frag.append(text.slice(last));
-    node.replaceWith(frag);
+function wireTerms(root){
+  if(!root||!G_BY_LOW.size) return;
+  for(const sp of root.querySelectorAll('.g-term[data-term]')){
+    if(sp.dataset.termId!==undefined) continue;
+    if(sp.closest(SKIP_TERM)||sp.parentElement?.closest('.g-term')) continue;
+    const id=G_BY_LOW.get(sp.dataset.term.trim().toLowerCase());
+    if(id===undefined) continue;
+    sp.setAttribute('role','button');
+    sp.tabIndex=0;
+    sp.dataset.termId=String(id);
+    sp.addEventListener('mouseenter',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
+    sp.addEventListener('mouseleave',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
+    sp.addEventListener('focus',()=>{ if(POP.mode!=='pinned') showPop(sp,'hover'); });
+    sp.addEventListener('blur',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
+    sp.addEventListener('click',e=>{ e.stopPropagation(); showPop(sp,'pinned'); });
+    sp.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); showPop(sp,'pinned'); } });
   }
 }
 
@@ -976,7 +939,7 @@ function renderCard(){
   highlight(app);
   const panel=app.querySelector('.panel');
   mountViz(panel,c,document.getElementById('cta'));
-  annotateTerms(panel);
+  wireTerms(panel);
   const bar=app.querySelector('.lesson-top .progress>span'); bar.offsetWidth; bar.style.width=(L.shown=progressPct())+'%';
   document.getElementById('quit').onclick=leaveLesson;
   document.getElementById('prev').onclick=()=>{ if(L.pos){ L.pos--; renderCard(); } };
@@ -1114,7 +1077,7 @@ function mountStep(fig,spec){
     if(st.text) for(const [id,t] of Object.entries(st.text)) (idMap.get(id)||[]).forEach(el=>{ el.textContent=String(t); });
     const on=new Set(st.lines||[]);
     lnEls.forEach((el,li)=>{ el.classList.toggle('is-on',on.has(li+1)); el.classList.toggle('is-dim',on.size>0&&!on.has(li+1)); });
-    note.innerHTML=`<p>${st.note}</p>`; highlight(note); annotateTerms(note);
+    note.innerHTML=`<p>${st.note}</p>`; highlight(note); wireTerms(note);
     const cnt=bar.querySelector('.viz-scount'); cnt.textContent=`${idx+1} / ${spec.steps.length}`; if(anim) roll(cnt);
     bar.querySelectorAll('.viz-sdot').forEach((d,di)=>di===idx?d.setAttribute('aria-current','step'):d.removeAttribute('aria-current'));
     bar.querySelector('[data-act="prev"]').disabled=idx===0;
@@ -1150,7 +1113,7 @@ function mountInspect(fig,spec){
     keys.forEach(k=>{ if(k!==id) (idMap.get(k)||[]).forEach(el=>el.setAttribute('aria-pressed','false')); });
     [...(item.edges||[]),...(item.related||[])].forEach(r=>(idMap.get(r)||[]).forEach(el=>{ el.classList.remove('is-dim'); el.classList.add('is-rel'); }));
     note.innerHTML=`<div class="viz-note-head"><b>${item.title}</b>${item.where?`<code class="viz-where">${esc(item.where)}</code>`:''}</div><p>${item.detail}</p>`;
-    highlight(note); annotateTerms(note);
+    highlight(note); wireTerms(note);
   };
   keys.forEach(id=>{
     const item=spec.items[id];
@@ -1189,7 +1152,7 @@ function mountSwitch(fig,spec){
     if(v.text) for(const [id,t] of Object.entries(v.text)) (idMap.get(id)||[]).forEach(el=>{ el.textContent=String(t); });
     if(v.attrs) for(const [id,attrs] of Object.entries(v.attrs)) (idMap.get(id)||[]).forEach(el=>{ for(const [k,av] of Object.entries(attrs)) el.setAttribute(k,String(av)); });
     tabs.querySelectorAll('.viz-tab').forEach((b,bi)=>b.setAttribute('aria-selected',bi===idx?'true':'false'));
-    note.innerHTML=`<p>${v.note}</p>`; highlight(note); annotateTerms(note);
+    note.innerHTML=`<p>${v.note}</p>`; highlight(note); wireTerms(note);
   };
   tabs.querySelectorAll('.viz-tab').forEach(b=>b.onclick=()=>activate(+b.dataset.vi));
   tabs.addEventListener('keydown',e=>{
@@ -1400,7 +1363,7 @@ function mountMachine(fig,spec,opts={}){
     evBar.querySelectorAll('.viz-ev').forEach(b=>b.classList.toggle('is-off',!trans.has(`${cur}:${b.dataset.ev}`)));
     const st=byState.get(cur);
     note.innerHTML=`<div class="viz-note-head"><b>${esc(st.label)}</b><span class="viz-where">step ${steps}</span></div><p>${msg}</p>`;
-    highlight(note); annotateTerms(note);
+    highlight(note); wireTerms(note);
     if(nudge&&!reduced()){ note.classList.remove('is-nudge'); note.offsetWidth; note.classList.add('is-nudge'); }
   };
   const fire=evId=>{
@@ -1440,7 +1403,7 @@ function mountWidget(fig,spec){
   const ctx={
     svg, stage, reduced:reduced(),
     onCleanup:fn=>{ if(L?.cleanup) L.cleanup.push(fn); },
-    setNote:html=>{ note.hidden=false; note.innerHTML=html; highlight(note); annotateTerms(note); },
+    setNote:html=>{ note.hidden=false; note.innerHTML=html; highlight(note); wireTerms(note); },
     controls:{
       button:(label,onClick)=>{ ctrls.hidden=false; const b=document.createElement('button'); b.type='button'; b.className='btn'; b.dataset.variant='outline'; b.dataset.size='sm'; b.dataset.widgetCtrl='1'; b.textContent=label; b.onclick=()=>onClick?.(); ctrls.append(b); return b; },
       stepper:(label,{min,max,step=1,value=min},onChange)=>{
@@ -1709,7 +1672,7 @@ function hintSteps(c){
   return steps;
 }
 function useHint(c,h){
-  const addHint=html=>{ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=html; annotateTerms(d); document.getElementById('hints').append(d); };
+  const addHint=html=>{ const d=document.createElement('div'); d.className='hint-item'; d.innerHTML=html; wireTerms(d); document.getElementById('hints').append(d); };
   if(h.text) addHint(h.text);
   if(h.drop!==undefined){
     const b=app.querySelector(`.opt[data-i="${h.drop}"]`); b.disabled=true; b.classList.add('gone'); b.setAttribute('aria-label','Ruled out by a hint');
@@ -1789,7 +1752,7 @@ function grade(c,ok,skipped=false){
   document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':''}`;
   const fb=document.getElementById('fb');
   highlight(fb);
-  annotateTerms(fb);
+  wireTerms(fb);
   const cta=document.getElementById('cta'); cta.disabled=false; relabel(cta,ok?'Continue':'Got it'); cta.focus({preventScroll:true});
   saveLesson(L.pos+1);
 }
@@ -1812,7 +1775,7 @@ function finish(){
     <div class="tiles"><div class="tile"><small>First try</small><b>${acc}%</b></div><div class="tile" style="--uc:${u.color}"><small>Course</small><b>${doneCount} / ${ALL.length}</b><div class="progress" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="${ALL.length}" aria-valuenow="${doneCount}"><span style="width:${before}%"></span></div></div></div>
     <div class="recap"><b>Remember</b>${L.lesson.recap}</div></div>
     <div class="footer"><button class="btn cta" data-size="lg" id="cta">${nextLesson()?'Next lesson':'Back to map'}</button></div></div>`;
-  annotateTerms(app.querySelector('.recap'));
+  wireTerms(app.querySelector('.recap'));
   document.getElementById('quit').onclick=leaveLesson;
   wireGlossaryTrigger();
   const bar=app.querySelector('.tile .progress>span'); bar.offsetWidth; bar.style.width=pct()+'%';

@@ -185,7 +185,7 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body o
 
 - **Target elements by `data-id`.** Give any SVG `<rect>`, `<path>`, `<text>`, or `<g>` a `data-id="name"` attribute so `step`, `inspect`, `switch`, `param` (`custom`), `machine`, or `hotspot` can highlight, dim, hide, or update it.
 - **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
-- **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
+- **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
 - **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, or `machine` whenever one fits; `scripts/schema.mjs` validates their `data-id` references, expressions, code lines, and transitions at build time. Use `widget` only when a concept needs custom scripted drawing.
 
 ### Step

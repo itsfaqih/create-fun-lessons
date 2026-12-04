@@ -126,46 +126,53 @@ export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } =
   if (!Array.isArray(GLOSSARY)) scope('GLOSSARY', 'must be an array of [term, meaning]')
   else GLOSSARY.forEach((g, i) => {
     if (!Array.isArray(g) || g.length !== 2) return scope(`GLOSSARY[${i}]`, 'must be [term, meaning]')
-    for (const s of g) if (typeof s === 'string') for (const p of shownProblems(s)) problems.push({ scope: `GLOSSARY[${i}]`, msg: p.msg, shown: true })
+    for (const s of g) if (typeof s === 'string') {
+      for (const p of shownProblems(s)) problems.push({ scope: `GLOSSARY[${i}]`, msg: p.msg, shown: true })
+      checkTermLinks(s, { forbidden: 'a glossary entry', err: msg => problems.push({ scope: `GLOSSARY[${i}]`, msg, shown: true }) })
+    }
   })
 
+  const glossary = buildGlossaryIndex(GLOSSARY)
   const ids = new Set()
   for (const [ui, u] of (Array.isArray(UNITS) ? UNITS : []).entries()) {
     const seen = (id, p) => { if (str(id)) { if (ids.has(id)) problems.push({ ...p, msg: `duplicate id "${id}"` }); ids.add(id) } }
     seen(u?.id, { unit: ui })
     for (const l of Array.isArray(u?.lessons) ? u.lessons : []) seen(l?.id, { lesson: l?.id ?? '?' })
-    problems.push(...validateUnit(u, ui, { languages }))
+    problems.push(...validateUnit(u, ui, { languages, glossary }))
   }
   return problems
 }
 
-export function validateUnit(u, ui, { languages = [] } = {}) {
+export function validateUnit(u, ui, { languages = [], glossary } = {}) {
   const problems = []
   const err = msg => problems.push({ unit: ui, msg })
   if (!str(u?.id)) err('missing id')
   for (const k of ['title', 'blurb']) if (!str(u?.[k])) err(`missing ${k}`)
   for (const k of ['color', 'dark']) if (!/^#[0-9a-f]{6}$/i.test(u?.[k] ?? '')) err(`${k} must be #rrggbb`)
   if (!Array.isArray(u?.lessons) || !u.lessons.length) { err('no lessons'); return problems }
-  for (const l of u.lessons) problems.push(...validateLesson(l, { languages }))
+  for (const l of u.lessons) problems.push(...validateLesson(l, { languages, glossary }))
   return problems
 }
 
-export function validateLesson(l, { languages = [] } = {}) {
+export function validateLesson(l, { languages = [], glossary } = {}) {
   const problems = []
   const lesson = l?.id ?? '?'
   const err = msg => problems.push({ lesson, msg })
   if (!str(l?.id)) err('missing id')
   for (const k of ['title', 'recap']) if (!str(l?.[k])) err(`missing ${k}`)
-  if (typeof l?.recap === 'string') for (const p of shownProblems(l.recap)) problems.push({ lesson, field: 'recap', msg: p.msg, shown: true })
+  if (typeof l?.recap === 'string') {
+    for (const p of shownProblems(l.recap)) problems.push({ lesson, field: 'recap', msg: p.msg, shown: true })
+    checkTermLinks(l.recap, { glossary, err: (msg, find) => problems.push({ lesson, field: 'recap', find, msg }) })
+  }
   if (!Array.isArray(l?.cards) || !l.cards.length) { err('no cards'); return problems }
   const n = l.cards.length
   if (n < 3 || n > 6) err(`the lesson has ${n} card${n === 1 ? '' : 's'}; a lesson holds 3–6, so ${n > 6 ? 'split it into two lessons, or move a card to the lesson before or after it' : 'add a card, or move one here from the lesson before or after it'}`)
   if (!l.cards.some(c => c?.t !== 'learn')) err('needs at least one quiz card (any type but learn)')
-  l.cards.forEach((c, card) => validateCard(c ?? {}, (msg, field, find, shown) => problems.push({ lesson, card, t: c?.t, field, find, msg, ...(shown && { shown }) }), languages))
+  l.cards.forEach((c, card) => validateCard(c ?? {}, (msg, field, find, shown) => problems.push({ lesson, card, t: c?.t, field, find, msg, ...(shown && { shown }) }), languages, glossary))
   return problems
 }
 
-function validateCard(c, err, languages) {
+function validateCard(c, err, languages, glossary) {
   const type = CARD_TYPES[c.t]
   if (!type) return err(`unknown card type "${c.t}"; use one of ${Object.keys(CARD_TYPES).join(', ')}`)
   const checkLang = (l, field) => {
@@ -197,8 +204,13 @@ function validateCard(c, err, languages) {
       if (typeof item !== 'string') continue
       for (const p of shownProblems(item, f.kind)) err(p.msg, name, undefined, true)
       if (f.kind === 'html') {
+        checkTermLinks(item, {
+          glossary,
+          forbidden: c.t === 'mcq' && name === 'o' ? 'an mcq option (options are buttons)' : undefined,
+          err: (msg, find) => err(msg, name, find),
+        })
         checkSvg(item, msg => err(msg, name))
-        checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages)
+        checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages, glossary)
         for (const m of item.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) checkLang(m[1], name)
         for (const m of item.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
           checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, name, find))
@@ -212,6 +224,55 @@ function validateCard(c, err, languages) {
 }
 
 const loaded = (name, languages) => BUNDLED.includes(name) || languages.includes(name)
+
+const plainHtml = s => decode(s.replace(/<[^>]*>/g, '')).trim()
+
+function buildGlossaryIndex(GLOSSARY) {
+  const set = new Set(), names = []
+  if (!Array.isArray(GLOSSARY)) return { set, names }
+  for (const g of GLOSSARY) {
+    if (!Array.isArray(g) || g.length !== 2 || typeof g[0] !== 'string') continue
+    const name = plainHtml(g[0])
+    if (!name) continue
+    const low = name.toLowerCase()
+    if (!set.has(low)) { set.add(low); names.push(name) }
+  }
+  return { set, names }
+}
+
+const TERM_SKIP_TAGS = new Set(['pre', 'code', 'svg', 'button', 'a', 'script', 'style'])
+function checkTermLinks(html, { glossary, forbidden, err }) {
+  if (typeof html !== 'string' || !/g-term|data-term/i.test(html)) return
+  const stack = []
+  for (const [tag] of html.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (tag.startsWith('<!--') || tag.startsWith('<!')) continue
+    const closeM = /^<\/([a-z][\w-]*)/i.exec(tag)
+    if (closeM) {
+      const idx = stack.lastIndexOf(closeM[1].toLowerCase())
+      if (idx >= 0) stack.splice(idx, 1)
+      continue
+    }
+    const openM = /^<([a-z][\w-]*)\b/i.exec(tag)
+    if (!openM) continue
+    const name = openM[1].toLowerCase()
+    const selfClose = /\/\s*>$/.test(tag)
+    const clsM = name === 'span' && /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+    const isTermSpan = !!(clsM && (clsM[1] ?? clsM[2]).split(/\s+/).includes('g-term'))
+    if (isTermSpan) {
+      const termM = /\bdata-term\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+      const term = termM ? decode(termM[1] ?? termM[2]).trim() : ''
+      if (!term) err('glossary link is missing data-term; write [[Term]] or [[display|Term]]')
+      else if (forbidden) err(`glossary link [[${term}]] cannot go inside ${forbidden}; write plain text here`, term)
+      else if (stack.length) err(`glossary link [[${term}]] cannot go inside <${stack.at(-1)}>; use it in plain prose instead`, term)
+      else if (glossary && !glossary.set.has(term.toLowerCase())) {
+        err(glossary.names.length
+          ? `unknown glossary term "${term}"; add it to a lesson's terms: or use "${closest(term, glossary.names)}"`
+          : `unknown glossary term "${term}"; no lesson defines any terms: yet`, term)
+      }
+    }
+    if (!selfClose && TERM_SKIP_TAGS.has(name)) stack.push(name)
+  }
+}
 
 // Visuals are inline SVG that scale to a phone and carry a text alternative.
 function checkSvg(html, err) {
@@ -560,7 +621,7 @@ function simulateChallenge(type, spec, goal, solution, err) {
   if (!evalExpr(g.ast, { state, steps, lastEvent })) err('goal is not satisfied after running solution', 'solution')
 }
 
-function checkViz(html, err, languages) {
+function checkViz(html, err, languages, glossary) {
   for (const fig of extractVizFigures(html)) {
     const pfx = `interactive visual (${fig.type})`
     if (!VIZ_TYPES.has(fig.type)) { err(`unknown interactive visual type "${fig.type}"`); continue }
@@ -570,6 +631,7 @@ function checkViz(html, err, languages) {
     if (!isObj(spec)) { err(`${pfx} data-spec must be a JSON object`); continue }
     mapVizHtml(fig.type, spec, val => {
       for (const p of shownProblems(val, 'html')) err(p.msg, undefined, true)
+      checkTermLinks(val, { glossary, err: (msg, find) => err(msg, find) })
       return val
     })
     const svgIds = extractSvgIds(fig.svg)

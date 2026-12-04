@@ -28,6 +28,7 @@ const CARD = /^## /
 const TITLE = /^# /
 const LIST = /^-( |$)/
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+const escAttr = s => esc(s).replace(/"/g, '&quot;')
 const unesc = s => s.replace(/&(amp|lt|gt);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>' }[e]))
 // A «…» highlight that runs over line breaks becomes one span per line, with
 // the line breaks and indentation between them left outside.
@@ -103,7 +104,7 @@ function compileViz(b, err) {
   }
   if (script) rest.script = script
   const compileSnippet = (s, checkDouble) => {
-    const out = inlineCode(s, { depth: 0 }, () => err(sections[0].startLine, STRAY))
+    const out = inlineMarkup(s, { depth: 0 }, (_, msg) => err(sections[0].startLine, msg))
     if (checkDouble && DOUBLE_ENTITY.test(out)) {
       DOUBLE_ENTITY.lastIndex = 0
       for (const p of shownProblems(out, 'html')) if (!p.msg.includes('«')) err(sections[0].startLine, p.msg)
@@ -127,7 +128,7 @@ function renderHtml(blocks, err) {
   const flush = () => {
     if (!text.length) return
     const t = text, src = t.map(b => b.text).join('\n'), lineAt = k => t[k]?.line ?? t.at(-1).line
-    put(inlineCode(src, state, at => err(lineAt(src.slice(0, at).split('\n').length - 1), STRAY)), lineAt)
+    put(inlineMarkup(src, state, (at, msg) => err(lineAt(src.slice(0, at).split('\n').length - 1), msg)), lineAt)
     text = []
   }
   for (const b of blocks) {
@@ -150,29 +151,54 @@ function renderHtml(blocks, err) {
   for (const p of shownProblems(html)) err(from[p.line], p.msg)
   return html
 }
-const codeTag = (m, state) => {
-  const t = /^<(\/?)(?:pre|code)\b/i.exec(m)
-  if (t) state.depth = Math.max(0, state.depth + (t[1] ? -1 : 1))
+const SKIP_TAG = /^<(\/?)(?:pre|code|svg|script|style)\b/i
+const trackTag = (m, state) => {
+  const t = SKIP_TAG.exec(m)
+  if (!t) return
+  if (t[1]) state.depth = Math.max(0, state.depth - 1)
+  else if (!/\/\s*>$/.test(m)) state.depth++
 }
 const STRAY = 'the learner sees a stray backtick: a `code` span ends at the next run of the same number of backticks on its line; for a literal backtick write &#96;'
+const STRAY_TERM = 'the learner sees stray "[[": close a glossary link with "]]", or write &#91;&#91; for literal brackets'
 // As in Markdown, a run of backticks opens a span that the next run of the same
 // length closes (on its line), so ``x`y`` holds a backtick; a run nothing
-// closes stays as written, and `stray` gets its offset. The span is code,
-// escaped for you; an entity written in it, as in `a &lt; b`, stands for its
-// character.
-function inlineCode(text, state, stray) {
-  const tokens = /<[^>]*>|`+/g
+// closes stays as written, and `onErr` gets its offset and message. Outside
+// tags, <pre>, <code>, <svg>, <script>, <style>, and backtick spans, [[Term]]
+// or [[display|Term]] compiles to an inline glossary link.
+function inlineMarkup(text, state, onErr) {
+  const tokens = /<[^>]*>|`+|\[\[/g
   let out = '', done = 0
   for (let m; (m = tokens.exec(text));) {
-    if (m[0][0] === '<') { codeTag(m[0], state); continue }
+    if (m[0][0] === '<') { trackTag(m[0], state); continue }
     if (state.depth) continue
-    const n = m[0].length, start = tokens.lastIndex, eol = text.indexOf('\n', start)
-    const close = [...text.slice(start, eol < 0 ? undefined : eol).matchAll(/`+/g)].find(r => r[0].length === n)
-    if (!close) { stray(m.index); continue }
-    let code = text.slice(start, start + close.index)
-    if (code[0] === ' ' && code.at(-1) === ' ' && code.trim()) code = code.slice(1, -1)
-    out += `${text.slice(done, m.index)}<code>${esc(decode(code))}</code>`
-    done = tokens.lastIndex = start + close.index + n
+    const start = tokens.lastIndex, eol = text.indexOf('\n', start)
+    if (m[0][0] === '`') {
+      const n = m[0].length
+      const close = [...text.slice(start, eol < 0 ? undefined : eol).matchAll(/`+/g)].find(r => r[0].length === n)
+      if (!close) { onErr(m.index, STRAY); continue }
+      let code = text.slice(start, start + close.index)
+      if (code[0] === ' ' && code.at(-1) === ' ' && code.trim()) code = code.slice(1, -1)
+      out += `${text.slice(done, m.index)}<code>${esc(decode(code))}</code>`
+      done = tokens.lastIndex = start + close.index + n
+      continue
+    }
+    const rest = text.slice(start, eol < 0 ? undefined : eol)
+    const close = rest.indexOf(']]'), nested = rest.indexOf('[[')
+    if (close < 0 || (nested >= 0 && nested < close)) { onErr(m.index, STRAY_TERM); continue }
+    const raw = rest.slice(0, close), endPos = start + close + 2
+    let replacement = null
+    if (raw.includes('`')) onErr(m.index, `remove backticks inside "[[${raw}]]"; write [[Term]] or [[display|Term]]`)
+    else {
+      const parts = raw.split('|')
+      if (parts.length > 2) onErr(m.index, `bad glossary link "[[${raw}]]"; write [[Term]] or [[display|Term]]`)
+      else {
+        const label = decode(parts[0].trim()), term = decode((parts[1] ?? parts[0]).trim())
+        if (!label || !term) onErr(m.index, `${parts.length === 2 ? 'bad' : 'empty'} glossary link "[[${raw}]]"; write [[Term]] or [[display|Term]]`)
+        else replacement = `<span class="g-term" data-term="${escAttr(term)}">${esc(label)}</span>`
+      }
+    }
+    out += replacement === null ? text.slice(done, endPos) : `${text.slice(done, m.index)}${replacement}`
+    done = tokens.lastIndex = endPos
   }
   return out + text.slice(done)
 }
@@ -315,7 +341,10 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
   if (f.kind === 'terms') return items.flatMap(x => {
     const at = x.text.indexOf(': ')
     if (at < 1) { err(x.line, 'a term is "- <term>: <meaning>"'); return [] }
-    return [[renderLine(x.text.slice(0, at), x.line, shown), renderLine(x.text.slice(at + 2), x.line, shown)]]
+    const term = renderLine(x.text.slice(0, at), x.line, shown)
+    const def = renderLine(x.text.slice(at + 2), x.line, shown)
+    if (term.includes('<span class="g-term"') || def.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside terms:; write plain text here')
+    return [[term, def]]
   })
   const item = (s, line) => {
     if (f.kind === 'html') return renderLine(s, line, shown)
@@ -344,8 +373,14 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
 const fenceTicks = lines => '`'.repeat(Math.max(3, ...lines.map(l => (FENCE_CLOSE.exec(l)?.[1].length ?? 0) + 1)))
 function prettyInline(v) {
   const state = { depth: 0 }
-  return v.replace(/<code>([^<\n]*)<\/code>|<[^>]*>/g, (m, inner) => {
-    if (inner === undefined) { codeTag(m, state); return m }
+  return v.replace(/<code>([^<\n]*)<\/code>|<span class="g-term" data-term="([^"\n]*)">([^<\n]*)<\/span>|<[^>]*>/g, (m, inner, termAttr, termLabel) => {
+    if (termAttr !== undefined) {
+      if (state.depth) return m
+      const term = decode(termAttr), label = decode(termLabel)
+      if (!term || !label || term.trim() !== term || label.trim() !== label || /[[\]|`]/.test(term) || /[[\]|`]/.test(label) || escAttr(term) !== termAttr || esc(label) !== termLabel) return m
+      return label === term ? `[[${term}]]` : `[[${label}|${term}]]`
+    }
+    if (inner === undefined) { trackTag(m, state); return m }
     const code = unesc(inner)
     if (state.depth || !code || esc(code) !== inner || decode(code) !== code) return m
     const ticks = '`'.repeat(Math.max(0, ...(code.match(/`+/g) ?? []).map(r => r.length)) + 1)

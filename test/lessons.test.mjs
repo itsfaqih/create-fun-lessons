@@ -298,6 +298,51 @@ const broken = [
     edit(f, '## learn: Try a state machine', '## challenge\nq: Trip and probe.\n```viz\n{\n  "type": "machine",\n  "ariaLabel": "Breaker",\n  "initial": "closed",\n  "states": [\n    { "id": "closed", "label": "Closed" },\n    { "id": "open", "label": "Open" },\n    { "id": "half", "label": "Half" }\n  ],\n  "events": [\n    { "id": "fail", "label": "fail()" },\n    { "id": "ok", "label": "ok()" }\n  ],\n  "transitions": [\n    { "from": "closed", "event": "fail", "to": "open" },\n    { "from": "half", "event": "ok", "to": "closed" }\n  ]\n}\n```\ngoal: state == \'open\'\nsolution: fail -> ok\nwhy: Blocked.\n\n## learn: Try a state machine')
     return [f, lineOf(f, 'solution: fail -> ok'), /fires "ok" in state "open", which has no transition/]
   }],
+  ['unknown glossary term link', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">See [[Crad]] here.</div>')
+    return [f, lineOf(f, '[[Crad]]'), /learn card 1: unknown glossary term "Crad"; add it to a lesson's terms: or use "Card"/]
+  }],
+  ['unclosed glossary link [[', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Broken [[Card here.</div>')
+    return [f, lineOf(f, 'Broken [[Card'), /learn card 1: the learner sees stray "\[\[": close a glossary link with "\]\]", or write &#91;&#91; for literal brackets/]
+  }],
+  ['empty glossary link [[]]', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Empty [[]].</div>')
+    return [f, lineOf(f, 'Empty [[]].'), /learn card 1: empty glossary link "\[\[\]\]"/]
+  }],
+  ['malformed glossary link [[|Card]]', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Bad [[|Card]].</div>')
+    return [f, lineOf(f, 'Bad [[|Card]].'), /learn card 1: bad glossary link "\[\[\|Card\]\]"/]
+  }],
+  ['glossary link with trailing pipe [[Card|]]', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Bad [[Card|]].</div>')
+    return [f, lineOf(f, 'Bad [[Card|]].'), /learn card 1: bad glossary link "\[\[Card\|\]\]"/]
+  }],
+  ['glossary link with two pipes [[a|b|c]]', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Bad [[a|b|c]].</div>')
+    return [f, lineOf(f, 'Bad [[a|b|c]].'), /learn card 1: bad glossary link "\[\[a\|b\|c\]\]"/]
+  }],
+  ['glossary link with backticks [[`Card`]]', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '<div class="tip">A highlighted tip.</div>', '<div class="tip">Bad [[`Card`]].</div>')
+    return [f, lineOf(f, 'Bad [[`Card`]].'), /learn card 1: remove backticks inside "\[\[`Card`\]\]"/]
+  }],
+  ['glossary link inside an mcq option', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- [ ] `order`', '- [ ] [[Card]] `order`')
+    return [f, lineOf(f, '[[Card]] `order`'), /mcq card 2: glossary link \[\[Card\]\] cannot go inside an mcq option \(options are buttons\)/]
+  }],
+  ['glossary link inside terms:', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- Card: One screen', '- Card: [[Visual]] screen')
+    return [f, lineOf(f, '[[Visual]] screen'), /glossary links \[\[…\]\] cannot go inside terms:/]
+  }],
 ]
 for (const [name, breakIt] of broken) {
   test(`build reports ${name} at its file and line, and writes nothing`, () => {
@@ -374,6 +419,78 @@ test('check.mjs reports raw «…» markers and entities escaped twice in a page
   assert.equal(r.code, 1)
   assert.match(r.out, /- lesson u1l1 card 1 \(learn\): the learner sees raw «…» markers/)
   assert.match(r.out, /- lesson u1l1 card 2 \(mcq\): the learner sees the text "&lt;", an entity escaped twice/)
+})
+
+test('explicit [[Term]] and [[display|Term]] glossary links compile, stay literal in code/plain fields, and round-trip through init --from', () => {
+  const { root, dir } = freshCourse()
+  writeFileSync(join(dir, 'lessons/u1l9.md'), [
+    '# Context terms', 'recap: Use a [[store]] only when intended.', 'covers: Card types',
+    'terms:', '- Store: In-memory state container.', '- Git HEAD: Pointer to the active commit.', '- HTTP HEAD: Metadata-only HTTP method.', '',
+    '## learn: Disambiguation',
+    '<p>We store settings in the [[store]], compare [[HEAD|Git HEAD]] and [[HEAD|HTTP HEAD]], and keep `[[store]]` and &#91;&#91;literal&#93;&#93; unlinked.</p>',
+    '```js', 'const x = "[[store]]"', '```',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      caption: 'A [[store]] trace.',
+      steps: [
+        { note: 'Read [[store]] first.', hi: ['a'] },
+        { note: 'Leave store plain here.', hi: ['b'] },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 44" role="img" aria-label="A to B"><rect class="box" data-id="a" x="20" y="4" width="80" height="36" rx="8"/><text x="60" y="22" dy=".35em" text-anchor="middle">[[store]]</text><rect class="box" data-id="b" x="220" y="4" width="80" height="36" rx="8"/><text x="260" y="22" dy=".35em" text-anchor="middle">B</text></svg>',
+    '```', '',
+    '## type', 'q: Echo the literal bracket text.', 'code: const s = "[[store]]"', 'accept:', '- [[store]]', 'hint:', '- Keep both bracket pairs.', '- Write `[[store]]` directly.', 'why: Plain fields keep `[[store]]` literal.', '',
+    '## learn: Closing', '<p>Done.</p>', '',
+  ].join('\n'))
+  edit(join(dir, 'course.json'), '"u1l3"', '"u1l3", "u1l9"')
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  const { UNITS } = pageData(join(dir, 'index.html'))
+  const lesson = UNITS[0].lessons[3], [learn, type] = lesson.cards
+  assert.equal(lesson.recap, 'Use a <span class="g-term" data-term="store">store</span> only when intended.')
+  assert.match(learn.body, /<span class="g-term" data-term="store">store<\/span>/)
+  assert.match(learn.body, /<span class="g-term" data-term="Git HEAD">HEAD<\/span>/)
+  assert.match(learn.body, /<span class="g-term" data-term="HTTP HEAD">HEAD<\/span>/)
+  assert.match(learn.body, /<code>\[\[store\]\]<\/code>/)
+  assert.match(learn.body, /const x = "\[\[store\]\]"/)
+  assert.match(learn.body, /<text[^>]*>\[\[store\]\]<\/text>/)
+  assert.equal(type.code, 'const s = "[[store]]"')
+  assert.deepEqual(type.accept, ['[[store]]'])
+  assert.equal(run(root, CHECK, 'course/index.html').code, 0)
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  assert.equal(lessons(root, 'init', 'again', '--from', 'page.html').code, 0)
+  const importedMd = read(root, 'again/lessons/u1.md')
+  assert.match(importedMd, /\[\[store\]\]/)
+  assert.match(importedMd, /\[\[HEAD\|Git HEAD\]\]/)
+  assert.match(importedMd, /\[\[HEAD\|HTTP HEAD\]\]/)
+  assert.doesNotMatch(importedMd, /```raw/)
+  assert.equal(lessons(root, 'build', 'again').code, 0)
+  assert.deepEqual(pageData(join(root, 'again/index.html')).UNITS, UNITS)
+})
+
+test('check.mjs rejects unknown data-term and .g-term inside GLOSSARY or <button> in a hand-written page', () => {
+  const root = tmp()
+  const base = read(TEMPLATE).replace("storageKey: 'create-fun-lessons-sample-v1'", "storageKey: 'test-terms-v1'")
+  writeFileSync(join(root, 'syllabus.md'), TWO_ROWS)
+
+  writeFileSync(join(root, 'unknown.html'), base.replace('Body is HTML.', 'Body has <span class="g-term" data-term="Missing">Missing</span>.'))
+  const u = run(root, CHECK, 'unknown.html')
+  assert.equal(u.code, 1)
+  assert.match(u.out, /- lesson u1l1 card 1 \(learn\): unknown glossary term "Missing"/)
+
+  writeFileSync(join(root, 'in-glossary.html'), base.replace("['Hint','Help on a quiz card.", "['Hint','Help on a <span class=\"g-term\" data-term=\"Card\">card</span>."))
+  const g = run(root, CHECK, 'in-glossary.html')
+  assert.equal(g.code, 1)
+  assert.match(g.out, /- GLOSSARY\[2\]: glossary link \[\[Card\]\] cannot go inside a glossary entry/)
+
+  writeFileSync(join(root, 'in-button.html'), base.replace('Body is HTML.', '<button><span class="g-term" data-term="Card">Card</span></button>.'))
+  const b = run(root, CHECK, 'in-button.html')
+  assert.equal(b.code, 1)
+  assert.match(b.out, /- lesson u1l1 card 1 \(learn\): glossary link \[\[Card\]\] cannot go inside <button>/)
 })
 
 test('check with ids validates only those lessons and units', () => {
@@ -1362,5 +1479,99 @@ test('interactive visuals and hotspot/challenge quizzes work end-to-end in Chrom
     assert.equal(extraRes.widgetNote, 'v=1')
     assert.equal(extraRes.cleaned, true)
     assert.equal(extraRes.machRight, true)
+  })
+})
+
+test('explicit glossary links avoid false positives, disambiguate homographs, and wire viz notes in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Glossary Context',
+    logoHtml: 'Glossary <span>Context</span>',
+    heading: 'Context terms',
+    subtitle: 'No false positives.',
+    storageKey: 'glossary-context-v1',
+    homeUrl: '',
+    lang: 'javascript',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Terms in context.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Terms | `src/` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Context check',
+    'id: u1l1',
+    'recap: Context keeps definitions accurate.',
+    'covers: Terms',
+    'terms:',
+    '- Store: Shared reactive state container.',
+    '- Git HEAD: Pointer to the active branch or commit.',
+    '- HTTP HEAD: Request method returning headers without a body.',
+    '',
+    '## learn: Context-aware terms',
+    '<p>Do not store secrets here; use the [[store]] instead.</p>',
+    '<p>Compare [[HEAD|Git HEAD]] and [[HEAD|HTTP HEAD]] side by side.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      steps: [
+        { note: 'Read from the [[store]].', hi: ['a'] },
+        { note: 'Store nothing extra here.', hi: ['b'] },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 44" role="img" aria-label="A and B"><rect class="box" data-id="a" x="20" y="4" width="80" height="36" rx="8"/><text x="60" y="22" dy=".35em" text-anchor="middle">A</text><rect class="box" data-id="b" x="220" y="4" width="80" height="36" rx="8"/><text x="260" y="22" dy=".35em" text-anchor="middle">B</text></svg>',
+    '```',
+    '',
+    '## mcq',
+    'q: Which HEAD returns only HTTP headers?',
+    'o:',
+    '- [ ] Git HEAD',
+    '- [x] HTTP HEAD',
+    'hint: HTTP methods match the request layer.',
+    'why: HTTP HEAD asks for response headers without the body.',
+    '',
+    '## learn: End',
+    '<p>Done.</p>',
+    '',
+  ].join('\n'))
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    const res = await evalJs(`(() => {
+      startLesson('u1l1')
+      const pTerms = [...document.querySelectorAll('.panel > p .g-term')].map(el => ({
+        text: el.textContent,
+        term: el.dataset.term,
+        wired: el.dataset.termId !== undefined,
+        underline: getComputedStyle(el).textDecorationLine,
+      }))
+      const noteTerms = [...document.querySelectorAll('.panel .viz-note .g-term')].map(el => ({
+        text: el.textContent,
+        wired: el.dataset.termId !== undefined,
+      }))
+      const openTerm = el => {
+        el.click()
+        const head = document.querySelector('#g-pop h4')?.textContent
+        const def = document.querySelector('#g-pop .g-pop-def')?.textContent
+        document.getElementById('g-pop-close')?.click()
+        return { head, def }
+      }
+      const pops = [...document.querySelectorAll('.panel > p .g-term'), ...document.querySelectorAll('.panel .viz-note .g-term')].map(openTerm)
+      document.querySelector('[data-act="next"]').click()
+      const step2Terms = document.querySelectorAll('.panel .viz-note .g-term').length
+      return { pTerms, noteTerms, pops, step2Terms }
+    })()`)
+    assert.equal(res.pTerms.length, 3)
+    assert.deepEqual(res.pTerms.map(t => t.text), ['store', 'HEAD', 'HEAD'])
+    assert.ok(res.pTerms.every(t => t.wired && /underline/.test(t.underline)))
+    assert.deepEqual(res.noteTerms, [{ text: 'store', wired: true }])
+    assert.equal(res.pops[0].head, 'Store')
+    assert.match(res.pops[0].def, /Shared reactive state container/)
+    assert.equal(res.pops[1].head, 'Git HEAD')
+    assert.match(res.pops[1].def, /Pointer to the active branch or commit/)
+    assert.equal(res.pops[2].head, 'HTTP HEAD')
+    assert.match(res.pops[2].def, /Request method returning headers without a body/)
+    assert.equal(res.pops[3].head, 'Store')
+    assert.equal(res.step2Terms, 0)
   })
 })
