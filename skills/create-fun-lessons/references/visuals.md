@@ -7,21 +7,16 @@ Patterns for drawing a concept inside a card: static diagrams, charts, and illus
 | The concept is | Draw |
 |---|---|
 | a pipeline with no branches | the `.flow` HTML helper (see [`lessons.md`](lessons.md)) |
-| steps that branch or loop | [Flow](#flow) |
-| messages between actors over time | [Sequence](#sequence) |
-| parts of a system and what calls what | [Architecture](#architecture) |
-| sizes to compare | [Bar chart](#bar-chart) |
-| a value changing over time or input | [Line chart](#line-chart) |
-| a shape: memory, an array, layers, a tree | [Illustration](#illustrations) |
-| a trace over time, or code synced with a diagram | [Interactive: Step](#step) |
+| walking through a multi-part diagram, circuit, flow, sequence, architecture, or code synced with a diagram (default over static + prose) | [Interactive: Step](#step) |
 | parts of a system with details on tap | [Interactive: Inspect](#inspect) |
 | two branches or a before/after tradeoff | [Interactive: Switch](#switch) |
 | inputs affecting cells, bars, curves, or shapes | [Interactive: Param](#param) |
 | a lifecycle with valid and blocked transitions | [Interactive: Machine](#machine) |
 | vertical column-by-column arithmetic (addition, subtraction, carry/borrow, 2's complement, multiplication, base comparison) | [Arithmetic](#arithmetic) |
 | custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
+| a self-explanatory glance (1 short line) or static quiz `q` | [Flow](#flow), [Sequence](#sequence), [Architecture](#architecture), [Bar chart](#bar-chart), [Line chart](#line-chart), [Illustration](#illustrations) |
 
-A visual earns its card when the learner would otherwise hold the picture in their head. Place it inside a `learn` card's `body`, inside a quiz `q` after the question text so the learner reads or manipulates the diagram to answer, or indented inside a `terms:` glossary entry so the sidebar, inline term popovers, and glossary flashcards show the illustration or interactive visual too. In a static `mcq` or `hotspot` quiz, keep every candidate box styled neutrally so the diagram reveals nothing early.
+A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry. Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
 
 ## The frame
 
@@ -191,7 +186,7 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body o
 
 ### Step
 
-Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). Optional `"code"` and `"lang"` show a syntax-highlighted snippet synced via 1-based `"lines"` (each code line must fit 41 columns).
+Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). Put `data-id` on `<g>` groups (box + label + wires), `<rect>`, `<path>`, or standalone `<text>` labels (`hi` highlights `<text data-id>` in the unit accent colour, `done` keeps prior parts softly lit, `dim` softens inactive branches, and `[[Term]]` links work in each step's `note`). Optional `"code"` and `"lang"` show a syntax-highlighted snippet synced via 1-based `"lines"` (each code line must fit 41 columns).
 
 ````md
 ```viz
@@ -426,7 +421,7 @@ Multi-digit multiplication with shifted partial products:
 
 ### Widget
 
-Escape hatch when a visual needs custom JS beyond the declarative modes. Keep the third section after a second `---` (if no initial `<svg>`, leave the middle section empty between two `---` lines). Use `ctx.svg`, `ctx.controls.button/stepper/range/tabs`, `ctx.setNote(html)`, `ctx.onCleanup(fn)`, and `ctx.reduced`, styling SVG only with `.viz` classes so both themes work.
+Escape hatch when a visual needs custom JS beyond the declarative modes. Keep the third section after a second `---` (when omitting an initial `<svg>`, leave the middle section empty between two `---` lines). Use `ctx.svg`, `ctx.controls.button/stepper/range/tabs`, `ctx.setNote(html)`, `ctx.onCleanup(fn)`, and `ctx.reduced`, styling SVG strictly with `.viz` classes so both themes work.
 
 ````md
 ```viz

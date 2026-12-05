@@ -10,7 +10,7 @@ import P from '../components/ProductIcon.astro'
 ---
 <Base
   title="Turn any topic into a course | create-fun-lessons"
-  description="Turn any topic, doc, or repo into a one-page interactive HTML course with your AI agent. Verified coverage. Install in one command."
+  description="Turn any topic, book, or codebase into one interactive HTML course with quizzes, visuals, and spaced-repetition flashcards."
 >
   <Nav />
 
@@ -25,7 +25,7 @@ import P from '../components/ProductIcon.astro'
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
             Stop skimming notes you forget the next day. Point your AI agent at a book, a PDF, a new field,
-            or a codebase to build one interactive HTML course with instant feedback and verified full coverage.
+            or a codebase to build one HTML course with interactive cards, visuals, flashcards, and verified full coverage.
           </p>
           <div class="pg-get pg-in" style="--i:2">
             <Install />
@@ -189,6 +189,7 @@ import P from '../components/ProductIcon.astro'
             { id: 'blanks', name: 'Fill the blanks', sub: 'Place chips into multiple slots with distractors.' },
             { id: 'type', name: 'Typed answer', sub: 'Recall a key term, formula, or command.' },
             { id: 'visual', name: 'Interactive visuals', sub: 'Compare scenarios, tweak inputs, and inspect diagrams.' },
+            { id: 'flashcards', name: 'Flashcards', sub: '3D flip cards scheduled across 1 to 30 days.' },
           ].map((t, i) => (
             <button type="button" role="tab" class:list={['pg-wb-tab', i === 0 && 'is-on']} aria-selected={i === 0 ? 'true' : 'false'} data-wb-tab={t.id}>
               <strong>{t.name}</strong>
@@ -200,12 +201,20 @@ import P from '../components/ProductIcon.astro'
         <div class="pg-wb-stage well">
           <div class="cfl pg-wb-card is-on" data-wb-panel="mcq">
             <div class="kicker">Quick check</div>
-            <div class="q">You read a chapter twice and feel fluent, yet blank on the quiz a week later. What happened?</div>
+            <div class="q">
+              You read a chapter twice and feel fluent, yet blank on the quiz a week later. What happened?
+            </div>
             <div class="options">
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">1</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button>
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">2</span><span class="label">You needed to highlight more sentences</span></button>
             </div>
-            <p class="pg-wb-msg" data-wb-mcq-msg>Click an option to see instant feedback.</p>
+            <p class="pg-wb-msg" data-wb-mcq-msg>
+              Click an option to see instant feedback, or tap <button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button> for the inline glossary.
+            </p>
+            <div class="pg-g-pop" data-g-pop hidden>
+              <strong>Active recall</strong>
+              <span>Retrieving an answer from memory instead of re-reading. Every course includes a searchable glossary and inline term popovers.</span>
+            </div>
           </div>
 
           <div class="cfl pg-wb-card" data-wb-panel="order">
@@ -265,6 +274,35 @@ import P from '../components/ProductIcon.astro'
               </div>
               <div class="viz-out" data-study-note>Short reviews on Day 1 and Day 7 keep recall strong on Day 30.</div>
             </div>
+          </div>
+
+          <div class="cfl pg-wb-card" data-wb-panel="flashcards">
+            <div class="kicker">Spaced-repetition deck</div>
+            <div class="fc-card" tabindex="0" role="button" aria-label="Flip flashcard" data-fc-card>
+              <div class="fc-inner">
+                <div class="fc-face fc-front">
+                  <div class="fc-head">
+                    <span class="fc-meta"><i></i>Making ideas stick</span>
+                    <span data-fc-box>Box 2 · 3 days</span>
+                  </div>
+                  <div class="fc-body">Why does reviewing right before you forget beat re-reading immediately?</div>
+                  <div class="fc-tap">Tap card to flip</div>
+                </div>
+                <div class="fc-face fc-back">
+                  <div class="fc-head">
+                    <span class="fc-meta"><i></i>Answer</span>
+                    <span data-fc-box-back>Box 2 · 3 days</span>
+                  </div>
+                  <div class="fc-body">Effortful retrieval strengthens the memory trace. Easy re-reading builds familiarity without recall.</div>
+                  <div class="fc-tap">Rate how well you knew it</div>
+                </div>
+              </div>
+            </div>
+            <div class="fc-actions">
+              <button type="button" class="btn fc-again" data-variant="outline" data-fc-rate="again">Again <small>Re-queue today</small></button>
+              <button type="button" class="btn fc-good" data-fc-rate="good">Got it <small data-fc-next>Next in 7 days</small></button>
+            </div>
+            <p class="pg-wb-msg" data-fc-msg>Tap the card to flip it, then rate to advance its Leitner box.</p>
           </div>
         </div>
       </div>
@@ -412,12 +450,21 @@ import P from '../components/ProductIcon.astro'
     .pg-wb-tab:not(.is-on):hover { border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); }
   }
 
-  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; height: 454px; }
+  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; height: 534px; }
   .pg-wb-card {
-    display: none; max-width: 560px; width: 100%; margin: 0 auto;
+    position: relative; display: none; max-width: 560px; width: 100%; margin: 0 auto;
     background: var(--background); border: 1px solid var(--border); border-radius: 16px;
     padding: 22px; box-shadow: var(--shadow-satellite);
   }
+  .pg-g-inline { border: 0; background: none; padding: 0; font: inherit; color: var(--foreground); }
+  .pg-g-pop {
+    position: absolute; left: 22px; right: 22px; bottom: 54px; z-index: 5;
+    padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    box-shadow: var(--shadow-satellite); display: grid; gap: 3px; font-size: 13.5px; line-height: 1.45;
+  }
+  .pg-g-pop[hidden] { display: none; }
+  .pg-g-pop strong { font-size: 14px; color: var(--foreground); }
+  .pg-g-pop span { color: var(--muted-foreground); }
   .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
   .pg-wb-opt { width: 100%; text-align: left; cursor: pointer; color: inherit; font-family: inherit; }
   .pg-wb-msg { margin-top: 14px; min-height: 2.8em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) ease; }
@@ -880,6 +927,54 @@ import P from '../components/ProductIcon.astro'
         wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
           ? 'Cramming holds on Day 1, then fades before Day 30.'
           : 'Short reviews on Day 1 and Day 7 keep recall strong on Day 30.'
+      })
+    })
+
+    // Inline glossary popover in MCQ workbench card
+    const gToggle = wb.querySelector<HTMLButtonElement>('[data-g-toggle]')
+    const gPop = wb.querySelector<HTMLElement>('[data-g-pop]')
+    gToggle?.addEventListener('click', () => {
+      if (!gPop) return
+      const open = Boolean(gPop.hidden)
+      gPop.hidden = !open
+      gToggle.setAttribute('aria-expanded', String(open))
+      gToggle.classList.toggle('is-active', open)
+    })
+
+    // Interactive 3D Flashcard (Leitner intervals: 0, 1, 3, 7, 14, 30 days)
+    const fcCard = wb.querySelector<HTMLElement>('[data-fc-card]')
+    const fcMsg = wb.querySelector<HTMLElement>('[data-fc-msg]')
+    const fcBox = wb.querySelector<HTMLElement>('[data-fc-box]')
+    const fcBoxBack = wb.querySelector<HTMLElement>('[data-fc-box-back]')
+    const fcNext = wb.querySelector<HTMLElement>('[data-fc-next]')
+    const intervals = [0, 1, 3, 7, 14, 30]
+    let box = 2
+    const syncFc = () => {
+      const days = intervals[box]
+      const label = days === 0 ? 'Box 0 · Due today' : `Box ${box} · ${days} ${days === 1 ? 'day' : 'days'}`
+      const nextDays = intervals[Math.min(intervals.length - 1, box + 1)]
+      if (fcBox) fcBox.textContent = label
+      if (fcBoxBack) fcBoxBack.textContent = label
+      if (fcNext) fcNext.textContent = `Next in ${nextDays} ${nextDays === 1 ? 'day' : 'days'}`
+    }
+    const flipFc = () => fcCard?.classList.toggle('is-flipped')
+    fcCard?.addEventListener('click', flipFc)
+    fcCard?.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipFc() }
+    })
+    wb.querySelectorAll<HTMLButtonElement>('[data-fc-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const good = btn.dataset.fcRate === 'good'
+        box = good ? Math.min(intervals.length - 1, box + 1) : 0
+        syncFc()
+        fcCard?.classList.remove('is-flipped')
+        if (fcMsg) {
+          fcMsg.classList.toggle('is-ok', good)
+          fcMsg.classList.toggle('is-no', !good)
+          fcMsg.textContent = good
+            ? `Moved to Box ${box}. Scheduled again in ${intervals[box]} ${intervals[box] === 1 ? 'day' : 'days'}.`
+            : 'Reset to Box 0 and re-queued for this session.'
+        }
       })
     })
   }

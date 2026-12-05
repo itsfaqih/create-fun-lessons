@@ -1258,6 +1258,70 @@ function extractVizPlain(html) {
   return parts.join(' ')
 }
 
+function hasLongProseStaticViz(body) {
+  if (typeof body !== 'string' || /<figure\b[^>]*\bdata-viz\s*=/i.test(body)) return false
+  let multiPartStatic = false
+  for (const [, attrs, inner] of body.matchAll(/<figure\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/figure>/gi)) {
+    if (/\bdata-viz\s*=/i.test(attrs)) continue
+    if (!/\bclass\s*=\s*(?:"[^"]*\bviz\b[^"]*"|'[^']*\bviz\b[^']*')/i.test(attrs)) continue
+    const svgM = /<svg\b[\s\S]*?<\/svg>/i.exec(inner)
+    if (!svgM) continue
+    const shapes = (svgM[0].match(/<(?:rect|circle|ellipse|polygon|path)\b/gi) ?? []).length
+    const texts = (svgM[0].match(/<text\b/gi) ?? []).length
+    if (shapes >= 3 && texts >= 3) { multiPartStatic = true; break }
+  }
+  if (!multiPartStatic) return false
+  const outsideHtml = stripHtmlTags(body, ['figure', 'pre', 'table', 'svg'])
+  const proseBlocks = (outsideHtml.match(/<(?:p|ul|ol)\b|<div\b[^>]*\bclass\s*=\s*(?:"[^"]*\btip\b[^"]*"|'[^']*\btip\b[^']*')/gi) ?? []).length
+  const outsideWords = plainHtml(outsideHtml).split(/\s+/).filter(Boolean).length
+  return (proseBlocks >= 2 && outsideWords >= 28) || outsideWords >= 45
+}
+
+const MCQ_META_OPT_RE = /^(?:(?:all|none|both|neither)\s+of\s+(?:the\s+(?:above|below|options|choices)|these|them)|(?:all|none)\s+(?:the\s+)?above|both\s+[a-d]\s+and\s+[a-d]|none\s+apply|semua\s+(?:jawaban\s+)?benar|tidak\s+ada\s+(?:jawaban\s+)?yang\s+benar)\.?$/i
+const MCQ_JUSTIFY_RE = /\b(?:because|so that|which ensures|in order to|karena)\b/i
+
+function checkMcqDistractors(c) {
+  if (c?.t !== 'mcq' || !Array.isArray(c.o) || !Number.isInteger(c.a) || c.a < 0 || c.a >= c.o.length) return []
+  const out = []
+  const plainOpts = c.o.map(o => typeof o === 'string' ? plainHtml(o).replace(/\s+/g, ' ').trim() : '')
+  for (const text of plainOpts) {
+    if (text && MCQ_META_OPT_RE.test(text)) {
+      out.push({
+        field: 'o',
+        find: text,
+        kind: 'mcq_weak_option',
+        msg: `mcq option "${text}" is a meta giveaway; replace it with a concrete, plausible distractor`,
+      })
+    }
+  }
+  const right = plainOpts[c.a]
+  const wrongs = plainOpts.filter((_, i) => i !== c.a)
+  if (!right || !wrongs.length) return out
+  const rightWords = right.split(/\s+/).filter(Boolean).length
+  const maxWrongLen = Math.max(...wrongs.map(w => w.length))
+  if (rightWords >= 6 && right.length >= 45 && right.length >= maxWrongLen * 1.8 && right.length - maxWrongLen >= 24) {
+    out.push({
+      field: 'o',
+      find: '- [x]',
+      kind: 'mcq_obvious_answer',
+      msg: `correct mcq option (${right.length} chars) is much longer than every distractor (max ${maxWrongLen} chars); match specificity and length across options so the right answer is not obvious`,
+    })
+  } else if (
+    rightWords >= 6 &&
+    right.length >= maxWrongLen + 12 &&
+    MCQ_JUSTIFY_RE.test(right) &&
+    wrongs.every(w => !MCQ_JUSTIFY_RE.test(w))
+  ) {
+    out.push({
+      field: 'o',
+      find: '- [x]',
+      kind: 'mcq_obvious_answer',
+      msg: 'only the correct mcq option justifies itself inline; move the reason to why: and match phrasing across options so the right answer is not obvious',
+    })
+  }
+  return out
+}
+
 function extractTermLinks(html) {
   const out = []
   const scan = s => {
@@ -1381,7 +1445,21 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
             if (e) { e.linkedCount++; e.linkedInLearn++; markLearn(e) }
           }
           for (const e of entries) if (e.firstLearnPos === null && matchesTerm(learnPlain, e.term)) markLearn(e)
+          if (hasLongProseStaticViz(body)) {
+            warnings.push({
+              lesson: l.id,
+              card: ci,
+              t: c.t,
+              field: 'body',
+              kind: 'static_viz_needs_step',
+              msg: 'learn card pairs long prose with a static diagram; convert it to an interactive ```viz (step, inspect, switch, or arithmetic) with a 1-sentence lead-in so learners follow step by step instead of reading back and forth',
+            })
+          }
           continue
+        }
+
+        if (c.t === 'mcq') {
+          for (const w of checkMcqDistractors(c)) warnings.push({ lesson: l.id, card: ci, t: c.t, ...w })
         }
 
         const htmlFields = [c.q, c.why, c.expect, ...(Array.isArray(c.hint) ? c.hint : c.hint ? [c.hint] : [])].filter(s => typeof s === 'string')

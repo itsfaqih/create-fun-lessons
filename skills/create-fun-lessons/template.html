@@ -57,8 +57,11 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .resume:hover{background:var(--accent)}
 .resume small{display:block;font-size:12px;color:var(--muted-foreground)}
 .resume b{display:block;font-weight:600}
-.resume>span:first-child{flex:1}
+.resume>span:first-child{flex:1;min-width:0}
 .resume .hint{margin:0}
+.resume+.review-card{margin-top:10px}
+.review-due{flex:none;background:color-mix(in oklab,var(--primary) 12%,transparent);color:var(--primary);border:1px solid color-mix(in oklab,var(--primary) 28%,transparent);font-variant-numeric:tabular-nums}
+.kicker .sr-box{margin-left:auto;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .unit{margin:24px 0 0;background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);overflow:hidden;box-shadow:0 1px 2px oklch(0 0 0 / 5%)}
 .unit-head{padding:16px 16px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start}
 .unit-head small{font-size:12px;color:var(--muted-foreground);display:flex;align-items:center;gap:6px}
@@ -235,7 +238,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 #viz-arrow-uc path{fill:var(--uc,var(--primary))}
 
 /* Interactive visuals */
-.viz .box,.viz .edge,.viz .fill,.viz .dot{transition:fill .2s,stroke .2s,opacity .2s}
+.viz .box,.viz .edge,.viz .fill,.viz .dot,.viz text,.viz g{transition:fill .2s,stroke .2s,opacity .2s}
 .viz .is-hi .box,.viz .box.is-hi{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
 .viz .is-done .box,.viz .box.is-done{fill:color-mix(in oklab,var(--uc,var(--primary)) 7%,var(--card));stroke:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border))}
 .viz .is-hi .edge,.viz .edge.is-hi{stroke:var(--uc,var(--primary));stroke-width:2;marker-end:url(#viz-arrow-uc)}
@@ -243,6 +246,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .is-rel .box,.viz .box.is-rel{stroke:var(--foreground);stroke-width:1.4}
 .viz .is-hi .fill,.viz .fill.is-hi{fill:var(--uc,var(--primary));opacity:1}
 .viz .is-hi .dot,.viz .dot.is-hi{fill:var(--uc,var(--primary))}
+.viz text.is-hi{fill:var(--uc,var(--primary));font-weight:600}
 .viz .is-dim{opacity:.26}
 .viz .is-hidden{display:none}
 .viz-hit{cursor:pointer;outline:none}
@@ -376,6 +380,9 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .footer.ok .fb strong{color:var(--ok-text)}
 .footer.no .fb strong{color:var(--bad-text)}
 .fb p{margin:4px 0 0;font-size:15px}
+.fb-actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.repeat-lesson{gap:6px;max-width:100%;height:auto;min-height:34px;padding:6px 10px;white-space:normal;text-align:left}
+.repeat-lesson svg{width:14px;height:14px;flex:none}
 .cta{width:100%;height:44px;font-size:15px;transition:background-color .2s,color .2s}
 .cta .lbl{display:inline-block}
 .footer.ok .cta,.footer.ok .cta:hover{background:var(--ok-fill);color:var(--on-fill)}
@@ -402,13 +409,17 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .tile .progress>span{transition:width .6s var(--travel) .45s}
 .recap{width:100%;max-width:440px;text-align:left;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin:4px 0 0;font-size:15px;background:var(--card)}
 .recap b{display:block;margin-bottom:4px;font-weight:600}
+.sr-missed{width:100%;max-width:440px;text-align:left;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:12px 0 0;background:var(--card)}
+.sr-missed b{display:block;font-size:14px;font-weight:600}
+.sr-missed-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sr-missed-list .repeat-lesson{width:100%}
 
 /* glossary sidebar & inline term popover */
 .g-trigger{gap:6px;flex:none}
 .g-trigger svg,#g-open svg{width:16px;height:16px}
 .g-backdrop{position:fixed;inset:0;z-index:45;background:oklch(0 0 0 / 40%);opacity:0;transition:opacity .2s var(--arrive)}
 .g-backdrop.is-open{opacity:1}
-.g-sidebar{position:fixed;inset:0 0 0 auto;width:min(400px,100vw);z-index:50;background:var(--background);border-left:1px solid var(--border);box-shadow:-8px 0 32px oklch(0 0 0 / 16%);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .24s var(--travel)}
+.g-sidebar{position:fixed;inset:0 0 0 auto;width:min(400px,100%);z-index:50;background:var(--background);border-left:1px solid var(--border);box-shadow:-8px 0 32px oklch(0 0 0 / 16%);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .24s var(--travel)}
 .g-sidebar.is-open{transform:none}
 .g-sidebar[hidden],.g-backdrop[hidden],.g-pop[hidden]{display:none !important}
 .g-head{position:sticky;top:0;z-index:1;padding:14px 16px 12px;border-bottom:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;gap:10px;flex:none}
@@ -426,7 +437,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .g-empty{margin:24px 0;font-size:14px;color:var(--muted-foreground);text-align:center}
 .g-term[data-term-id]{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in oklab,var(--foreground) 45%,transparent);cursor:help;border-radius:3px;transition:background-color .15s,text-decoration-color .15s}
 .g-term[data-term-id]:hover,.g-term[data-term-id]:focus-visible,.g-term[data-term-id].is-active{background:color-mix(in oklab,var(--uc,var(--primary)) 12%,transparent);text-decoration-color:var(--uc,var(--primary))}
-.g-pop{position:fixed;z-index:40;width:min(360px,calc(100vw - 24px));max-height:min(72vh,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 10px 30px oklch(0 0 0 / 16%),0 2px 6px oklch(0 0 0 / 8%);padding:12px 14px;font-size:14px;line-height:1.5;box-sizing:border-box;animation:rise .16s var(--arrive)}
+.g-pop{position:fixed;z-index:40;width:min(360px,calc(100% - 24px));max-height:min(72vh,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 10px 30px oklch(0 0 0 / 16%),0 2px 6px oklch(0 0 0 / 8%);padding:12px 14px;font-size:14px;line-height:1.5;box-sizing:border-box;animation:rise .16s var(--arrive)}
 .g-pop.is-pinned{border-color:color-mix(in oklab,var(--ring) 70%,var(--border));box-shadow:0 12px 32px oklch(0 0 0 / 20%),0 0 0 1px color-mix(in oklab,var(--ring) 35%,transparent)}
 .g-pop-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
 .g-pop-head h4{margin:0;font-size:15px;font-weight:700;line-height:1.3}
@@ -657,7 +668,7 @@ const UNITS = [
   queued:  { <span class="hl">start: 'running'</span> },
   running: { finish: 'done' },
 }</code></pre>`},
-    {t:'mcq', q:'In the job runner (<code>queued</code> → <code>running</code> → <code>done</code>), what happens if <code>finish()</code> fires while a job is still <code>queued</code>?', o:['It jumps straight to <code>done</code>','The transition is blocked because <code>queued</code> only accepts <code>start</code>','It resets the job back to <code>queued</code>'], a:1, why:'Like unplugging a lamp that is already off, <code>NEXT.queued</code> has no <code>finish</code> entry, so the call is blocked.'},
+    {t:'mcq', q:'In the job runner (<code>queued</code> → <code>running</code> → <code>done</code>), what happens if <code>finish()</code> fires while a job is still <code>queued</code>?', o:['It moves directly to <code>done</code>, skipping <code>running</code>','It stays in <code>queued</code> and blocks the transition','It advances to <code>running</code>, then marks <code>done</code>'], a:1, why:'Like unplugging a lamp that is already off, <code>NEXT.queued</code> has no <code>finish</code> entry, so the call is blocked.'},
     {t:'challenge', q:`Drive a job from <code>queued</code> to <code>done</code> using valid transitions.
 <figure class="viz viz-ix" data-viz="machine" data-spec="{&quot;ariaLabel&quot;:&quot;Job runner state machine with Queued, Running, and Done states&quot;,&quot;initial&quot;:&quot;queued&quot;,&quot;states&quot;:[{&quot;id&quot;:&quot;queued&quot;,&quot;label&quot;:&quot;Queued&quot;,&quot;note&quot;:&quot;Waiting for a worker.&quot;},{&quot;id&quot;:&quot;running&quot;,&quot;label&quot;:&quot;Running&quot;,&quot;note&quot;:&quot;Worker is executing the job.&quot;},{&quot;id&quot;:&quot;done&quot;,&quot;label&quot;:&quot;Done&quot;,&quot;note&quot;:&quot;Job finished.&quot;}],&quot;events&quot;:[{&quot;id&quot;:&quot;start&quot;,&quot;label&quot;:&quot;start()&quot;},{&quot;id&quot;:&quot;finish&quot;,&quot;label&quot;:&quot;finish()&quot;}],&quot;transitions&quot;:[{&quot;from&quot;:&quot;queued&quot;,&quot;event&quot;:&quot;start&quot;,&quot;to&quot;:&quot;running&quot;,&quot;note&quot;:&quot;Worker picked up the job.&quot;},{&quot;from&quot;:&quot;running&quot;,&quot;event&quot;:&quot;finish&quot;,&quot;to&quot;:&quot;done&quot;,&quot;note&quot;:&quot;Worker recorded the result.&quot;}],&quot;blocked&quot;:{&quot;queued:finish&quot;:&quot;Start the job before finishing it.&quot;}}"><figcaption>Run the job to completion.</figcaption></figure>`, goal:"state == 'done'", solution:'start -> finish', why:'A queued job must pass through <code>running</code> via <code>start()</code> before <code>finish()</code> can move it to <code>done</code>.'},
   ]},
@@ -690,9 +701,9 @@ const decode=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 function load(){
   let raw=null;
   if(CAN_STORE){ try{raw=localStorage.getItem(KEY);}catch(e){} }
-  if(raw){ try{ const o=Object.assign(fresh(),JSON.parse(raw)); if(o.fc&&(typeof o.fc!=='object'||Array.isArray(o.fc))) delete o.fc; return o; }catch(e){} }
+  if(raw){ try{ const o=Object.assign(fresh(),JSON.parse(raw)); if(o.fc&&(typeof o.fc!=='object'||Array.isArray(o.fc))) delete o.fc; if(o.sr&&(typeof o.sr!=='object'||Array.isArray(o.sr))) delete o.sr; return o; }catch(e){} }
   const m=location.hash.match(/[#&]p=([^&]+)/);
-  if(m){ try{ const o=Object.assign(fresh(),decode(decodeURIComponent(m[1]))); if(o.fc&&(typeof o.fc!=='object'||Array.isArray(o.fc))) delete o.fc; return o; }catch(e){} }
+  if(m){ try{ const o=Object.assign(fresh(),decode(decodeURIComponent(m[1]))); if(o.fc&&(typeof o.fc!=='object'||Array.isArray(o.fc))) delete o.fc; if(o.sr&&(typeof o.sr!=='object'||Array.isArray(o.sr))) delete o.sr; return o; }catch(e){} }
   return fresh();
 }
 S=load();
@@ -705,6 +716,7 @@ function restoreFrom(code){
   if(!o||typeof o.done!=='object') throw new Error('bad code');
   S=Object.assign(fresh(),o);
   if(S.fc&&(typeof S.fc!=='object'||Array.isArray(S.fc))) delete S.fc;
+  if(S.sr&&(typeof S.sr!=='object'||Array.isArray(S.sr))) delete S.sr;
   save();
 }
 const ALL = UNITS.flatMap(u=>u.lessons.map(l=>({...l,unit:u})));
@@ -734,6 +746,45 @@ const app=document.getElementById('app');
 
 /* ---------- Glossary sidebar & inline term popovers ---------- */
 const plainText=s=>{ const t=document.createElement('template'); t.innerHTML=s; return (t.content.textContent||'').trim(); };
+const FC_DAYS=[0,1,3,7,14,30];
+const todayDay=()=>Math.floor(Date.now()/86400000);
+function fcHash(s){
+  let h=0x811c9dc5;
+  const normS=plainText(s).toLowerCase().replace(/\s+/g,' ').trim();
+  for(let i=0;i<normS.length;i++){ h^=normS.charCodeAt(i); h=Math.imul(h,0x01000193); }
+  return (h>>>0).toString(16).padStart(8,'0').slice(0,6);
+}
+/* ---------- Spaced repetition quiz index ---------- */
+const QUIZ_ITEMS=ALL.flatMap(l=>{
+  const seen=new Map();
+  return l.cards.map((c,ci)=>({c,ci})).filter(({c})=>c.t!=='learn').map(({c,ci})=>{
+    const base=`${l.id}:${fcHash(`${c.t}|${c.q||''}|${c.code||''}`)}`;
+    const n=(seen.get(base)||0)+1; seen.set(base,n);
+    const id=n>1?`${base}#${n}`:base;
+    return {id,lesson:l,lessonId:l.id,lessonTitle:l.title,unit:l.unit,unitId:l.unit.id,color:l.unit.color,card:c,cardIdx:ci};
+  });
+});
+function srMeta(id){
+  const raw=S.sr?.[id];
+  if(!Array.isArray(raw)) return {box:0,dueDay:todayDay(),due:true,seen:false};
+  const box=Math.max(0,Math.min(FC_DAYS.length-1,Number(raw[0])||0));
+  const dueDay=Number(raw[1])||todayDay();
+  return {box,dueDay,due:dueDay<=todayDay(),seen:true};
+}
+function srRate(id,ok,hinted=false){
+  S.sr=S.sr||{};
+  if(!ok){ S.sr[id]=[0,todayDay()]; save(); return {box:0,days:0}; }
+  if(hinted){ const cur=srMeta(id).box, box=Math.max(1,cur); S.sr[id]=[box,todayDay()+1]; save(); return {box,days:1}; }
+  const box=Math.min(FC_DAYS.length-1,srMeta(id).box+1), days=FC_DAYS[box];
+  S.sr[id]=[box,todayDay()+days]; save(); return {box,days};
+}
+const srLearnedDue=()=>QUIZ_ITEMS.filter(q=>S.done[q.lessonId]&&srMeta(q.id).due);
+function srDeckFor(scope){
+  if(scope==='due') return srLearnedDue().sort((a,b)=>srMeta(a.id).dueDay-srMeta(b.id).dueDay||srMeta(a.id).box-srMeta(b.id).box);
+  if(scope==='learned') return QUIZ_ITEMS.filter(q=>S.done[q.lessonId]);
+  if(scope.startsWith('unit:')) return QUIZ_ITEMS.filter(q=>q.unitId===scope.slice(5));
+  return QUIZ_ITEMS;
+}
 const G_INDEX=GLOSSARY.map(([termHtml,defHtml],id)=>{
   const termText=plainText(termHtml), defText=plainText(defHtml);
   return {id,termHtml,termText,defHtml,defText,termLow:termText.toLowerCase(),defLow:defText.toLowerCase()};
@@ -834,7 +885,7 @@ function scheduleHidePop(){
 }
 function positionPop(anchor){
   const r=anchor.getBoundingClientRect(), pw=gPop.offsetWidth, ph=gPop.offsetHeight;
-  const vw=window.innerWidth, vh=window.innerHeight, pad=12, gap=8;
+  const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, pad=12, gap=8;
   const left=Math.max(pad,Math.min(r.left+r.width/2-pw/2,Math.max(pad,vw-pw-pad)));
   let top=r.bottom+gap;
   if(top+ph>vh-pad && r.top-gap-ph>=pad) top=r.top-gap-ph;
@@ -939,7 +990,7 @@ function renderHome(){
     <p>${UNITS.length} unit${UNITS.length===1?'':'s'} · ${ALL.length} lesson${ALL.length===1?'':'s'} · ${COURSE.subtitle}</p>
     <div class="overall"><div class="progress" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="${ALL.length}" aria-valuenow="${doneCount}"><span style="width:${doneCount/ALL.length*100}%"></span></div><span>${doneCount} / ${ALL.length} lessons</span></div>
     <div class="saved ${CAN_STORE?'':'warn'}">${CAN_STORE?'Progress saves automatically on this device, even mid-lesson.':`This viewer blocks saving, so progress lasts only until you close it. ${COURSE.homeUrl?`<a href="${COURSE.homeUrl}" target="_blank" rel="noopener">Open the course in your browser</a> to save automatically, or copy`:'Open the page in a normal browser tab to save automatically, or copy'} your progress code below.`}</div>
-    ${resumeCard()}</section>`;
+    ${resumeCard()}${reviewCard()}</section>`;
   UNITS.forEach((u,ui)=>{
     const ud=u.lessons.filter(l=>S.done[l.id]).length, ustarted=ud||u.lessons.some(l=>S.cur&&S.cur.id===l.id);
     h+=`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="unit-head"><small><i></i>Unit ${ui+1}</small><span class="badge" data-variant="secondary">${ud}/${u.lessons.length}</span><h2>${u.title}</h2><p>${u.blurb}</p>${ustarted?`<button class="btn ureset" data-variant="ghost" data-size="sm" data-reset-unit="${ui}">${I.undo}Reset unit</button>`:''}</div><div class="path">`;
@@ -957,12 +1008,13 @@ function renderHome(){
       <textarea id="paste" class="codebox" rows="3" placeholder="Paste a progress code" aria-label="Paste a progress code"></textarea>
       <div class="row"><button class="btn" data-variant="outline" data-size="sm" id="restore">Restore</button><span id="msg" class="hint" aria-live="polite"></span></div>
     </details>
-    ${doneCount||S.cur?'<button class="btn reset" data-variant="ghost" data-size="sm" id="reset">Reset progress</button>':''}</main>`;
+    ${doneCount||S.cur||(S.sr&&Object.keys(S.sr).length)||(S.fc&&Object.keys(S.fc).length)?'<button class="btn reset" data-variant="ghost" data-size="sm" id="reset">Reset progress</button>':''}</main>`;
   app.innerHTML=h;
   wireFlashTrigger();
   wireGlossaryTrigger();
   app.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>startLesson(b.dataset.lesson));
   const rs=document.getElementById('resume'); if(rs) rs.onclick=()=>startLesson(S.cur.id);
+  const rv=document.getElementById('review-open'); if(rv) rv.onclick=()=>startReview(QUIZ_ITEMS.some(q=>S.done[q.lessonId])?'due':'all');
   const msg=document.getElementById('msg');
   document.getElementById('copy').onclick=async()=>{
     const ta=document.getElementById('code');
@@ -984,8 +1036,10 @@ function resetLessons(list){
     delete S.done[l.id];
     if(S.cur&&S.cur.id===l.id) S.cur=null;
     if(S.fc) for(const k of Object.keys(S.fc)) if(k.startsWith(l.id+':')) delete S.fc[k];
+    if(S.sr) for(const k of Object.keys(S.sr)) if(k.startsWith(l.id+':')) delete S.sr[k];
   });
   if(S.fc&&!Object.keys(S.fc).length) delete S.fc;
+  if(S.sr&&!Object.keys(S.sr).length) delete S.sr;
   save(); const y=scrollY; renderHome(); window.scrollTo(0,y);
 }
 function resumeCard(){
@@ -993,60 +1047,122 @@ function resumeCard(){
   if(!l) return '';
   return `<button class="resume" id="resume"><span><small>Continue where you left off</small><b>${l.title}</b><span class="hint">Card ${Math.min(S.cur.pos+1,S.cur.q.length)} of ${S.cur.q.length}</span></span><span class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
 }
+function reviewCard(){
+  if(!QUIZ_ITEMS.length) return '';
+  const learned=QUIZ_ITEMS.filter(q=>S.done[q.lessonId]), due=learned.filter(q=>srMeta(q.id).due);
+  let sub, badge='';
+  if(due.length){ sub=`${due.length} question${due.length===1?'':'s'} due from completed lessons`; badge=`<span class="badge review-due">${due.length} due</span>`; }
+  else if(learned.length){ const wait=Math.max(1,Math.min(...learned.map(q=>srMeta(q.id).dueDay))-todayDay()); sub=`All caught up · next review in ${wait}d`; }
+  else { sub=`Practice all ${QUIZ_ITEMS.length} quizzes, or finish a lesson to schedule reviews`; }
+  return `<button class="resume review-card" id="review-open"><span><small>Spaced repetition</small><b>Review quiz</b><span class="hint">${sub}</span></span>${badge}<span class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
+}
 
 /* ---------- Lesson player ---------- */
 let L=null;
 const drainCleanups=list=>{ if(list){ list.forEach(fn=>{try{fn();}catch(e){}}); list.length=0; } };
 function runCleanups(){ drainCleanups(L?.cleanup); drainCleanups(F?.cleanup); }
-function startLesson(id){
+function startLesson(id,{restart=false}={}){
+  closePop(); closeSidebar(); runCleanups(); F=null;
   const lesson=ALL.find(l=>l.id===id);
+  if(restart&&S.cur&&S.cur.id===id) S.cur=null;
   const cur=S.cur&&S.cur.id===id?S.cur:null;
   const queue = cur ? cur.q.map(([i,retry])=>({...lesson.cards[i],_i:i,_retry:!!retry})) : lesson.cards.map((c,i)=>({...c,_i:i}));
   if(!history.state?.lesson){ try{history.pushState({lesson:1},'',location.href);}catch(e){} }
-  L={lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
+  L={mode:'lesson',lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
   saveLesson();
   window.scrollTo(0,0); renderCard();
 }
+function startReview(scope='due'){
+  if(!QUIZ_ITEMS.length) return;
+  closePop(); closeSidebar(); runCleanups(); F=null;
+  if(!history.state?.review){ try{history.pushState({review:1},'',location.href);}catch(e){} }
+  const deck=srDeckFor(scope);
+  const queue=deck.map((q,i)=>({...q.card,_i:i,_srId:q.id,_lesson:q.lesson,_unit:q.unit}));
+  L={mode:'review',scope,lesson:null,queue,pos:0,far:0,total:queue.length,firstTry:new Set(),missed:new Set(),missedLessons:new Map(),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
+  window.scrollTo(0,0); renderCard();
+}
+function repeatLessonFromReview(lessonId){
+  if(history.state?.review){ try{history.replaceState({lesson:1},'',location.href);}catch(e){} }
+  startLesson(lessonId,{restart:true});
+}
+function srFilterBar(){
+  const pills=[['due','Due']];
+  if(QUIZ_ITEMS.some(q=>S.done[q.lessonId])) pills.push(['learned','Learned']);
+  if(UNITS.length>1) UNITS.forEach((u,ui)=>{ if(QUIZ_ITEMS.some(q=>q.unitId===u.id)) pills.push([`unit:${u.id}`,`Unit ${ui+1}`]); });
+  pills.push(['all','All']);
+  return `<div class="fc-filters" role="tablist" aria-label="Review filter">${pills.map(([k,lbl])=>`<button type="button" role="tab" class="fc-filter${L.scope===k?' is-on':''}" data-sr-scope="${k}" aria-selected="${L.scope===k?'true':'false'}">${esc(lbl)}</button>`).join('')}</div>`;
+}
+function wireReviewNav(){
+  app.querySelectorAll('[data-sr-scope]').forEach(b=>b.onclick=()=>startReview(b.dataset.srScope));
+  const sh=document.getElementById('sr-shuffle');
+  if(sh) sh.onclick=()=>{ if(!L||L.mode!=='review'||L.pos>=L.queue.length-1) return; L.queue.splice(L.pos,L.queue.length-L.pos,...shuffle(L.queue.slice(L.pos))); renderCard(); };
+}
 /* Mid-lesson snapshot. `pos` is the card to show on resume: the furthest one reached, even after stepping back. */
 function saveLesson(pos=L.pos){
+  if(!L||L.mode==='review') return;
   S.cur={id:L.lesson.id,pos:Math.max(pos,L.far),q:L.queue.map(c=>[c._i,c._retry?1:0]),ft:[...L.firstTry],ms:[...L.missed]};
   save();
 }
-function progressPct(){ return Math.min(100,(L.pos/L.queue.length)*100); }
+function progressPct(){ return L.queue.length?Math.min(100,(L.pos/L.queue.length)*100):100; }
 function renderCard(){
   runCleanups();
+  if(L.mode==='review'&&!L.queue.length){
+    closePop();
+    const learnedAny=QUIZ_ITEMS.some(q=>S.done[q.lessonId]);
+    const minDue=learnedAny?Math.min(...QUIZ_ITEMS.filter(q=>S.done[q.lessonId]).map(q=>srMeta(q.id).dueDay)):todayDay();
+    const wait=Math.max(1,minDue-todayDay());
+    const heading=L.scope==='due'?(learnedAny?'All caught up':'No reviews due yet'):'No questions here';
+    const sub=L.scope==='due'?(learnedAny?`Every completed lesson quiz is scheduled ahead. Next review in ${wait} day${wait===1?'':'s'}.`:'Complete a lesson to schedule its quizzes, or practice all quizzes now.'):'Try another filter above or return to the map.';
+    const ctaScope=(L.scope==='due'&&learnedAny)?'learned':'all';
+    const ctaLabel=ctaScope==='learned'?'Practice learned quizzes':'Practice all quizzes';
+    const hasSaved=!!(S.sr&&Object.keys(S.sr).length);
+    app.innerHTML=`<div class="lesson wrap">
+      <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Back to map">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="prev" aria-label="Previous card" disabled>${I.back}</button><div class="progress" role="progressbar" aria-label="Review progress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"><span style="width:100%"></span></div>${glossaryBtn('icon')}</div>
+      ${srFilterBar()}
+      <div class="done"><div class="trophy">${I.check}</div><h2>${heading}</h2><p>${sub}</p><div class="fc-done-actions"><button type="button" class="btn cta" data-size="lg" id="sr-alt">${ctaLabel}</button>${hasSaved?'<button type="button" class="btn" data-variant="ghost" data-size="sm" id="sr-reset">Reset review schedule</button>':''}</div></div></div>`;
+    document.getElementById('quit').onclick=leaveLesson;
+    wireGlossaryTrigger();
+    wireReviewNav();
+    document.getElementById('sr-alt').onclick=()=>startReview(ctaScope);
+    const rst=document.getElementById('sr-reset');
+    if(rst) rst.onclick=()=>{ if(confirm('Reset all spaced repetition review schedules?')){ delete S.sr; save(); startReview('due'); } };
+    return;
+  }
   const c=L.queue[L.pos];
-  if(!c){ return finish(); }
+  if(!c){ return L.mode==='review'?finishReview():finish(); }
   L.far=Math.max(L.far,L.pos); L.revisit=L.pos<L.far;
   saveLesson();
   L.phase='answer'; L.sel=null; L.order=[]; L.fills=[]; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
   L.steps= c.t==='learn' ? [] : hintSteps(c); L.hinted=0;
-  const u=L.lesson.unit;
+  const u=L.mode==='review'?c._unit:L.lesson.unit;
+  const kicker=lbl=>L.mode==='review'?`<div class="kicker">${c._retry?'Try again · ':''}${esc(c._lesson.title)}<span class="sr-box">Box ${srMeta(c._srId).box}</span></div>`:`<div class="kicker">${lbl}</div>`;
   let body='';
   if(c.t==='learn'){
-    body=`<div class="kicker">New concept</div><h3>${c.h}</h3>${c.body}`;
+    body=`${kicker('New concept')}<h3>${c.h}</h3>${c.body}`;
   } else if(c.t==='mcq'||c.t==='fill'){
-    const head = c.t==='fill' ? `<div class="kicker">Fill the blank</div><h3>${c.q}</h3><pre><code id="fillcode" class="language-${c.lang||'code'}">${fillCode(c,null)}</code></pre>` : `<div class="kicker">${c._retry?'Try again':'Quick check'}</div><h3>${c.q}</h3>`;
+    const head = c.t==='fill' ? `${kicker('Fill the blank')}<h3>${c.q}</h3><pre><code id="fillcode" class="language-${c.lang||'code'}">${fillCode(c,null)}</code></pre>` : `${kicker(c._retry?'Try again':'Quick check')}<h3>${c.q}</h3>`;
     body=`${head}<div class="options" role="radiogroup">${c.o.map((o,i)=>`<button class="opt" role="radio" aria-checked="false" data-i="${i}"><span class="k">${i+1}</span><span>${c.t==='fill'?`<code>${esc(o)}</code>`:o}</span></button>`).join('')}</div>`;
   } else if(c.t==='order'){
     c._shuffled = c._shuffled || shuffle(c.items.map((x,i)=>i));
-    body=`<div class="kicker">Put in order</div><h3>${c.q}</h3><div class="slots is-empty" id="slots"></div><div class="bank" id="bank">${c._shuffled.map(i=>orderChip(c,i)).join('')}</div><p class="sr" id="ordhelp">Arrow keys move a placed item; Enter sends it back.</p><p class="sr" id="said" aria-live="polite"></p>`;
+    body=`${kicker('Put in order')}<h3>${c.q}</h3><div class="slots is-empty" id="slots"></div><div class="bank" id="bank">${c._shuffled.map(i=>orderChip(c,i)).join('')}</div><p class="sr" id="ordhelp">Arrow keys move a placed item; Enter sends it back.</p><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='blanks'){
     c._bank = c._bank || shuffle(blankPool(c).map((_,i)=>i));
-    body=`<div class="kicker">${c._retry?'Try again':'Fill the blanks'}</div><h3>${c.q}</h3>${blanksMarkup(c)}<p class="expect">${blanksExpect(c)}</p><div class="bank chips" id="bank">${c._bank.map(i=>`<button class="chip" data-i="${i}">${esc(blankPool(c)[i])}</button>`).join('')}</div><p class="sr" id="said" aria-live="polite"></p>`;
+    body=`${kicker(c._retry?'Try again':'Fill the blanks')}<h3>${c.q}</h3>${blanksMarkup(c)}<p class="expect">${blanksExpect(c)}</p><div class="bank chips" id="bank">${c._bank.map(i=>`<button class="chip" data-i="${i}">${esc(blankPool(c)[i])}</button>`).join('')}</div><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='type'){
-    body=`<div class="kicker">${c._retry?'Try again':'Type the answer'}</div><h3>${c.q}</h3>${c.code?`<pre><code class="language-${c.lang||'code'}">${esc(c.code)}</code></pre>`:''}<p class="expect" id="expect">${expectText(c)}</p>${field(c)}`;
+    body=`${kicker(c._retry?'Try again':'Type the answer')}<h3>${c.q}</h3>${c.code?`<pre><code class="language-${c.lang||'code'}">${esc(c.code)}</code></pre>`:''}<p class="expect" id="expect">${expectText(c)}</p>${field(c)}`;
   } else if(c.t==='hotspot'){
-    body=`<div class="kicker">${c._retry?'Try again':'Tap the diagram'}</div><h3>${c.q}</h3><p class="expect">${hotspotExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
+    body=`${kicker(c._retry?'Try again':'Tap the diagram')}<h3>${c.q}</h3><p class="expect">${hotspotExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='challenge'){
-    body=`<div class="kicker">${c._retry?'Try again':'Interactive challenge'}</div><h3>${c.q}</h3><p class="expect">${challengeExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
+    body=`${kicker(c._retry?'Try again':'Interactive challenge')}<h3>${c.q}</h3><p class="expect">${challengeExpect(c)}</p><p class="sr" id="said" aria-live="polite"></p>`;
   }
   const hint = L.steps.length ? `<button class="btn hintbtn" data-variant="outline" data-size="sm" id="hintbtn">${I.bulb}<span>Hint</span><small id="hintleft">${L.steps.length}</small></button>` : '';
   if(L.steps.length) body+=`<div class="hints" id="hints" aria-live="polite"></div>`;
   if(c.t!=='learn') body+=`<div class="assist" id="assist">${hint}<button class="btn" data-variant="ghost" data-size="sm" id="skipbtn">Skip</button></div>`;
   const btn = c.t==='learn' ? `<button class="btn cta" data-size="lg" id="cta">Continue</button>` : `<button class="btn cta" data-size="lg" id="cta" disabled>Check</button>`;
+  const shBtn = L.mode==='review'&&L.queue.length>1 ? `<button class="btn" data-variant="ghost" data-size="icon" id="sr-shuffle" aria-label="Shuffle remaining" title="Shuffle remaining">${I.shuffle}</button>` : '';
   app.innerHTML=`<div class="lesson wrap" style="--uc:${u.color}">
-    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Quit lesson">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="prev" aria-label="Previous card" title="Previous card" ${L.pos?'':'disabled'}>${I.back}</button><div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuenow="${Math.round(progressPct())}" aria-valuemin="0" aria-valuemax="100"><span style="width:${L.shown??progressPct()}%"></span></div>${glossaryBtn('icon')}</div>
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="${L.mode==='review'?'Back to map':'Quit lesson'}">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="prev" aria-label="Previous card" title="Previous card" ${L.pos?'':'disabled'}>${I.back}</button><div class="progress" role="progressbar" aria-label="${L.mode==='review'?'Review':'Lesson'} progress" aria-valuenow="${Math.round(progressPct())}" aria-valuemin="0" aria-valuemax="100"><span style="width:${L.shown??progressPct()}%"></span></div>${shBtn}${glossaryBtn('icon')}</div>
+    ${L.mode==='review'?srFilterBar():''}
     <div class="panel">${body}</div>
     <div class="footer" id="footer"><div class="fb" id="fb" aria-live="assertive"></div>${btn}</div></div>`;
   closePop();
@@ -1058,6 +1174,7 @@ function renderCard(){
   document.getElementById('quit').onclick=leaveLesson;
   document.getElementById('prev').onclick=()=>{ if(L.pos){ L.pos--; renderCard(); } };
   wireGlossaryTrigger();
+  if(L.mode==='review') wireReviewNav();
   const cta=document.getElementById('cta');
   if(c.t==='learn'){ cta.onclick=()=>{L.pos++; renderCard();}; cta.focus({preventScroll:true}); return; }
   if(c.t==='mcq'||c.t==='fill'){
@@ -1159,7 +1276,8 @@ function wrapStage(fig){
 function mountStep(fig,spec,cleanup){
   const stage=wrapStage(fig), svg=stage.querySelector('svg'), cap=fig.querySelector('figcaption');
   const idMap=new Map(), baseText=new Map();
-  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); baseText.set(el,el.textContent); });
+  const textIds=new Set(spec.steps.flatMap(st=>st.text?Object.keys(st.text):[]));
+  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); if(textIds.has(id)&&(!el.children.length||el.tagName.toLowerCase()==='text')) baseText.set(el,el.textContent); });
   let lnEls=[];
   if(spec.code){
     const pre=document.createElement('pre'); pre.className='viz-code';
@@ -1244,7 +1362,8 @@ function mountInspect(fig,spec){
 function mountSwitch(fig,spec){
   const stage=wrapStage(fig), svg=stage.querySelector('svg'), cap=fig.querySelector('figcaption');
   const idMap=new Map(), baseText=new Map(), baseAttr=new Map();
-  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); baseText.set(el,el.textContent); });
+  const textIds=new Set(spec.views.flatMap(v=>v.text?Object.keys(v.text):[]));
+  svg.querySelectorAll('[data-id]').forEach(el=>{ const id=el.dataset.id; if(!idMap.has(id)) idMap.set(id,[]); idMap.get(id).push(el); if(textIds.has(id)&&(!el.children.length||el.tagName.toLowerCase()==='text')) baseText.set(el,el.textContent); });
   spec.views.forEach(v=>{ if(v.attrs) for(const [id,attrs] of Object.entries(v.attrs)) (idMap.get(id)||[]).forEach(el=>{
     if(!baseAttr.has(el)) baseAttr.set(el,{}); const m=baseAttr.get(el);
     for(const k of Object.keys(attrs)) if(!(k in m)) m[k]=el.getAttribute(k);
@@ -2178,8 +2297,21 @@ function grade(c,ok,skipped=false){
   }
   const footer=document.getElementById('footer'); footer.classList.add(ok?'ok':'no');
   const answer = ok ? '' : c.t==='type' ? `<p><b>Answer:</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='challenge' ? `<p><b>Answer:</b> <code>${esc(c.solution)}</code></p>` : c.t==='hotspot' ? `<p><b>Answer:</b> ${c.a.map(i=>esc(parseTarget(c.targets[i]).label)).join(', ')}</p>` : c.t==='blanks' ? `<p><b>Correct fill:</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>Correct order:</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>Answer:</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
-  document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':''}`;
+  let extraNote='';
+  if(L.mode==='review'){
+    if(L.revisit) extraNote='<p><i>A card you went back to: this answer does not change your schedule.</i></p>';
+    else {
+      const sched=srRate(c._srId,ok,!!L.hinted);
+      if(!ok) L.missedLessons.set(c._lesson.id,c._lesson);
+      extraNote=ok?`<p><i>Next review in ${sched.days} day${sched.days===1?'':'s'} (Box ${sched.box}).</i></p>`:`<p><i>Reset to Box 0 for review.${again?' You will see this one again at the end.':''}</i></p>`;
+    }
+  } else {
+    extraNote=L.revisit?'<p><i>A card you went back to: this answer does not change your score.</i></p>':again?'<p><i>You will see this one again at the end.</i></p>':'';
+  }
+  const repeatBtn = L.mode==='review'&&!ok ? `<div class="fb-actions"><button type="button" class="btn repeat-lesson" data-variant="outline" data-size="sm" id="repeat-lesson">${I.undo}<span>Repeat lesson: ${esc(c._lesson.title)}</span></button></div>` : '';
+  document.getElementById('fb').innerHTML=`<strong>${ok?I.ok+(L.hinted?' Right, with a hint':' Nice!'):I.no+(skipped?' Skipped':' Not quite')}</strong>${answer}<p>${c.why}</p>${extraNote}${repeatBtn}`;
   const fb=document.getElementById('fb');
+  const rep=document.getElementById('repeat-lesson'); if(rep) rep.onclick=()=>repeatLessonFromReview(c._lesson.id);
   highlight(fb);
   wireTerms(fb);
   const cta=document.getElementById('cta'); cta.disabled=false; relabel(cta,ok?'Continue':'Got it'); cta.focus({preventScroll:true});
@@ -2194,6 +2326,12 @@ function finish(){
   const quizCount=L.lesson.cards.filter(c=>c.t!=='learn').length;
   const acc= quizCount ? Math.round(L.firstTry.size/quizCount*100) : 100;
   const pct=()=>ALL.filter(l=>S.done[l.id]).length/ALL.length*100, before=pct();
+  S.sr=S.sr||{};
+  QUIZ_ITEMS.filter(q=>q.lessonId===L.lesson.id).forEach(q=>{
+    const clean=L.firstTry.has(q.cardIdx);
+    if(!clean) S.sr[q.id]=[0,todayDay()];
+    else if(!S.sr[q.id]||S.sr[q.id][0]===0) S.sr[q.id]=[1,todayDay()+FC_DAYS[1]];
+  });
   S.done[L.lesson.id]=true; S.cur=null; save();
   const doneCount=ALL.filter(l=>S.done[l.id]).length;
   const u=L.lesson.unit;
@@ -2211,23 +2349,37 @@ function finish(){
   const n=nextLesson();
   document.getElementById('cta').onclick=()=> n?startLesson(n.id):leaveLesson();
 }
+function finishReview(){
+  runCleanups();
+  closePop();
+  const acc=L.total?Math.round(L.firstTry.size/L.total*100):100;
+  const dueNow=srLearnedDue().length;
+  const missed=[...L.missedLessons.values()];
+  const missedHtml=missed.length?`<div class="sr-missed"><b>Lessons to revisit</b><div class="sr-missed-list">${missed.map(l=>`<button type="button" class="btn repeat-lesson" data-variant="outline" data-size="sm" data-repeat-lesson="${esc(l.id)}">${I.undo}<span>Repeat: ${esc(l.title)}</span></button>`).join('')}</div></div>`:'';
+  const hasSaved=!!(S.sr&&Object.keys(S.sr).length);
+  app.innerHTML=`<div class="lesson wrap">
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="quit" aria-label="Back to map">${I.x}</button><div class="spacer"></div>${glossaryBtn('icon')}</div>
+    ${srFilterBar()}
+    <div class="done"><div class="trophy">${I.check}</div><h2>Review complete</h2><p>${L.total} question${L.total===1?'':'s'} reviewed</p>
+    <div class="tiles"><div class="tile"><small>First try</small><b>${acc}%</b></div><div class="tile"><small>Due now</small><b>${dueNow}</b></div></div>
+    ${missedHtml}<div class="fc-done-actions"><button type="button" class="btn cta" data-size="lg" id="sr-done">${L.scope==='due'?'Back to map':'Practice again'}</button>${hasSaved?'<button type="button" class="btn" data-variant="ghost" data-size="sm" id="sr-reset">Reset review schedule</button>':''}</div></div></div>`;
+  document.getElementById('quit').onclick=leaveLesson;
+  wireGlossaryTrigger();
+  wireReviewNav();
+  app.querySelectorAll('[data-repeat-lesson]').forEach(b=>b.onclick=()=>repeatLessonFromReview(b.dataset.repeatLesson));
+  document.getElementById('sr-done').onclick=()=>L.scope==='due'?leaveLesson():startReview(L.scope);
+  const rst=document.getElementById('sr-reset');
+  if(rst) rst.onclick=()=>{ if(confirm('Reset all spaced repetition review schedules?')){ delete S.sr; save(); startReview('due'); } };
+}
 /* A lesson or flashcard session is one browser history entry above the map,
    so the back button or gesture returns to the map instead of leaving the course. */
-function leaveLesson(){ if(history.state?.lesson) history.back(); else showHome(); }
+function leaveLesson(){ if(history.state?.lesson||history.state?.review) history.back(); else showHome(); }
 function leaveFlashcards(){ if(history.state?.flash) history.back(); else showHome(); }
 function showHome(){ runCleanups(); L=null; F=null; save(); renderHome(); window.scrollTo(0,0); }
-addEventListener('popstate',e=>{ if((L&&!e.state?.lesson)||(F&&!e.state?.flash)) showHome(); });
+addEventListener('popstate',e=>{ if((L&&!(L.mode==='review'?e.state?.review:e.state?.lesson))||(F&&!e.state?.flash)) showHome(); });
 function shuffle(a){ let b=a.slice(); do{ for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} }while(b.length>1 && b.every((v,k)=>v===k)); return b; }
 
 /* ---------- Flashcards & Leitner review ---------- */
-const FC_DAYS=[0,1,3,7,14,30];
-const todayDay=()=>Math.floor(Date.now()/86400000);
-function fcHash(s){
-  let h=0x811c9dc5;
-  const normS=plainText(s).toLowerCase().replace(/\s+/g,' ').trim();
-  for(let i=0;i<normS.length;i++){ h^=normS.charCodeAt(i); h=Math.imul(h,0x01000193); }
-  return (h>>>0).toString(16).padStart(8,'0').slice(0,6);
-}
 const AUTHORED_FC=ALL.flatMap(l=>(l.flashcards||[]).map(fc=>({
   id:`${l.id}:${fcHash(fc[0])}`, unitId:l.unit.id, lessonId:l.id, lessonTitle:l.title,
   color:l.unit.color, front:fc[0], back:fc[1], source:'lesson',
@@ -2409,7 +2561,7 @@ document.addEventListener('keydown',e=>{
     const b=app.querySelector(`.opt[data-i="${+e.key-1}"]`); if(b&&!b.disabled){ b.click(); return; }
     const ht=app.querySelector(`.panel svg [data-target-idx="${+e.key-1}"]`); if(ht&&!ht.classList.contains('is-gone')) ht.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   }
-  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term,.viz-ix,.viz-hit')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
+  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term,.viz-ix,.viz-hit,.fc-filter,.repeat-lesson,#sr-shuffle,#g-open')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
 });
 renderHome();
 
@@ -2598,6 +2750,16 @@ async function selfCheck(){
     look('glossary sidebar',gSidebar);
     closeSidebar();
     gSidebar.style.transition='';
+  }
+  if(QUIZ_ITEMS.length){
+    startReview('all');
+    look('review quiz');
+    answer(L.queue[0],false);
+    if(!document.getElementById('repeat-lesson')) fail('review quiz','missing Repeat lesson button after wrong answer');
+    look('review quiz feedback');
+    click(document.getElementById('repeat-lesson'));
+    if(!L||L.mode!=='lesson'||L.pos!==0) fail('review quiz','Repeat lesson button did not restart the source lesson');
+    L=null;
   }
   S=Object.assign(fresh(),orig,{cur:null}); save(); startLesson(ALL[0].id);
   const first=L.queue[0], total=L.queue.length;

@@ -2830,14 +2830,12 @@ test('rich glossary media renders, highlights, mounts interactive viz, and fits 
       await send('Emulation.setDeviceMetricsOverride', { width: vw, height: 860, deviceScaleFactor: 1, mobile: false })
       const sbBgs = []
       for (const dark of [false, true]) {
-        await evalJs(`(() => {
+        const sb = await evalJs(`(async () => {
           document.documentElement.classList.toggle('dark', ${dark})
           showHome()
-          document.getElementById('g-open').click()
-        })()`)
-        await sleep(300)
-        const sb = await evalJs(`(() => {
           const s = document.getElementById('g-sidebar')
+          document.getElementById('g-open').click()
+          await Promise.all(s.getAnimations().map(a => a.finished))
           const bg = getComputedStyle(s).backgroundColor
           const hljs = s.querySelectorAll('pre code [class^="hljs-"], pre code [class*=" hljs-"]').length
           const tabs = s.querySelectorAll('.viz-tab')
@@ -2848,7 +2846,7 @@ test('rich glossary media renders, highlights, mounts interactive viz, and fits 
             if (el.closest('pre')) return false
             const r = el.getBoundingClientRect()
             return r.width && (r.right > ${vw} + 1 || r.left < -1)
-          }).length
+          }).map(el => ({ tag: el.tagName, cls: el.className, l: Math.round(el.getBoundingClientRect().left), r: Math.round(el.getBoundingClientRect().right) }))
           const preOverflow = [...s.querySelectorAll('pre')].filter(p => p.scrollWidth > p.clientWidth + 1).length
           const hasImg = !!s.querySelector('dd img')
           const hasTbl = !!s.querySelector('dd .tbl')
@@ -2859,7 +2857,7 @@ test('rich glossary media renders, highlights, mounts interactive viz, and fits 
         assert.ok(sb.hljs > 0, `expected hljs tokens in sidebar at ${vw}px dark=${dark}`)
         assert.match(sb.noteAfter, /Indexed fast path/)
         assert.equal(sb.wAttr, '160')
-        assert.equal(sb.out, 0, `sidebar element overflowed at ${vw}px dark=${dark}`)
+        assert.deepEqual(sb.out, [], `sidebar element overflowed at ${vw}px dark=${dark}`)
         assert.equal(sb.preOverflow, 0, `sidebar pre overflowed at ${vw}px dark=${dark}`)
         assert.equal(sb.docSw <= vw, true, `document scrollWidth ${sb.docSw} > ${vw}`)
         assert.equal(sb.hasImg, true)
@@ -2922,4 +2920,588 @@ test('rich glossary media renders, highlights, mounts interactive viz, and fits 
       assert.equal(fcRes.sw <= vw, true)
     }
   })
+})
+
+test('static_viz_needs_step warns on long prose paired with static diagram and clears on 1-sentence or interactive step viz', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Half Adder',
+    logoHtml: 'Half <span>Adder</span>',
+    heading: 'From paper rules to logic gates',
+    subtitle: 'Interactive circuit walkthrough.',
+    storageKey: 'half-adder-warn-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Gates.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Adders | `circuit` | |\n')
+
+  const staticSvg = '<figure class="viz"><svg viewBox="0 0 320 120" role="img" aria-label="Half adder with inputs A and B feeding an XOR gate for Sum and an AND gate for Carry."><rect class="box" x="10" y="12" width="44" height="28" rx="6"/><text x="32" y="26" dy=".35em" text-anchor="middle">A</text><rect class="box" x="10" y="76" width="44" height="28" rx="6"/><text x="32" y="90" dy=".35em" text-anchor="middle">B</text><path class="edge" d="M54 26H110"/><rect class="box hi" x="112" y="10" width="90" height="32" rx="8"/><text x="157" y="26" dy=".35em" text-anchor="middle">XOR</text><path class="edge" d="M202 26H252"/><text x="278" y="26" dy=".35em">S</text><path class="edge" d="M54 90H110"/><rect class="box" x="112" y="74" width="90" height="32" rx="8"/><text x="157" y="90" dy=".35em" text-anchor="middle">AND</text><path class="edge" d="M202 90H252"/><text x="278" y="90" dy=".35em">C</text></svg><figcaption>One XOR for Sum, one AND for Carry.</figcaption></figure>'
+
+  // 1. Long multi-paragraph prose paired with multi-part static diagram triggers WARN
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Gates of an adder',
+    'id: u1l1',
+    'recap: A [[Half adder]] combines an [[XOR gate]] for Sum and an [[AND gate]] for Carry.',
+    'covers: Adders',
+    'terms:',
+    '- Half adder: Circuit adding two single bits into Sum and Carry.',
+    '- XOR gate: Outputs 1 when inputs differ.',
+    '- AND gate: Outputs 1 only when both inputs are 1.',
+    '',
+    '## learn: From rules to logic gates',
+    '<p>Now we turn the 2-bit addition table into our first adder circuit, the [[Half adder]]. It takes two single-bit inputs (`A` and `B`) and produces two outputs: `Sum` (`S`) and `Carry` (`C`).</p>',
+    '<p>Watch the rule pattern closely: output `S` becomes `1` only when inputs differ using the [[XOR gate]], whereas output `C` becomes `1` only when both inputs are `1` via the [[AND gate]].</p>',
+    staticSvg,
+    '',
+    '## mcq',
+    'q: Which gate produces the Carry output?',
+    'o:',
+    '- [x] AND',
+    '- [ ] XOR',
+    'hint: Carry is 1 only when both inputs are 1.',
+    'why: Only both-ones produces a carry out.',
+    '',
+    '## learn: Closing',
+    '<p>Next step.</p>',
+    '',
+  ].join('\n'))
+
+  const longBuild = lessons(root, 'build', 'course')
+  assert.equal(longBuild.code, 0, longBuild.out)
+  assert.match(longBuild.out, /WARN: .*learn card 1: learn card pairs long prose with a static diagram; convert it to an interactive/)
+
+  const longCheck = run(root, CHECK, 'course/index.html')
+  assert.equal(longCheck.code, 0, longCheck.out)
+  assert.match(longCheck.out, /WARN: lesson u1l1 card 1 \(learn\): learn card pairs long prose with a static diagram/)
+
+  // 2. Short 1-sentence lead-in before static diagram clears WARN
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Gates of an adder',
+    'id: u1l1',
+    'recap: A [[Half adder]] combines an [[XOR gate]] for Sum and an [[AND gate]] for Carry.',
+    'covers: Adders',
+    'terms:',
+    '- Half adder: Circuit adding two single bits into Sum and Carry.',
+    '- XOR gate: Outputs 1 when inputs differ.',
+    '- AND gate: Outputs 1 only when both inputs are 1.',
+    '',
+    '## learn: From rules to logic gates',
+    '<p>A [[Half adder]] wires inputs `A` and `B` into an [[XOR gate]] and an [[AND gate]].</p>',
+    staticSvg,
+    '',
+    '## mcq',
+    'q: Which gate produces the Carry output?',
+    'o:',
+    '- [x] AND',
+    '- [ ] XOR',
+    'hint: Carry is 1 only when both inputs are 1.',
+    'why: Only both-ones produces a carry out.',
+    '',
+    '## learn: Closing',
+    '<p>Next step.</p>',
+    '',
+  ].join('\n'))
+
+  const shortBuild = lessons(root, 'build', 'course')
+  assert.equal(shortBuild.code, 0, shortBuild.out)
+  assert.doesNotMatch(shortBuild.out, /^WARN:/m)
+
+  // 3. Interactive step walkthrough with 1-sentence lead-in passes with 0 WARN
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Gates of an adder',
+    'id: u1l1',
+    'recap: A [[Half adder]] combines an [[XOR gate]] for Sum and an [[AND gate]] for Carry.',
+    'covers: Adders',
+    'terms:',
+    '- Half adder: Circuit adding two single bits into Sum and Carry.',
+    '- XOR gate: Outputs 1 when inputs differ.',
+    '- AND gate: Outputs 1 only when both inputs are 1.',
+    '',
+    '## learn: From rules to logic gates',
+    '<p>Step through how a [[Half adder]] turns two input bits into Sum and Carry.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      caption: 'One XOR computes Sum; one AND computes Carry.',
+      steps: [
+        { note: 'Inputs `A` and `B` split toward both gates.', hi: ['inA', 'inB'], dim: ['xor', 'and', 'wXor', 'wAnd', 'outS', 'outC'] },
+        { note: 'The [[XOR gate]] outputs `S = 1` when `A` and `B` differ.', done: ['inA', 'inB'], hi: ['xor', 'wXor', 'outS'], dim: ['and', 'wAnd', 'outC'] },
+        { note: 'The [[AND gate]] outputs `C = 1` only when both `A` and `B` are `1`.', done: ['inA', 'inB', 'xor', 'wXor', 'outS'], hi: ['and', 'wAnd', 'outC'] },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 120" role="img" aria-label="Half adder wiring inputs A and B to XOR and AND gates."><g data-id="inA"><rect class="box" x="10" y="12" width="44" height="28" rx="6"/><text x="32" y="26" dy=".35em" text-anchor="middle">A</text></g><g data-id="inB"><rect class="box" x="10" y="76" width="44" height="28" rx="6"/><text x="32" y="90" dy=".35em" text-anchor="middle">B</text></g><g data-id="xor"><path class="edge" d="M54 26H110"/><path class="edge" d="M54 90H82V34H110"/><rect class="box" x="112" y="10" width="90" height="32" rx="8"/><text x="157" y="26" dy=".35em" text-anchor="middle">XOR (+)</text></g><path class="edge" data-id="wXor" d="M202 26H246"/><text class="mono" data-id="outS" x="252" y="26" dy=".35em">S = A^B</text><g data-id="and"><path class="edge" d="M54 90H110"/><path class="edge" d="M54 26H70V82H110"/><rect class="box" x="112" y="74" width="90" height="32" rx="8"/><text x="157" y="90" dy=".35em" text-anchor="middle">AND (·)</text></g><path class="edge" data-id="wAnd" d="M202 90H246"/><text class="mono" data-id="outC" x="252" y="90" dy=".35em">C = A·B</text></svg>',
+    '```',
+    '',
+    '## mcq',
+    'q: Which gate produces the Carry output?',
+    'o:',
+    '- [x] AND',
+    '- [ ] XOR',
+    'hint: Carry is 1 only when both inputs are 1.',
+    'why: Only both-ones produces a carry out.',
+    '',
+    '## learn: Closing',
+    '<p>Next step.</p>',
+    '',
+  ].join('\n'))
+
+  const stepBuild = lessons(root, 'build', 'course')
+  assert.equal(stepBuild.code, 0, stepBuild.out)
+  assert.doesNotMatch(stepBuild.out, /^WARN:/m)
+  const stepCheck = run(root, CHECK, 'course/index.html')
+  assert.equal(stepCheck.code, 0, stepCheck.out)
+  assert.doesNotMatch(stepCheck.out, /^WARN:/m)
+})
+
+test('interactive step and switch SVG <g data-id> groups and <text> highlights preserve children and pass Chrome selfcheck', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Step Groups',
+    logoHtml: 'Step <span>Groups</span>',
+    heading: 'Interactive step walkthrough',
+    subtitle: 'Highlighted SVG groups.',
+    storageKey: 'step-groups-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Circuit.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Adders | `circuit` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Half adder walkthrough',
+    'id: u1l1',
+    'recap: Follow Sum and Carry step by step with [[XOR gate]] and [[AND gate]].',
+    'covers: Adders',
+    'terms:',
+    '- XOR gate: Outputs 1 when inputs differ.',
+    '- AND gate: Outputs 1 only when both inputs are 1.',
+    '',
+    '## learn: Half adder circuit',
+    '<p>Step through both branches of the adder circuit.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      caption: 'Step-by-step circuit.',
+      steps: [
+        { note: 'The [[XOR gate]] computes Sum `S`.', hi: ['xor', 'outS'], dim: ['and', 'outC'] },
+        { note: 'The [[AND gate]] computes Carry `C`.', done: ['xor', 'outS'], hi: ['and', 'outC'] },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 110" role="img" aria-label="Half adder with grouped XOR and AND gates."><g data-id="xor"><rect class="box" x="40" y="10" width="90" height="32" rx="8"/><text x="85" y="26" dy=".35em" text-anchor="middle">XOR</text></g><text class="mono" data-id="outS" x="150" y="26" dy=".35em">S = A^B</text><g data-id="and"><rect class="box" x="40" y="62" width="90" height="32" rx="8"/><text x="85" y="78" dy=".35em" text-anchor="middle">AND</text></g><text class="mono" data-id="outC" x="150" y="78" dy=".35em">C = A·B</text></svg>',
+    '```',
+    '',
+    '## learn: Switch gate branch',
+    '<p>Compare branches inside grouped SVG nodes.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'switch',
+      caption: 'Switch active branch.',
+      views: [
+        { label: 'Sum', note: 'Highlights XOR group.', hi: ['gA'], dim: ['gB'] },
+        { label: 'Carry', note: 'Highlights AND group.', hi: ['gB'], dim: ['gA'] },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Two grouped gates XOR and AND."><g data-id="gA"><rect class="box" x="20" y="14" width="110" height="32" rx="8"/><text x="75" y="30" dy=".35em" text-anchor="middle">XOR</text></g><g data-id="gB"><rect class="box" x="190" y="14" width="110" height="32" rx="8"/><text x="245" y="30" dy=".35em" text-anchor="middle">AND</text></g></svg>',
+    '```',
+    '',
+    '## mcq',
+    'q: Which gate produces Carry?',
+    'o:',
+    '- [x] AND',
+    '- [ ] XOR',
+    'hint: Look at step 2.',
+    'why: Carry requires both inputs to be 1.',
+    '',
+  ].join('\n'))
+
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  const sc = lessons(root, 'selfcheck', 'course')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/)
+  assert.match(sc.out, /Resume OK\./)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    const res = await evalJs(`(() => {
+      startLesson('u1l1')
+      const snap = () => {
+        const xor = document.querySelector('[data-id="xor"]')
+        const and = document.querySelector('[data-id="and"]')
+        const outS = document.querySelector('[data-id="outS"]')
+        const outC = document.querySelector('[data-id="outC"]')
+        return {
+          xorRects: xor.querySelectorAll('rect').length,
+          xorText: xor.querySelector('text')?.textContent,
+          andRects: and.querySelectorAll('rect').length,
+          andText: and.querySelector('text')?.textContent,
+          xorHi: xor.classList.contains('is-hi'),
+          andHi: and.classList.contains('is-hi'),
+          outSHi: outS.classList.contains('is-hi'),
+          outSWeight: Number(getComputedStyle(outS).fontWeight),
+          outCWeight: Number(getComputedStyle(outC).fontWeight),
+          termCount: document.querySelectorAll('.viz-note .g-term[data-term-id]').length,
+        }
+      }
+      const s1 = snap()
+      document.querySelector('.viz-note .g-term')?.click()
+      const popHead = document.querySelector('#g-pop h4')?.textContent
+      document.getElementById('g-pop-close')?.click()
+      document.querySelector('[data-act="next"]').click()
+      const s2 = snap()
+      document.querySelector('[data-act="prev"]').click()
+      const s1Back = snap()
+
+      // Switch card
+      document.getElementById('cta').click()
+      const tabs = document.querySelectorAll('.viz-tab')
+      tabs[1].click()
+      const sw2 = {
+        gARects: document.querySelector('[data-id="gA"]').querySelectorAll('rect').length,
+        gAText: document.querySelector('[data-id="gA"] text')?.textContent,
+        gBHi: document.querySelector('[data-id="gB"]').classList.contains('is-hi'),
+      }
+      tabs[0].click()
+      const sw1 = {
+        gBRects: document.querySelector('[data-id="gB"]').querySelectorAll('rect').length,
+        gBText: document.querySelector('[data-id="gB"] text')?.textContent,
+        gAHi: document.querySelector('[data-id="gA"]').classList.contains('is-hi'),
+      }
+      return { s1, s2, s1Back, popHead, sw2, sw1 }
+    })()`)
+
+    assert.equal(res.s1.xorRects, 1)
+    assert.equal(res.s1.xorText, 'XOR')
+    assert.equal(res.s1.andRects, 1)
+    assert.equal(res.s1.andText, 'AND')
+    assert.equal(res.s1.xorHi, true)
+    assert.equal(res.s1.outSHi, true)
+    assert.ok(res.s1.outSWeight >= 600)
+    assert.ok(res.s1.outCWeight < 600)
+    assert.equal(res.s1.termCount, 1)
+    assert.equal(res.popHead, 'XOR gate')
+
+    assert.equal(res.s2.xorRects, 1, 'step 2 must not clobber <g> children')
+    assert.equal(res.s2.xorText, 'XOR')
+    assert.equal(res.s2.andHi, true)
+
+    assert.equal(res.s1Back.xorRects, 1, 'stepping back must not clobber <g> children')
+    assert.equal(res.s1Back.xorText, 'XOR')
+    assert.equal(res.s1Back.xorHi, true)
+
+    assert.equal(res.sw2.gARects, 1)
+    assert.equal(res.sw2.gAText, 'XOR')
+    assert.equal(res.sw2.gBHi, true)
+    assert.equal(res.sw1.gBRects, 1)
+    assert.equal(res.sw1.gBText, 'AND')
+    assert.equal(res.sw1.gAHi, true)
+  })
+})
+
+test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson on wrong/skip, and pass 360px/400px + selfcheck in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/)
+  assert.match(sc.out, /Played 21 cards in 4 lessons/)
+  assert.match(sc.out, /Resume OK\./)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    // 1. Fresh home map at 360px & 400px in light & dark modes
+    for (const vw of [360, 400]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: vw, height: 860, deviceScaleFactor: 1, mobile: false })
+      for (const dark of [false, true]) {
+        const home = await evalJs(`(() => {
+          document.documentElement.classList.toggle('dark', ${dark})
+          showHome()
+          const rv = document.getElementById('review-open')
+          const topOut = [...document.querySelectorAll('.topbar *')].filter(el => {
+            const r = el.getBoundingClientRect()
+            return r.width && (r.right > ${vw} + 1 || r.left < -1)
+          }).length
+          const rvRect = rv.getBoundingClientRect()
+          return {
+            hasReview: !!rv,
+            text: rv.textContent,
+            topOut,
+            rvOk: rvRect.left >= 0 && rvRect.right <= ${vw} + 1,
+            sw: document.documentElement.scrollWidth,
+          }
+        })()`)
+        assert.equal(home.hasReview, true)
+        assert.match(home.text, /Review quiz/)
+        assert.equal(home.topOut, 0)
+        assert.equal(home.rvOk, true)
+        assert.equal(home.sw <= vw, true)
+      }
+    }
+    await evalJs('document.documentElement.classList.remove("dark")')
+
+    // 2. Complete u1l1 with 1 missed quiz card (card 2 mcq) & rest clean -> 1 due, others Box 1
+    const afterU1L1 = await evalJs(`(() => {
+      startLesson('u1l1')
+      document.getElementById('cta').click() // learn card 1 -> mcq card 2
+      document.querySelector('.opt[data-i="0"]').click() // wrong option
+      document.getElementById('cta').click() // Check -> retry queued
+      document.getElementById('cta').click() // Got it -> card 3 fill
+      document.querySelector('.opt[data-i="0"]').click() // right
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // -> card 4 order
+      ;[0, 1, 2, 3].forEach(i => document.querySelector('#bank .chip[data-i="' + i + '"]').click())
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // -> card 5 type
+      const en = document.getElementById('entry')
+      en.value = 'ls -la'
+      en.dispatchEvent(new Event('input', { bubbles: true }))
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // -> mcq retry
+      document.querySelector('.opt[data-i="1"]').click() // right on retry
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // finish u1l1
+      showHome()
+      const srKeys = Object.keys(S.sr || {}).filter(k => k.startsWith('u1l1:'))
+      const dueCount = srKeys.filter(k => srMeta(k).due).length
+      const box1Count = srKeys.filter(k => S.sr[k][0] === 1).length
+      return {
+        srTotal: srKeys.length,
+        dueCount,
+        box1Count,
+        badge: document.querySelector('#review-open .review-due')?.textContent,
+      }
+    })()`)
+    assert.equal(afterU1L1.srTotal, 4)
+    assert.equal(afterU1L1.dueCount, 1)
+    assert.equal(afterU1L1.box1Count, 3)
+    assert.equal(afterU1L1.badge, '1 due')
+
+    // 3. Start u1l2 partially so S.cur exists, then open Review -> S.cur preserved, wrong shows Repeat lesson
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 860, deviceScaleFactor: 1, mobile: false })
+    const wrongReview = await evalJs(`(() => {
+      startLesson('u1l2')
+      document.getElementById('cta').click() // now S.cur = { id: 'u1l2', pos: 1 }
+      showHome()
+      document.getElementById('review-open').click()
+      const inReview = L.mode === 'review' && L.scope === 'due'
+      const curPreserved = S.cur?.id === 'u1l2' && S.cur?.pos === 1
+      const kicker = document.querySelector('.kicker')?.textContent
+      document.querySelector('.opt[data-i="0"]').click() // wrong answer in review
+      document.getElementById('cta').click()
+      const rep = document.getElementById('repeat-lesson')
+      const repRect = rep?.getBoundingClientRect()
+      return {
+        inReview,
+        curPreserved,
+        kicker,
+        hasRepeat: !!rep,
+        repeatText: rep?.textContent?.trim(),
+        repFits: repRect ? (repRect.left >= 0 && repRect.right <= 361) : false,
+        sw: document.documentElement.scrollWidth,
+      }
+    })()`)
+    assert.equal(wrongReview.inReview, true)
+    assert.equal(wrongReview.curPreserved, true)
+    assert.match(wrongReview.kicker, /Card types/)
+    assert.match(wrongReview.kicker, /Box 0/)
+    assert.equal(wrongReview.hasRepeat, true)
+    assert.match(wrongReview.repeatText, /Repeat lesson: Card types/)
+    assert.equal(wrongReview.repFits, true)
+    assert.equal(wrongReview.sw <= 360, true)
+
+    // Clicking Repeat lesson restarts u1l1 from card 1; then check Skip in review also shows Repeat lesson
+    const repeatAndSkip = await evalJs(`(() => {
+      document.getElementById('repeat-lesson').click()
+      const restarted = { mode: L.mode, id: L.lesson?.id, pos: L.pos }
+      showHome()
+      startReview('due')
+      document.getElementById('skipbtn').click()
+      const skipRep = document.getElementById('repeat-lesson')?.textContent?.trim()
+      return { restarted, skipRep }
+    })()`)
+    assert.deepEqual(repeatAndSkip.restarted, { mode: 'lesson', id: 'u1l1', pos: 0 })
+    assert.match(repeatAndSkip.skipRep, /Repeat lesson: Card types/)
+
+    // 4. Answering right on first try advances Box 0 -> Box 1 without Repeat lesson, survives reload, shows All caught up
+    const passReview = await evalJs(`(() => {
+      showHome()
+      startReview('due')
+      const srId = L.queue[0]._srId
+      document.querySelector('.opt[data-i="1"]').click() // right answer on first try
+      document.getElementById('cta').click()
+      const hasRepeatOnRight = !!document.getElementById('repeat-lesson')
+      const entry = S.sr[srId]
+      const note = document.getElementById('fb').textContent
+      document.getElementById('cta').click() // finishReview
+      const doneHead = document.querySelector('.done h2')?.textContent
+      return { srId, hasRepeatOnRight, entry, note, doneHead, today: todayDay() }
+    })()`)
+    assert.equal(passReview.hasRepeatOnRight, false)
+    assert.equal(passReview.entry[0], 1)
+    assert.ok(passReview.entry[1] > passReview.today)
+    assert.match(passReview.note, /Next review in 1 day \(Box 1\)/)
+    assert.equal(passReview.doneHead, 'Review complete')
+
+    await send('Page.reload')
+    for (let i = 0; i < 40; i++) {
+      if (await evalJs("document.readyState === 'complete' && !!document.getElementById('review-open')")) break
+      await sleep(50)
+    }
+    const afterReload = await evalJs(`(() => {
+      const cardText = document.getElementById('review-open').textContent
+      document.getElementById('review-open').click()
+      const emptyHead = document.querySelector('.done h2')?.textContent
+      const emptySub = document.querySelector('.done p')?.textContent
+      const altText = document.getElementById('sr-alt')?.textContent
+      return { cardText, emptyHead, emptySub, altText, boxAfterReload: S.sr[${JSON.stringify(passReview.srId)}]?.[0] }
+    })()`)
+    assert.match(afterReload.cardText, /All caught up/)
+    assert.equal(afterReload.emptyHead, 'All caught up')
+    assert.match(afterReload.emptySub, /Next review in 1 day/)
+    assert.equal(afterReload.altText, 'Practice learned quizzes')
+    assert.equal(afterReload.boxAfterReload, 1)
+
+    // 5. Review complete screen after a miss lists Repeat: <Lesson> and resetLessons clears S.sr keys
+    const missedSummary = await evalJs(`(() => {
+      startReview('learned')
+      // Miss question 0, then advance through remaining items via Skip/retry or jump to finish check cleanly
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click()
+      // Walk remaining queue cleanly using skip on retries or right answer on retries so finishReview runs
+      while (L && L.queue[L.pos]) {
+        if (L.phase === 'answer') document.getElementById('skipbtn').click()
+        document.getElementById('cta').click()
+      }
+      const heading = document.querySelector('.done h2')?.textContent
+      const missedBtn = document.querySelector('[data-repeat-lesson]')
+      const missedLabel = missedBtn?.textContent?.trim()
+      missedBtn.click()
+      const restartedId = L.lesson?.id
+      const restartedMode = L.mode
+      showHome()
+      const u1l1KeysBefore = Object.keys(S.sr || {}).filter(k => k.startsWith('u1l1:')).length
+      resetLessons([ALL[0]])
+      const u1l1KeysAfter = Object.keys(S.sr || {}).filter(k => k.startsWith('u1l1:')).length
+      return { heading, missedLabel, restartedId, restartedMode, u1l1KeysBefore, u1l1KeysAfter }
+    })()`)
+    assert.equal(missedSummary.heading, 'Review complete')
+    assert.match(missedSummary.missedLabel, /Repeat: Card types/)
+    assert.equal(missedSummary.restartedId, 'u1l1')
+    assert.equal(missedSummary.restartedMode, 'lesson')
+    assert.ok(missedSummary.u1l1KeysBefore > 0)
+    assert.equal(missedSummary.u1l1KeysAfter, 0)
+  })
+})
+
+test('mcq distractor warnings flag meta giveaways, lopsided or self-justifying right options, and clear on balanced plausible choices', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'MCQ Distractors',
+    logoHtml: 'MCQ <span>Distractors</span>',
+    heading: 'Checking option balance',
+    subtitle: 'Distractor quality test.',
+    storageKey: 'mcq-distractor-warn-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Caching.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Caching | `cache` | |\n')
+
+  const header = [
+    '# Read-through cache',
+    'id: u1l1',
+    'recap: A [[cache]] serves hits from memory and backfills storage on a miss.',
+    'covers: Caching',
+    'terms:',
+    '- Cache: Stores recent query results in fast memory to avoid repeated storage reads.',
+    '',
+    '## learn: How reads behave',
+    '<p>A [[cache]] checks memory before hitting storage, records a miss, and backfills fresh entries for subsequent reads.</p>',
+    '',
+  ]
+
+  // 1. Weak meta option, lopsided long right option, and solo self-justifying right option all trigger WARN
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    ...header,
+    '## mcq',
+    'q: Which actions can a [[cache]] perform on a miss?',
+    'o:',
+    '- [x] Query storage and save the entry',
+    '- [ ] Flush old entries to disk',
+    '- [ ] All of the above',
+    'why: A miss reads backing storage and stores the fetched row.',
+    '',
+    '## mcq',
+    'q: Why store read results in the [[cache]]?',
+    'o:',
+    '- [ ] Skip writes',
+    '- [x] Serve repeated reads directly from fast memory without hitting slow backing storage',
+    '- [ ] Drop indexes',
+    'why: Fast in-memory lookups avoid repeated round trips to backing storage.',
+    '',
+    '## mcq',
+    'q: What keeps stale data bounded in a [[cache]]?',
+    'o:',
+    '- [x] Entries expire because a per-key timeout evicts old rows',
+    '- [ ] Keys grow monotonically with reads',
+    '- [ ] Writes append rows without deleting',
+    'why: Per-key timeouts bound how long stale values stay cached.',
+    '',
+  ].join('\n'))
+
+  const badBuild = lessons(root, 'build', 'course')
+  assert.equal(badBuild.code, 0, badBuild.out)
+  assert.match(badBuild.out, /WARN: .*mcq card 2: mcq option "All of the above" is a meta giveaway/)
+  assert.match(badBuild.out, /WARN: .*mcq card 3: correct mcq option \(\d+ chars\) is much longer than every distractor/)
+  assert.match(badBuild.out, /WARN: .*mcq card 4: only the correct mcq option justifies itself inline/)
+
+  const badCheck = run(root, CHECK, 'course/index.html')
+  assert.equal(badCheck.code, 0, badCheck.out)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 2 \(mcq\): mcq option "All of the above" is a meta giveaway/)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 3 \(mcq\): correct mcq option \(\d+ chars\) is much longer than every distractor/)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 4 \(mcq\): only the correct mcq option justifies itself inline/)
+
+  // 2. Balanced, plausible options with matched length/phrasing produce 0 WARN lines
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    ...header,
+    '## mcq',
+    'q: What does a read-through [[cache]] do first on a miss?',
+    'o:',
+    '- [x] Queries storage, saves the row, then returns it',
+    '- [ ] Returns an empty response and schedules a backfill',
+    '- [ ] Reads an expired slot while refreshing in front',
+    'why: Read-through fetches from backing storage synchronously, saves the value, then responds.',
+    '',
+    '## mcq',
+    'q: Why store read results in the [[cache]]?',
+    'o:',
+    '- [ ] Avoid persisting updates to backing storage',
+    '- [x] Serve repeated reads from memory without storage',
+    '- [ ] Bypass validation before writing new records',
+    'why: Fast in-memory lookups avoid repeated round trips to backing storage.',
+    '',
+    '## mcq',
+    'q: Why do entries stop returning stale data after updates?',
+    'o:',
+    '- [x] Because a per-key expiry removes old rows on timeout',
+    '- [ ] Because storage writes rewrite every index on disk',
+    '- [ ] Because reads validate checksums against all nodes',
+    'why: Per-key expiry clears older rows once their lifetime ends.',
+    '',
+  ].join('\n'))
+
+  const cleanBuild = lessons(root, 'build', 'course')
+  assert.equal(cleanBuild.code, 0, cleanBuild.out)
+  assert.doesNotMatch(cleanBuild.out, /^WARN:/m, cleanBuild.out)
+
+  const cleanCheck = run(root, CHECK, 'course/index.html')
+  assert.equal(cleanCheck.code, 0, cleanCheck.out)
+  assert.doesNotMatch(cleanCheck.out, /^WARN:/m, cleanCheck.out)
 })
