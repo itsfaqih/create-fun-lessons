@@ -97,7 +97,10 @@
 .cfl .hl { background: rgb(250 204 21 / 18%); border-radius: 3px; box-shadow: inset 2px 0 0 rgb(250 204 21 / 70%); padding: 0 2px; }
 .cfl .blank {
   display: inline-grid; min-width: 7.5ch; border-bottom: 2px dashed #facc15; color: #facc15; text-align: center; vertical-align: bottom;
+  transition: color 0.2s, border-color 0.2s;
 }
+.cfl .blank.is-filled { border-bottom-style: solid; border-bottom-color: rgb(250 204 21 / 60%); }
+.cfl .blank.is-done { color: var(--ok); border-bottom: 2px solid var(--ok); min-width: 0; padding: 0 4px; }
 .cfl .blank > * { grid-area: 1 / 1; transition: opacity 0.2s; }
 
 /* Options */
@@ -125,6 +128,34 @@
 .cfl .opt.is-wrong .key { background: var(--bad-fill); border-color: var(--bad-fill); color: var(--on-fill); }
 .cfl .opt.is-gone { opacity: 0.45; box-shadow: none; }
 .cfl .opt.is-gone .label { text-decoration-color: currentColor; }
+
+/* Sentence cloze, matching template.html p.cloze + .blank.slot */
+.cfl p.cloze { font-size: 16.5px; line-height: 2.05; margin: 0 0 14px; color: var(--foreground); }
+.cfl p.cloze .blank.slot {
+  display: inline-block; min-width: 60px; padding: 0 6px; margin: 0 1px; text-align: center;
+  border-bottom: 2px dashed var(--muted-foreground); border-radius: 4px 4px 0 0;
+  font-weight: 500; color: var(--foreground); vertical-align: baseline;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.cfl p.cloze .blank.slot.is-next { background: var(--warn-soft); border-bottom-color: var(--warn); }
+.cfl p.cloze .blank.slot.is-filled { background: var(--muted); border-bottom-style: solid; border-bottom-color: var(--foreground); }
+.cfl p.cloze .blank.slot.is-done { color: var(--ok-text); background: var(--ok-soft); border-bottom-style: solid; border-bottom-color: var(--ok); }
+.cfl p.cloze .blank.slot.is-wrong { color: var(--bad-text); background: var(--bad-soft); border-bottom-style: solid; border-bottom-color: var(--bad); text-decoration: line-through; }
+
+/* Assist row (Hint left, Skip right), matching template.html .assist */
+.cfl .assist { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.cfl .assist .skipbtn { margin-left: auto; }
+
+/* Typed answer entry, matching template.html .entry */
+.cfl .entry {
+  background: var(--card); border: 1px solid var(--input); border-radius: var(--radius);
+  margin-top: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  display: flex; align-items: center; gap: 8px; padding: 0 12px;
+}
+.cfl .entry:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent); }
+.cfl .entry input { border: 0; background: none; color: var(--foreground); font: inherit; font-size: 15.5px; padding: 10px 0; outline: 0; width: 100%; }
+.cfl .entry.is-right { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); background: var(--ok-soft); }
 
 /* Hints */
 .cfl .hintbtn svg { width: 16px; height: 16px; color: var(--warn); }

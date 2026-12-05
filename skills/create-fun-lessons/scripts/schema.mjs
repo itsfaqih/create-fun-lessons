@@ -125,11 +125,21 @@ export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } =
   if (!Array.isArray(UNITS) || !UNITS.length) scope('UNITS', 'empty')
   if (!Array.isArray(GLOSSARY)) scope('GLOSSARY', 'must be an array of [term, meaning]')
   else GLOSSARY.forEach((g, i) => {
-    if (!Array.isArray(g) || g.length !== 2) return scope(`GLOSSARY[${i}]`, 'must be [term, meaning]')
-    for (const s of g) if (typeof s === 'string') {
+    if (!Array.isArray(g) || g.length !== 2 || !str(g[0]) || !str(g[1])) return scope(`GLOSSARY[${i}]`, 'must be [term, meaning]')
+    for (const s of g) {
       for (const p of shownProblems(s)) problems.push({ scope: `GLOSSARY[${i}]`, msg: p.msg, shown: true })
       checkTermLinks(s, { forbidden: 'a glossary entry', err: msg => problems.push({ scope: `GLOSSARY[${i}]`, msg, shown: true }) })
     }
+    const def = g[1]
+    checkSvg(def, msg => scope(`GLOSSARY[${i}]`, msg))
+    checkViz(def, (msg, find, shown) => problems.push({ scope: `GLOSSARY[${i}]`, find, msg, ...(shown && { shown }) }), languages, null, { forbidTermLinks: 'a glossary entry' })
+    for (const m of def.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) {
+      const l = m[1]
+      if (l !== undefined && !['text', 'code', 'shell'].includes(l) && !loaded(l, languages))
+        scope(`GLOSSARY[${i}]`, `lang "${l}" is not a highlight.js language this page loads; use text, code, shell, a bundled name, or add it to course.json's languages`)
+    }
+    for (const m of def.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
+      checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => problems.push({ scope: `GLOSSARY[${i}]`, find, msg }))
   })
 
   const glossary = buildGlossaryIndex(GLOSSARY)
@@ -163,6 +173,29 @@ export function validateLesson(l, { languages = [], glossary } = {}) {
   if (typeof l?.recap === 'string') {
     for (const p of shownProblems(l.recap)) problems.push({ lesson, field: 'recap', msg: p.msg, shown: true })
     checkTermLinks(l.recap, { glossary, err: (msg, find) => problems.push({ lesson, field: 'recap', find, msg }) })
+  }
+  if (l?.flashcards !== undefined) {
+    if (!Array.isArray(l.flashcards) || !l.flashcards.length) {
+      problems.push({ lesson, field: 'flashcards', msg: 'flashcards must be a non-empty list of [front, back] pairs' })
+    } else {
+      const seenFronts = new Set()
+      l.flashcards.forEach((fc, i) => {
+        if (!Array.isArray(fc) || fc.length !== 2 || !str(fc[0]) || !str(fc[1])) {
+          problems.push({ lesson, field: 'flashcards', msg: `flashcard ${i + 1} must be [front, back] non-empty strings` })
+          return
+        }
+        for (const s of fc) {
+          for (const p of shownProblems(s)) problems.push({ lesson, field: 'flashcards', msg: p.msg, shown: true })
+          checkTermLinks(s, {
+            forbidden: 'a flashcard (cards flip on tap)',
+            err: (msg, find) => problems.push({ lesson, field: 'flashcards', find, msg }),
+          })
+        }
+        const frontText = plainHtml(fc[0]), normFront = frontText.toLowerCase()
+        if (seenFronts.has(normFront)) problems.push({ lesson, field: 'flashcards', find: frontText, msg: `duplicate flashcard front "${frontText}" in this lesson` })
+        else seenFronts.add(normFront)
+      })
+    }
   }
   if (!Array.isArray(l?.cards) || !l.cards.length) { err('no cards'); return problems }
   const n = l.cards.length
@@ -287,8 +320,19 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v)
 const num = v => typeof v === 'number' && Number.isFinite(v)
 const IDENT = /^[A-Za-z_]\w*$/
 const STATE_ID = /^[A-Za-z_][\w-]*$/
-const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'widget'])
+const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'arithmetic', 'widget'])
 const PARAM_KINDS = new Set(['cells', 'bars', 'line', 'custom'])
+
+// Parse an arithmetic row into right-aligned column cells (index 0 = rightmost / LSB),
+// stripping only leading spaces/empty cells so trailing shifts stay intact.
+function parseArithRow(raw) {
+  let arr
+  if (typeof raw === 'string') arr = [...raw].map(c => (c === ' ' ? '' : c))
+  else if (Array.isArray(raw) && raw.every(x => typeof x === 'string')) arr = raw.map(x => x.trim())
+  else return null
+  while (arr.length && arr[0] === '') arr.shift()
+  return arr.length ? arr.reverse() : null
+}
 
 export function encodeSpec(obj) {
   return JSON.stringify(obj)
@@ -338,6 +382,8 @@ export function extractVizFigures(html) {
 export function mapVizHtml(type, spec, fn) {
   if (!isObj(spec)) return
   if (type === 'step' && Array.isArray(spec.steps)) {
+    spec.steps.forEach((st, i) => { if (isObj(st) && typeof st.note === 'string') st.note = fn(st.note, `steps[${i}].note`) })
+  } else if (type === 'arithmetic' && Array.isArray(spec.steps)) {
     spec.steps.forEach((st, i) => { if (isObj(st) && typeof st.note === 'string') st.note = fn(st.note, `steps[${i}].note`) })
   } else if (type === 'inspect' && isObj(spec.items)) {
     for (const [k, item] of Object.entries(spec.items)) {
@@ -621,7 +667,7 @@ function simulateChallenge(type, spec, goal, solution, err) {
   if (!evalExpr(g.ast, { state, steps, lastEvent })) err('goal is not satisfied after running solution', 'solution')
 }
 
-function checkViz(html, err, languages, glossary) {
+function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
   for (const fig of extractVizFigures(html)) {
     const pfx = `interactive visual (${fig.type})`
     if (!VIZ_TYPES.has(fig.type)) { err(`unknown interactive visual type "${fig.type}"`); continue }
@@ -631,7 +677,7 @@ function checkViz(html, err, languages, glossary) {
     if (!isObj(spec)) { err(`${pfx} data-spec must be a JSON object`); continue }
     mapVizHtml(fig.type, spec, val => {
       for (const p of shownProblems(val, 'html')) err(p.msg, undefined, true)
-      checkTermLinks(val, { glossary, err: (msg, find) => err(msg, find) })
+      checkTermLinks(val, { glossary, forbidden: forbidTermLinks, err: (msg, find) => err(msg, find) })
       return val
     })
     const svgIds = extractSvgIds(fig.svg)
@@ -821,6 +867,154 @@ function checkViz(html, err, languages, glossary) {
           if (!str(msg)) err(`${pfx}: blocked["${k}"] must be a non-empty string`)
         }
       }
+    } else if (fig.type === 'arithmetic') {
+      if (fig.svg) { err(`${pfx}: builds its own <svg>; remove the inline <svg> section`); continue }
+      if (!str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+      let rawPanels
+      if (spec.panels !== undefined) {
+        if (spec.operands !== undefined) err(`${pfx}: do not mix top-level operands with panels`)
+        if (!Array.isArray(spec.panels) || spec.panels.length < 1 || spec.panels.length > 2) {
+          err(`${pfx}: panels needs 1–2 entries`)
+          continue
+        }
+        rawPanels = spec.panels
+      } else {
+        rawPanels = [spec]
+      }
+      const maxColsAllowed = rawPanels.length > 1 ? 10 : 16
+      const panelMeta = []
+      rawPanels.forEach((p, pi) => {
+        const pp = spec.panels !== undefined ? `${pfx}: panel ${pi + 1}: ` : `${pfx}: `
+        if (!isObj(p)) {
+          err(`${pp}must be an object`)
+          panelMeta.push({ cols: 0, partialsCount: 0, hasCarry: false })
+          return
+        }
+        if (p.title !== undefined && !str(p.title)) err(`${pp}title must be a non-empty string`)
+        if (!str(p.op) || p.op.trim().length > 4) err(`${pp}op must be a 1–4 character operator string (e.g. "+", "−", "×")`)
+        let opRows = []
+        if (!Array.isArray(p.operands) || p.operands.length < 2 || p.operands.length > 4) {
+          err(`${pp}operands needs 2–4 rows`)
+        } else {
+          opRows = p.operands.map((r, ri) => {
+            const pr = parseArithRow(r)
+            if (!pr) err(`${pp}operand ${ri + 1} must be a non-empty string or list of strings`)
+            return pr
+          }).filter(Boolean)
+        }
+        if (p.carries !== undefined && p.borrows !== undefined) err(`${pp}use carries or borrows, not both`)
+        let carryRow = null
+        for (const key of ['carries', 'borrows']) {
+          if (p[key] !== undefined) {
+            const pr = parseArithRow(p[key])
+            if (!pr) err(`${pp}${key} must be a non-empty string or list of strings`)
+            else carryRow = pr
+          }
+        }
+        let partRows = []
+        if (p.partials !== undefined) {
+          if (!Array.isArray(p.partials) || p.partials.length < 1 || p.partials.length > 4) {
+            err(`${pp}partials needs 1–4 rows`)
+          } else {
+            partRows = p.partials.map((r, ri) => {
+              const pr = parseArithRow(r)
+              if (!pr) err(`${pp}partial ${ri + 1} must be a non-empty string or list of strings`)
+              return pr
+            }).filter(Boolean)
+          }
+        }
+        if (p.partialOp !== undefined && (!str(p.partialOp) || p.partialOp.trim().length > 4)) {
+          err(`${pp}partialOp must be a 1–4 character operator string`)
+        }
+        let resRow = null
+        if (p.result !== undefined) {
+          resRow = parseArithRow(p.result)
+          if (!resRow) err(`${pp}result must be a non-empty string or list of strings`)
+        }
+        let placesRow = null
+        if (p.places !== undefined) {
+          if (!Array.isArray(p.places) || !p.places.length || !p.places.every(x => typeof x === 'string') || !(placesRow = parseArithRow(p.places))) {
+            err(`${pp}places must be a non-empty list of strings`)
+          }
+        }
+        if (p.rowLabels !== undefined && (!Array.isArray(p.rowLabels) || !p.rowLabels.every(x => typeof x === 'string') || p.rowLabels.length > (Array.isArray(p.operands) ? p.operands.length : 0))) {
+          err(`${pp}rowLabels must be a list of strings (at most one per operand)`)
+        }
+        if (p.partialLabels !== undefined && (!Array.isArray(p.partials) || !Array.isArray(p.partialLabels) || !p.partialLabels.every(x => typeof x === 'string') || p.partialLabels.length > p.partials.length)) {
+          err(`${pp}partialLabels must be a list of strings (at most one per partial)`)
+        }
+        if (p.resultLabel !== undefined && (p.result === undefined || !str(p.resultLabel))) {
+          err(`${pp}resultLabel requires result and a non-empty string`)
+        }
+        const allRows = [...opRows, ...(carryRow ? [carryRow] : []), ...partRows, ...(resRow ? [resRow] : []), ...(placesRow ? [placesRow] : [])]
+        const cols = allRows.length ? Math.max(...allRows.map(r => r.length)) : 0
+        if (cols > maxColsAllowed) err(`${pp}has ${cols} columns; at most ${maxColsAllowed} fit ${rawPanels.length > 1 ? 'per side-by-side panel' : 'on a phone'}`)
+        const checkColList = (list, name) => {
+          if (list === undefined) return
+          if (!Array.isArray(list) || !list.every(c => Number.isInteger(c) && c >= 0 && c < cols)) {
+            err(`${pp}${name} must list 0-based column indices (0 = rightmost) below ${cols}`)
+          }
+        }
+        checkColList(p.hi, 'hi')
+        checkColList(p.crossed, 'crossed')
+        if (p.drop !== undefined && p.result === undefined) err(`${pp}drop requires result`)
+        checkColList(p.drop, 'drop')
+        panelMeta.push({ cols, partialsCount: Array.isArray(p.partials) ? p.partials.length : 0, hasCarry: carryRow !== null })
+      })
+      if (spec.steps !== undefined) {
+        if (!Array.isArray(spec.steps) || spec.steps.length < 2) {
+          err(`${pfx}: steps needs 2+ entries`)
+        } else {
+          const maxColsAll = panelMeta.length ? Math.max(...panelMeta.map(m => m.cols)) : 0
+          spec.steps.forEach((st, i) => {
+            const sp = `${pfx}: step ${i + 1}`
+            if (!isObj(st)) return err(`${sp} must be an object`)
+            if (!str(st.note)) err(`${sp} needs a note`)
+            let targetPanel = null
+            if (st.panel !== undefined) {
+              if (!Number.isInteger(st.panel) || st.panel < 0 || st.panel >= panelMeta.length) {
+                err(`${sp} panel must be 0${panelMeta.length > 1 ? `–${panelMeta.length - 1}` : ''}`)
+              } else {
+                targetPanel = st.panel
+              }
+              if (st.cols !== undefined) err(`${sp}: do not combine panel with cols`)
+            }
+            if (st.cols !== undefined) {
+              if (st.col !== undefined) err(`${sp}: do not combine col with cols`)
+              if (!Array.isArray(st.cols) || st.cols.length !== panelMeta.length) {
+                err(`${sp} cols must list one column index (or null) per panel`)
+              } else {
+                st.cols.forEach((c, pi) => {
+                  if (c !== null && (!Number.isInteger(c) || c < 0 || c >= panelMeta[pi].cols)) {
+                    err(`${sp} cols[${pi}] must be null or a 0-based column index below ${panelMeta[pi].cols}`)
+                  }
+                })
+              }
+            }
+            const boundCols = targetPanel !== null ? panelMeta[targetPanel].cols : maxColsAll
+            if (st.col !== undefined && (!Number.isInteger(st.col) || st.col < 0 || (boundCols > 0 && st.col >= boundCols))) {
+              err(`${sp} col must be a 0-based column index${boundCols > 0 ? ` below ${boundCols}` : ''}`)
+            }
+            if (st.carry !== undefined) {
+              const okIdx = v => Number.isInteger(v) && v >= 0 && (boundCols === 0 || v < boundCols)
+              if (typeof st.carry !== 'boolean' && !okIdx(st.carry) && !(Array.isArray(st.carry) && st.carry.every(okIdx))) {
+                err(`${sp} carry must be boolean or 0-based column index/list below ${boundCols}`)
+              }
+            }
+            if (st.partial !== undefined) {
+              const targets = targetPanel !== null ? [panelMeta[targetPanel]] : panelMeta
+              const maxP = Math.max(0, ...targets.map(m => m.partialsCount))
+              if (!maxP) err(`${sp} names partial on a panel without partials`)
+              else if (!Number.isInteger(st.partial) || st.partial < 0 || st.partial >= maxP) {
+                err(`${sp} partial must be an integer 0–${maxP - 1}`)
+              }
+            }
+            if (st.row !== undefined && !['operands', 'result', 'all'].includes(st.row)) {
+              err(`${sp} row must be "operands", "result", or "all"`)
+            }
+          })
+        }
+      }
     } else if (fig.type === 'widget') {
       if (!str(spec.script)) err(`${pfx}: requires a non-empty script`)
       else try { new Function('ctx', spec.script) } catch (e) { err(`${pfx}: script syntax error: ${e.message}`) }
@@ -994,4 +1188,313 @@ function closest(word, options) {
   }
   const w = word.toLowerCase()
   return options.reduce((best, o) => dist(w, o.toLowerCase()) < dist(w, best.toLowerCase()) ? o : best, options[0] ?? '')
+}
+
+const SKIP_ACRONYMS = new Set([
+  'OK', 'ID', 'VS', 'EG', 'IE', 'AM', 'PM', 'US', 'UK', 'TV',
+  'NO', 'YES', 'ALL', 'ANY', 'THE', 'FOR', 'YOU', 'ARE', 'ONE', 'TWO',
+  'NEW', 'OLD', 'END', 'TIP', 'NOTE', 'WARN', 'FAIL', 'PASS', 'TRUE', 'FALSE',
+  'NULL', 'NONE', 'TODO', 'UNIT', 'CARD', 'STEP', 'PREV', 'NEXT', 'SKIP', 'HINT',
+  'BACK', 'DONE', 'PLAY', 'STOP', 'OPEN', 'EDIT', 'SAVE', 'LOAD', 'COPY', 'PASTE',
+  'RESET', 'START', 'CHECK', 'CLOSE', 'ERROR', 'RETRY', 'WRONG', 'RIGHT',
+])
+const SKIP_CODE_WORDS = new Set([
+  'true', 'false', 'null', 'undefined', 'nan', 'text', 'code', 'shell',
+  'return', 'const', 'let', 'var', 'function', 'async', 'await', 'import', 'export', 'from', 'class', 'new', 'this',
+  'if', 'else', 'for', 'while',
+])
+
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const isAcronymToken = w => /^[A-Z][A-Z0-9_-]{1,9}$/.test(w) && (w.match(/[A-Z]/g)?.length ?? 0) >= 2 && !SKIP_ACRONYMS.has(w)
+const expandedInline = (text, acr) => new RegExp(`(?:[A-Za-z][A-Za-z'-]*\\s+){1,6}\\(${escRe(acr)}\\)|\\b${escRe(acr)}\\s*\\([^)]{4,}\\)`).test(text)
+
+function termPattern(term) {
+  if (typeof term !== 'string' || term.length < 2 || !/[a-z0-9]/i.test(term)) return null
+  const allCaps = term === term.toUpperCase() && /[A-Z]/.test(term)
+  return new RegExp(`(^|[^a-z0-9_])(${escRe(term)})(?=$|[^a-z0-9_])`, allCaps ? 'g' : 'gi')
+}
+
+function matchesTerm(text, term) {
+  const re = termPattern(term)
+  return re ? re.test(text) : false
+}
+
+function stripHtmlTags(html, tags) {
+  let s = String(html ?? '')
+  for (const tag of tags) s = s.replace(new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}>`, 'gi'), ' ')
+  return s
+}
+
+const stripTermSpans = html => String(html ?? '').replace(/<span\b(?:[^>"']|"[^"]*"|'[^']*')*\bclass\s*=\s*(?:"[^"]*\bg-term\b[^"]*"|'[^']*\bg-term\b[^']*')(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/span>/gi, ' ')
+const plainUnlinkedProse = html => plainHtml(stripTermSpans(stripHtmlTags(html, ['pre', 'code', 'svg', 'button', 'a', 'script', 'style'])))
+
+function extractSvgPlain(html) {
+  const parts = []
+  for (const [svg] of String(html ?? '').matchAll(/<svg\b[\s\S]*?<\/svg>/gi)) {
+    const aria = /\baria-label\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(svg)
+    if (aria) parts.push(decode(aria[1] ?? aria[2]))
+    parts.push(plainHtml(svg))
+  }
+  return parts.join(' ')
+}
+
+function extractVizPlain(html) {
+  const parts = []
+  for (const fig of extractVizFigures(html)) {
+    if (fig.caption) parts.push(plainHtml(fig.caption))
+    if (!fig.specAttr) continue
+    let spec
+    try { spec = decodeSpec(fig.specAttr) } catch { continue }
+    if (!isObj(spec)) continue
+    mapVizHtml(fig.type, spec, s => { parts.push(plainHtml(s)); return s })
+    for (const k of ['ariaLabel', 'code', 'output', 'title', 'markLabel', 'resultLabel']) {
+      if (typeof spec[k] === 'string') parts.push(spec[k])
+    }
+    for (const k of ['controls', 'items', 'pointers', 'bars', 'xLabels', 'states', 'events', 'operands', 'places', 'rowLabels', 'partialLabels']) {
+      if (Array.isArray(spec[k])) parts.push(JSON.stringify(spec[k]))
+    }
+    if (Array.isArray(spec.panels)) parts.push(JSON.stringify(spec.panels))
+  }
+  return parts.join(' ')
+}
+
+function extractTermLinks(html) {
+  const out = []
+  const scan = s => {
+    for (const [tag] of String(s ?? '').matchAll(/<span\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+      const clsM = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+      if (!clsM || !(clsM[1] ?? clsM[2]).split(/\s+/).includes('g-term')) continue
+      const termM = /\bdata-term\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+      const term = termM ? decode(termM[1] ?? termM[2]).trim().toLowerCase() : ''
+      if (term) out.push(term)
+    }
+  }
+  scan(html)
+  for (const fig of extractVizFigures(html)) {
+    if (!fig.specAttr) continue
+    let spec
+    try { spec = decodeSpec(fig.specAttr) } catch { continue }
+    if (isObj(spec)) mapVizHtml(fig.type, spec, s => { scan(s); return s })
+  }
+  return out
+}
+
+function extractAcronyms(text) {
+  const seen = new Set()
+  for (const m of String(text ?? '').matchAll(/\b([A-Z][A-Z0-9_-]{1,9})\b/g)) {
+    if (isAcronymToken(m[1])) seen.add(m[1])
+  }
+  return [...seen]
+}
+
+function extractCodeTerms(html) {
+  const stripped = stripHtmlTags(html, ['pre', 'svg', 'figcaption'])
+  const out = []
+  for (const m of stripped.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/gi)) {
+    const tok = decode(m[1].replace(/<[^>]*>/g, '')).trim().replace(/\(\)$/, '')
+    if (tok.length < 3 || !/[A-Za-z]/.test(tok)) continue
+    if (!/^(?:--?[A-Za-z][\w-]*|[A-Za-z_][\w./-]*)$/.test(tok)) continue
+    const low = tok.toLowerCase()
+    if (SKIP_CODE_WORDS.has(low) || /^v\d+$/i.test(tok) || /^[a-z]\d+$/i.test(tok) || /^0[bxo][0-9a-f_]+$/i.test(tok)) continue
+    out.push(tok)
+  }
+  return out
+}
+
+// Audit glossary link usage and check whether concepts, acronyms, and code terms
+// appearing in quizzes were introduced in a prior learn card or defined in terms:.
+export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
+  const entries = [], byLow = new Map()
+  if (Array.isArray(GLOSSARY)) {
+    for (const g of GLOSSARY) {
+      if (!Array.isArray(g) || g.length !== 2 || typeof g[0] !== 'string') continue
+      const term = plainHtml(g[0]), low = term.toLowerCase()
+      if (!term || byLow.has(low)) continue
+      const defPlain = typeof g[1] === 'string'
+        ? `${plainHtml(stripHtmlTags(g[1], ['svg']))} ${extractSvgPlain(g[1])} ${extractVizPlain(g[1])}`.trim()
+        : ''
+      const entry = { term, low, defPlain, linkedCount: 0, linkedInLearn: 0, firstLearnPos: null, firstLearnWhere: null, firstQuizPos: null, firstQuizWhere: null }
+      byLow.set(low, entry)
+      entries.push(entry)
+    }
+  }
+
+  const entriesByLen = [...entries].sort((a, b) => b.term.length - a.term.length)
+  const allGlossaryCorpus = entries.map(e => `${e.term} ${e.defPlain}`).join(' ').toLowerCase()
+  const allGlossaryAcronyms = new Set(entries.flatMap(e => [...extractAcronyms(e.term), ...extractAcronyms(e.defPlain)]))
+  const warnings = [], warnedAcronyms = new Set(), warnedCodeTerms = new Set()
+  const taughtAcronyms = new Set()
+  let taughtLearnCorpus = '', pos = 0, flashcards = 0, lessonCount = 0, unlinkedQuizMentions = 0
+
+  const countLinks = html => {
+    for (const low of extractTermLinks(html)) {
+      const e = byLow.get(low)
+      if (e) e.linkedCount++
+    }
+  }
+
+  const checkUnlinkedField = ({ lesson, card, t, field, htmlList }) => {
+    if (!entriesByLen.length || !htmlList.length) return
+    const linkedHere = new Set(htmlList.flatMap(extractTermLinks))
+    let rem = htmlList.map(plainUnlinkedProse).join(' ')
+    for (const e of entriesByLen) {
+      if (linkedHere.has(e.low)) continue
+      const re = termPattern(e.term)
+      if (!re) continue
+      const m = re.exec(rem)
+      if (!m) continue
+      unlinkedQuizMentions++
+      warnings.push({
+        lesson,
+        ...(card !== undefined && { card, t }),
+        field,
+        find: m[2],
+        kind: 'unlinked_in_quiz',
+        msg: `glossary term "${e.term}" appears unlinked in ${field}; wrap it as [[${e.term}]] so learners can hover it`,
+      })
+      rem = rem.replace(termPattern(e.term), '$1 ')
+    }
+  }
+
+  for (const u of Array.isArray(UNITS) ? UNITS : []) {
+    for (const l of Array.isArray(u?.lessons) ? u.lessons : []) {
+      lessonCount++
+      if (Array.isArray(l?.flashcards)) flashcards += l.flashcards.length
+      for (const [ci, c] of (Array.isArray(l?.cards) ? l.cards : []).entries()) {
+        if (!c || typeof c !== 'object') continue
+        pos++
+        if (c.t === 'learn') {
+          const h = typeof c.h === 'string' ? c.h : '', body = typeof c.body === 'string' ? c.body : ''
+          const learnPlain = `${plainHtml(h)} ${plainHtml(stripHtmlTags(body, ['svg']))} ${extractSvgPlain(body)} ${extractVizPlain(body)}`
+          taughtLearnCorpus += ` ${learnPlain.toLowerCase()}`
+          for (const acr of extractAcronyms(learnPlain)) taughtAcronyms.add(acr)
+          const markLearn = entry => {
+            if (entry.firstLearnPos === null) {
+              entry.firstLearnPos = pos
+              entry.firstLearnWhere = `lesson ${l.id} learn card ${ci + 1}`
+              taughtLearnCorpus += ` ${entry.term.toLowerCase()} ${entry.defPlain.toLowerCase()}`
+              for (const acr of [...extractAcronyms(entry.term), ...extractAcronyms(entry.defPlain)]) taughtAcronyms.add(acr)
+            }
+          }
+          for (const low of [...extractTermLinks(h), ...extractTermLinks(body)]) {
+            const e = byLow.get(low)
+            if (e) { e.linkedCount++; e.linkedInLearn++; markLearn(e) }
+          }
+          for (const e of entries) if (e.firstLearnPos === null && matchesTerm(learnPlain, e.term)) markLearn(e)
+          continue
+        }
+
+        const htmlFields = [c.q, c.why, c.expect, ...(Array.isArray(c.hint) ? c.hint : c.hint ? [c.hint] : [])].filter(s => typeof s === 'string')
+        for (const f of htmlFields) countLinks(f)
+        if (c.t !== 'mcq' && Array.isArray(c.o)) for (const o of c.o) if (typeof o === 'string') countLinks(o)
+
+        const quizFields = [
+          ['q', typeof c.q === 'string' ? [c.q] : []],
+          ['expect', typeof c.expect === 'string' ? [c.expect] : []],
+          ['hint', (Array.isArray(c.hint) ? c.hint : typeof c.hint === 'string' ? [c.hint] : []).filter(s => typeof s === 'string')],
+          ['why', typeof c.why === 'string' ? [c.why] : []],
+        ]
+        for (const [field, list] of quizFields) {
+          if (!list.length) continue
+          const fieldLinks = list.flatMap(extractTermLinks)
+          const fieldProsePlain = list.map(plainUnlinkedProse).join(' ')
+          for (const e of entries) {
+            if (e.firstLearnPos === null && e.firstQuizPos === null && (fieldLinks.includes(e.low) || matchesTerm(fieldProsePlain, e.term))) {
+              e.firstQuizPos = pos
+              e.firstQuizWhere = { lesson: l.id, card: ci, t: c.t, field }
+            }
+          }
+          checkUnlinkedField({ lesson: l.id, card: ci, t: c.t, field, htmlList: list })
+        }
+
+        const qHtml = typeof c.q === 'string' ? c.q : ''
+        const qProsePlain = plainHtml(stripHtmlTags(qHtml, ['pre', 'code', 'svg']))
+        const qVisualAndTargets = `${extractSvgPlain(qHtml)} ${extractVizPlain(qHtml)} ${Array.isArray(c.targets) ? c.targets.join(' ') : ''}`
+        for (const [field, list, extra] of [
+          ['q', typeof c.q === 'string' ? [c.q] : [], qVisualAndTargets],
+          ['expect', typeof c.expect === 'string' ? [c.expect] : [], ''],
+          ['hint', (Array.isArray(c.hint) ? c.hint : typeof c.hint === 'string' ? [c.hint] : []).filter(s => typeof s === 'string'), ''],
+          ['why', typeof c.why === 'string' ? [c.why] : [], ''],
+        ]) {
+          if (!list.length && !extra) continue
+          const fieldPlain = list.map(s => plainHtml(stripHtmlTags(s, ['pre', 'code', 'svg']))).join(' ')
+          for (const acr of extractAcronyms(`${fieldPlain} ${extra}`)) {
+            if (!taughtAcronyms.has(acr) && !allGlossaryAcronyms.has(acr) && !expandedInline(fieldPlain, acr) && !expandedInline(qProsePlain, acr) && !warnedAcronyms.has(acr)) {
+              warnedAcronyms.add(acr)
+              warnings.push({ lesson: l.id, card: ci, t: c.t, field, find: acr, kind: 'unexplained_acronym', msg: `acronym "${acr}" appears in quiz without appearing in a prior learn card or terms:; explain it first or add it to terms:` })
+            }
+          }
+        }
+
+        const cardLocalCorpus = `${typeof c.code === 'string' ? c.code : ''} ${extractSvgPlain(qHtml)} ${extractVizPlain(qHtml)}`.toLowerCase()
+        const codeSources = [qHtml]
+        if (c.t === 'mcq' && Array.isArray(c.o) && Number.isInteger(c.a) && typeof c.o[c.a] === 'string') codeSources.push(c.o[c.a])
+        for (const tok of codeSources.flatMap(extractCodeTerms)) {
+          if (isAcronymToken(tok)) {
+            if (!taughtAcronyms.has(tok) && !allGlossaryAcronyms.has(tok) && !expandedInline(qProsePlain, tok) && !warnedAcronyms.has(tok)) {
+              warnedAcronyms.add(tok)
+              warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'q', find: tok, kind: 'unexplained_acronym', msg: `acronym "${tok}" appears in quiz without appearing in a prior learn card or terms:; explain it first or add it to terms:` })
+            }
+            continue
+          }
+          const lowTok = tok.toLowerCase()
+          const segs = lowTok.split(/[^\w-]+/).filter(s => s.length >= 3)
+          const covered = s => taughtLearnCorpus.includes(s) || cardLocalCorpus.includes(s) || allGlossaryCorpus.includes(s)
+          if (!covered(lowTok) && (!segs.length || !segs.every(covered)) && !warnedCodeTerms.has(lowTok)) {
+            warnedCodeTerms.add(lowTok)
+            warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'q', find: tok, kind: 'unexplained_code_term', msg: `code term "${tok}" appears in quiz without appearing in a prior learn card or terms:; teach it first or add it to terms:` })
+          }
+        }
+      }
+      if (typeof l?.recap === 'string') {
+        countLinks(l.recap)
+        checkUnlinkedField({ lesson: l.id, field: 'recap', htmlList: [l.recap] })
+        const recapPlain = plainHtml(l.recap)
+        taughtLearnCorpus += ` ${recapPlain.toLowerCase()}`
+        for (const acr of extractAcronyms(recapPlain)) taughtAcronyms.add(acr)
+      }
+    }
+  }
+
+  if (entries.length === 0 && lessonCount > 0) {
+    warnings.push({ scope: 'GLOSSARY', kind: 'no_glossary_terms', msg: 'no glossary terms defined; add terms: to lessons and link key concepts with [[Term]]' })
+  }
+  let linked = 0, introducedInLearn = 0, linkedInLearn = 0
+  const unlinkedTerms = [], unlinkedInLearnTerms = []
+  for (const e of entries) {
+    if (e.linkedCount > 0) {
+      linked++
+      if (e.linkedInLearn > 0) linkedInLearn++
+      else {
+        unlinkedInLearnTerms.push(e.term)
+        warnings.push({ scope: 'GLOSSARY', kind: 'unlinked_in_learn', msg: `glossary term "${e.term}" is never linked inline with [[${e.term}]] in any learn card` })
+      }
+    } else {
+      unlinkedTerms.push(e.term)
+      warnings.push({ scope: 'GLOSSARY', kind: 'unused_term', msg: `glossary term "${e.term}" is never linked inline with [[${e.term}]] in any lesson` })
+    }
+    if (e.firstLearnPos !== null) introducedInLearn++
+    if (e.firstQuizWhere) {
+      warnings.push({
+        ...e.firstQuizWhere,
+        kind: 'quiz_before_learn_term',
+        msg: e.firstLearnWhere
+          ? `glossary term "${e.term}" is quizzed before ${e.firstLearnWhere} introduces it`
+          : `glossary term "${e.term}" appears in a quiz before any learn card introduces it`,
+      })
+    }
+  }
+  return {
+    stats: { total: entries.length, linked, introducedInLearn, linkedInLearn, unlinkedTerms, unlinkedInLearnTerms, unlinkedQuizMentions, flashcards },
+    warnings,
+  }
+}
+
+export function formatGlossaryStats(stats) {
+  const fc = stats.flashcards > 0 ? ` · ${stats.flashcards} flashcard${stats.flashcards === 1 ? '' : 's'}` : ''
+  if (!stats.total) return `Glossary: 0 terms defined${fc}`
+  const pct = Math.round((stats.linked / stats.total) * 100)
+  const inLearn = stats.linkedInLearn ?? stats.introducedInLearn
+  const quizGap = stats.unlinkedQuizMentions > 0 ? ` · ${stats.unlinkedQuizMentions} unlinked quiz/recap mention${stats.unlinkedQuizMentions === 1 ? '' : 's'}` : ''
+  return `Glossary: ${stats.linked}/${stats.total} terms linked (${pct}%), ${inLearn}/${stats.total} in learn cards${quizGap}${fc}`
 }

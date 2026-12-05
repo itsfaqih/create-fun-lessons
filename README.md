@@ -2,7 +2,7 @@
 
 # create-fun-lessons
 
-An agent skill that turns a codebase, library or topic into a course on one HTML page. The course has a lesson map of short units, quick cards with instant feedback, and a syllabus that proves the whole subject is covered. It takes a learner from zero to contributor.
+An agent skill that turns any topic, book, document, or codebase into a course on one HTML page. The course has a lesson map of short units, quick cards with instant feedback, and a syllabus that proves the whole subject is covered.
 
 ## What you get
 
@@ -49,11 +49,11 @@ Use the skills directory your agent reads from.
 
 ## Use
 
-Open your agent in the repo you want to learn and ask for a course:
+Open your AI agent and ask for a course on whatever you want to learn:
 
-> Make me a course on this repo, from zero to contributor.
+> Make me a course on behavioral economics, from basics to real decisions.
 
-It also works for a library ("Make me a course on the public API of this package") or a topic ("Teach me SQL window functions as fun lessons"). The skill triggers on requests for game-like lessons, a quiz, or interactive exercises.
+It works for any subject ("Teach me how memory works as fun lessons"), a PDF or book ("Turn this handbook into an interactive course"), a library ("Make me a course on the public API of this package"), or a codebase ("Make me a course on this repo so I can start contributing"). The skill triggers on requests for game-like lessons, a quiz, or interactive exercises.
 
 The agent then:
 

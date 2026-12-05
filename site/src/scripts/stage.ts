@@ -1,9 +1,10 @@
 // A small player for the page's demos. Each demo is a `.ss-stage` element
 // whose scene state lives in data attributes; CSS draws every state and its
 // transitions. A script sets attributes over time, presses targets and moves
-// a touch or arrow pointer. A demo plays once when it scrolls into view,
-// resets while fully off screen, and under reduced motion shows its poster
-// (the finished state) without playing.
+// a touch or arrow pointer. By default a demo plays once when it scrolls into
+// view (pass `loop: true` for explanatory before/after demos that should
+// cycle), resets while fully off screen, and under reduced motion shows its
+// poster (the finished state) without playing.
 
 type Value = string | number | boolean | null | undefined
 export type Attrs = Record<string, Value>
@@ -83,6 +84,10 @@ type Options = {
   script: (a: Act) => Promise<void>
   /** Draws the scene from its data attributes; runs after every change. */
   render?: (root: HTMLElement, data: DOMStringMap) => void
+  /** Loop continuously while in view (for before/after explanatory demos). */
+  loop?: boolean
+  /** Hold duration (ms) on the final frame before restarting a loop. */
+  loopPauseMs?: number
 }
 
 export function stage(root: HTMLElement, opts: Options) {
@@ -96,7 +101,9 @@ export function stage(root: HTMLElement, opts: Options) {
     clear()
     apply(root, attrs)
     root.querySelectorAll<HTMLElement>('[data-type]').forEach((el) => el.style.removeProperty('--n'))
-    // Jump to the state without transitions: it happens off screen or as the poster.
+    root.querySelectorAll<HTMLElement>('[data-pressed]').forEach((el) => delete el.dataset.pressed)
+    root.querySelectorAll<HTMLElement>('[data-down]').forEach((el) => delete el.dataset.down)
+    // Jump to the state without transitions: it happens off screen, between loops, or as the poster.
     root.dataset.snap = ''
     render()
     void root.offsetWidth
@@ -107,12 +114,21 @@ export function stage(root: HTMLElement, opts: Options) {
 
   async function play() {
     if (reducedQuery.matches) return toPoster()
-    state = 'playing'
+    if (state !== 'playing') return
     ctl = new AbortController()
+    const act = new Act(root, ctl.signal, render)
     try {
-      await opts.script(new Act(root, ctl.signal, render))
-      root.dataset.mark = 'end'
-      state = 'done'
+      do {
+        await opts.script(act)
+        root.dataset.mark = 'end'
+        if (!opts.loop) {
+          state = 'done'
+          break
+        }
+        await act.wait(opts.loopPauseMs ?? 2600)
+        reset(opts.initial)
+        await act.wait(60)
+      } while (!ctl.signal.aborted)
     } catch (e) {
       if (!(e instanceof Aborted)) throw e
     }

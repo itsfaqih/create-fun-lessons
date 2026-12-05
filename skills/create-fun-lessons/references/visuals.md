@@ -18,9 +18,10 @@ Patterns for drawing a concept inside a card: static diagrams, charts, and illus
 | two branches or a before/after tradeoff | [Interactive: Switch](#switch) |
 | inputs affecting cells, bars, curves, or shapes | [Interactive: Param](#param) |
 | a lifecycle with valid and blocked transitions | [Interactive: Machine](#machine) |
+| vertical column-by-column arithmetic (addition, subtraction, carry/borrow, 2's complement, multiplication, base comparison) | [Arithmetic](#arithmetic) |
 | custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
 
-A visual earns its card when the learner would otherwise hold the picture in their head. Put it in a `learn` card's `body`, or in a quiz `q` after the question text, so the learner reads or manipulates the picture to answer. In a static `mcq` or `hotspot` quiz, draw every part neutrally: a highlighted box gives the answer away.
+A visual earns its card when the learner would otherwise hold the picture in their head. Place it inside a `learn` card's `body`, inside a quiz `q` after the question text so the learner reads or manipulates the diagram to answer, or indented inside a `terms:` glossary entry so the sidebar, inline term popovers, and glossary flashcards show the illustration or interactive visual too. In a static `mcq` or `hotspot` quiz, keep every candidate box styled neutrally so the diagram reveals nothing early.
 
 ## The frame
 
@@ -185,8 +186,8 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body o
 
 - **Target elements by `data-id`.** Give any SVG `<rect>`, `<path>`, `<text>`, or `<g>` a `data-id="name"` attribute so `step`, `inspect`, `switch`, `param` (`custom`), `machine`, or `hotspot` can highlight, dim, hide, or update it.
 - **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
-- **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
-- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, or `machine` whenever one fits; `scripts/schema.mjs` validates their `data-id` references, expressions, code lines, and transitions at build time. Use `widget` only when a concept needs custom scripted drawing.
+- **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
+- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, or `arithmetic` whenever one fits so `scripts/schema.mjs` validates `data-id` references, expressions, code lines, columns, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
 
 ### Step
 
@@ -324,6 +325,101 @@ Finite-state simulator (2–5 states, 1–4 events) with auto-laid-out SVG (or c
     { "from": "half", "event": "fail", "to": "open", "note": "Probe failed." }
   ],
   "blocked": { "open:ok": "Wait for cooldown before probing." }
+}
+```
+````
+
+### Arithmetic
+
+Auto-rendered vertical stacked paper math on a 320-unit viewBox (no `<svg>` section). Supports single calculations or two side-by-side `"panels"` with aligned horizontal rules and a dashed divider, either static or with interactive step-by-step right-to-left column highlighting (`Prev` / `Next` / `Play` + `←` / `→`).
+
+- **Right-aligned columns (`0` = rightmost / LSB).** Each row (`operands[i]`, `carries`/`borrows`, `partials[i]`, `result`, `places`) is either a string (one character per column; `' '` leaves a cell blank, leading spaces trim, and trailing spaces like `"111  "` or `"23 "` preserve left shifts) or a string array (for multi-character tokens such as `["4", "12"]` or `["-8", "4", "2", "1"]`). Up to `16` columns fit in a single panel (`10` per panel side-by-side).
+- **Panel fields.** Required: `"op"` (`1–4` chars; `"-"` renders as `"−"`, `"*"` as `"×"`) and `"operands"` (`2–4` rows). Optional: `"title"`, `"places"` (array of column headers), `"carries"` or `"borrows"` (mutually exclusive), `"crossed"` (0-based column indices in `operands[0]` struck through when borrowed), `"partials"` (`1–4` partial product rows) + `"partialOp"` (defaults to `"+"` when 2+ partials), `"result"`, `"drop"` (result column indices styled as discarded overflow), `"hi"` (static highlighted column indices), and right-margin `"rowLabels"`, `"partialLabels"`, `"resultLabel"`. Put `"?"` in any cell to render a neutral dashed blank for quiz cards.
+- **Side-by-side panels.** Put 1–2 panel objects in `"panels": [ ... ]` instead of top-level operand fields.
+- **Stepping (`"steps"`, 2+ entries).** Each step requires `"note"` (HTML + `` `code` `` + `[[Term]]`). Optional fields: `"col"` (active 0-based column index from the right), `"panel"` (`0` or `1` to target one side-by-side panel), `"cols"` (array of per-panel column indices or `null` to advance panels together or freeze a panel once done), `"carry"` (`false` to suppress auto carry-out on a step, or explicit column index/list), `"partial"` (0-based partial row index), and `"row"` (`"operands"`, `"result"`, or `"all"`). Carries draw a right-to-left arc (`col` → `col + 1`); borrows draw a left-to-right arc (`col + 1` → `col`). Omit `"steps"` for a clean static stacked figure.
+
+Side-by-side base comparison with synchronized column stepping:
+
+````md
+```viz
+{
+  "type": "arithmetic",
+  "caption": "Compare carries in base 10 (`27 + 15 = 42`) and base 2 (`1011 + 0110 = 10001`).",
+  "ariaLabel": "Side-by-side stacked addition of 27 plus 15 in base 10 and 1011 plus 0110 in base 2.",
+  "panels": [
+    { "title": "Base 10", "carries": "1 ", "operands": ["27", "15"], "op": "+", "result": "42" },
+    { "title": "Base 2", "carries": "111  ", "operands": ["1011", "0110"], "op": "+", "result": "10001" }
+  ],
+  "steps": [
+    { "cols": [0, 0], "note": "Ones place: base 10 `7 + 5 = 12` carries `1` ten left; base 2 `1 + 0 = 1` needs no carry." },
+    { "cols": [1, 1], "note": "Next place: base 10 adds `1 + 2 + 1 = 4` (`42`); base 2 `1 + 1 = 2` hits its limit and carries `1` left." },
+    { "panel": 1, "col": 2, "note": "Base 2 fours: `1 + 0 + 1 = 2`, writing `0` and carrying `1` to eights." },
+    { "panel": 1, "col": 3, "note": "Base 2 eights: `1 + 1 + 0 = 2`, writing `0` and carrying `1` to sixteens." },
+    { "panel": 1, "col": 4, "note": "Final carry drops into the sixteens place: `10001`." }
+  ]
+}
+```
+````
+
+Subtraction with borrows and struck digits:
+
+````md
+```viz
+{
+  "type": "arithmetic",
+  "caption": "Borrowing 1 ten from the tens column.",
+  "ariaLabel": "Vertical subtraction of 52 minus 17 equals 35 with a borrow from tens to ones.",
+  "borrows": ["4", "12"],
+  "operands": ["52", "17"],
+  "crossed": [0, 1],
+  "op": "−",
+  "result": "35",
+  "steps": [
+    { "col": 0, "note": "`2 < 7`, so borrow `1` ten: `5` becomes `4`, `2` becomes `12`, and `12 − 7 = 5`." },
+    { "col": 1, "note": "Subtract the tens column using the adjusted `4`: `4 − 1 = 3`, giving `35`." }
+  ]
+}
+```
+````
+
+Static 4-bit 2's complement addition with place weights, row labels, and dropped overflow bit:
+
+````md
+```viz
+{
+  "type": "arithmetic",
+  "caption": "In 4-bit 2's complement, the 5th carry bit is dropped and the remaining bits equal `+4`.",
+  "ariaLabel": "4-bit two's complement addition of 0110 (+6) plus 1110 (-2) equals 0100 (+4) with dropped carry bit 1.",
+  "places": ["-8", "4", "2", "1"],
+  "carries": "111  ",
+  "operands": ["0110", "1110"],
+  "rowLabels": ["(+6)", "(−2)"],
+  "op": "+",
+  "result": "10100",
+  "drop": [4],
+  "resultLabel": "(+4)"
+}
+```
+````
+
+Multi-digit multiplication with shifted partial products:
+
+````md
+```viz
+{
+  "type": "arithmetic",
+  "caption": "Each digit of `14` produces a shifted partial product.",
+  "ariaLabel": "Vertical multiplication of 23 times 14 with partial products 92 and 230 summing to 322.",
+  "operands": ["23", "14"],
+  "op": "×",
+  "partials": ["92", "23 "],
+  "partialLabels": ["4 × 23", "10 × 23"],
+  "result": "322",
+  "steps": [
+    { "partial": 0, "note": "Multiply `23` by the ones digit `4`: `4 × 23 = 92`." },
+    { "partial": 1, "note": "Multiply `23` by the tens digit `1` (shifted one place left): `10 × 23 = 230`." },
+    { "row": "result", "note": "Add the partial products: `92 + 230 = 322`." }
+  ]
 }
 ```
 ````

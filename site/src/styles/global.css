@@ -24,6 +24,18 @@
   --shadow-ground: 0 0 0 1px rgb(0 0 0 / 6%), 0 24px 48px -24px rgb(0 0 0 / 16%);
   --gutter: clamp(16px, 4vw, 40px);
   --max: 1200px;
+  /* Shared motion token scale (MOTION.md) */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 450ms;
+  --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -86,12 +98,6 @@ code, kbd, pre { font-family: var(--mono); }
 :focus-visible { outline: 2px solid color-mix(in oklab, var(--ink) 40%, transparent); outline-offset: 3px; border-radius: 4px; }
 
 .wrap { max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding-inline: var(--gutter); }
-
-.eyebrow {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 14px; font-weight: 500; color: var(--ink-2); margin: 0 0 16px;
-}
-.eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
 
 h1, h2, h3 { font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
 h2 { font-size: clamp(32px, 4.2vw, 48px); line-height: 1.06; }

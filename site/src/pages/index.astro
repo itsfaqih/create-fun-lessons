@@ -1,24 +1,886 @@
 ---
 import Base from '../layouts/Base.astro'
 import Nav from '../components/Nav.astro'
-import Hero from '../components/Hero.astro'
+import Install from '../components/Install.astro'
 import HowItWorks from '../components/HowItWorks.astro'
-import CardTypes from '../components/CardTypes.astro'
-import Progress from '../components/Progress.astro'
 import Coverage from '../components/Coverage.astro'
+import Progress from '../components/Progress.astro'
 import Closing from '../components/Closing.astro'
+import P from '../components/ProductIcon.astro'
 ---
 <Base
-  title="create-fun-lessons"
-  description="An agent skill that turns a codebase, library or topic into a one-page HTML course: a lesson map, quick cards with instant feedback, hints, retries, overall progress, and a syllabus that proves full coverage."
+  title="Turn any topic into a course | create-fun-lessons"
+  description="Turn any topic, doc, or repo into a one-page interactive HTML course with your AI agent. Verified coverage. Install in one command."
 >
   <Nav />
-  <main>
-    <Hero />
+
+  <main class="pg">
+    <!-- HERO: Playable mini-course matching template.html + subtle Bayer dither field -->
+    <section class="pg-hero" id="top">
+      <div class="pg-dither-wrap" aria-hidden="true">
+        <canvas id="pg-dither"></canvas>
+      </div>
+      <div class="wrap pg-hero-grid">
+        <div class="pg-hero-copy">
+          <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
+          <p class="lede pg-in" style="--i:1">
+            Stop skimming notes you forget the next day. Point your AI agent at a book, a PDF, a new field,
+            or a codebase to build one interactive HTML course with instant feedback and verified full coverage.
+          </p>
+          <div class="pg-get pg-in" style="--i:2">
+            <Install />
+            <p class="pg-then">Run once to install, then ask your agent: <q>Make me a course on behavioral economics so I can spot everyday biases.</q></p>
+          </div>
+        </div>
+
+        <!-- Live playable course player (fixed height, pinned footer -> 0px layout shift) -->
+        <div class="pg-player-shell pg-in" style="--i:1">
+          <div class="pg-player-head">
+            <div class="pg-player-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="pg-player-url">how-memory-works/index.html</span>
+            <span class="pg-live-pill"><i></i>Try it live</span>
+          </div>
+
+          <div class="cfl pg-player" id="pg-hero-player">
+            <div class="pg-lesson-top">
+              <span class="pg-step-label" data-step-label>Card 1 of 3</span>
+              <div class="progress pg-prog"><span data-prog-fill style="width: 33%"></span></div>
+              <button type="button" class="pg-reset-mini" data-reset-lesson title="Restart mini lesson">Reset</button>
+            </div>
+
+            <div class="pg-panel-body">
+              <!-- Card 1: Fill the blank (real p.cloze + .blank.slot) -->
+              <div class="pg-slide is-active" data-slide="0">
+                <div class="kicker">Fill the blank</div>
+                <div class="q">Complete the core rule behind spaced repetition.</div>
+                <p class="cloze">
+                  Review an idea right before you <span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span> it.
+                </p>
+                <div class="options" data-h1-opts>
+                  <button type="button" class="opt pg-opt-btn" data-val="forget" data-right="1"><span class="key">1</span><span class="label">forget</span></button>
+                  <button type="button" class="opt pg-opt-btn" data-val="highlight"><span class="key">2</span><span class="label">highlight</span></button>
+                  <button type="button" class="opt pg-opt-btn" data-val="re-read"><span class="key">3</span><span class="label">re-read</span></button>
+                </div>
+                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Effortful recall just as a memory starts to fade strengthens it the most.</div></div></div>
+              </div>
+
+              <!-- Card 2: Tap the diagram (real .viz hotspot) -->
+              <div class="pg-slide" data-slide="1">
+                <div class="kicker">Tap the diagram</div>
+                <div class="q">Tap the 2 habits that move facts into long-term memory.</div>
+                <div class="viz pg-viz-play">
+                  <svg viewBox="0 0 320 74" role="group" aria-label="Five study habits">
+                    {[
+                      { i: 0, ch: 'Skim', x: 8 },
+                      { i: 1, ch: 'Recall', x: 70 },
+                      { i: 2, ch: 'Space', x: 132 },
+                      { i: 3, ch: 'Cram', x: 194 },
+                      { i: 4, ch: 'Copy', x: 256 },
+                    ].map((c) => (
+                      <g class="pg-cell" data-cell={c.i} tabindex="0" role="button" aria-pressed="false" aria-label={c.ch}>
+                        <rect class="box" x={c.x} y="12" width="56" height="40" rx="8" />
+                        <text x={c.x + 28} y="32" dy=".35em" text-anchor="middle">{c.ch}</text>
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+                <p class="pg-crit">Tap 2 habits in the diagram.</p>
+                <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spreading sessions apart beat passive review.</div></div></div>
+              </div>
+
+              <!-- Card 3: Interactive challenge (real .viz-ix + .viz-ctrls + .viz-out) -->
+              <div class="pg-slide" data-slide="2">
+                <div class="kicker">Interactive challenge</div>
+                <div class="q">Adjust reviews and spacing to reach at least 85% recall on day 14.</div>
+                <div class="viz viz-ix">
+                  <div class="viz-stage">
+                    <svg viewBox="0 0 320 62" aria-hidden="true">
+                      <text class="sub" x="10" y="18">Day 1</text>
+                      <rect class="box is-hi" x="10" y="26" width="88" height="24" rx="6" />
+                      <text x="54" y="38" dy=".35em" text-anchor="middle">95%</text>
+                      <text class="sub" x="116" y="18">Day 7</text>
+                      <rect class="box" data-ch-d7 x="116" y="26" width="88" height="24" rx="6" />
+                      <text data-ch-d7-t x="160" y="38" dy=".35em" text-anchor="middle">62%</text>
+                      <text class="sub" x="222" y="18">Day 14</text>
+                      <rect class="box" data-ch-d14 x="222" y="26" width="88" height="24" rx="6" />
+                      <text data-ch-d14-t x="266" y="38" dy=".35em" text-anchor="middle">48%</text>
+                    </svg>
+                  </div>
+                  <div class="viz-ctrls">
+                    <div class="viz-ctrl">
+                      reviews
+                      <span class="viz-stepper">
+                        <button type="button" data-step-btn="reviews:-1" aria-label="Decrease reviews">−</button>
+                        <span data-step-val="reviews">1</span>
+                        <button type="button" data-step-btn="reviews:1" aria-label="Increase reviews">+</button>
+                      </span>
+                    </div>
+                    <div class="viz-ctrl">
+                      days apart
+                      <span class="viz-stepper">
+                        <button type="button" data-step-btn="gap:-1" aria-label="Decrease days apart">−</button>
+                        <span data-step-val="gap">1</span>
+                        <button type="button" data-step-btn="gap:1" aria-label="Increase days apart">+</button>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="viz-out" data-ch-out>1 review, 1 day apart: 48% day-14 recall</div>
+                </div>
+                <div class="collapse" data-h3-hint-box><div><div class="hint-item">Try at least 3 reviews spaced 3 to 5 days apart.</div></div></div>
+              </div>
+
+              <!-- Real .assist row inside panel (Hint left, Skip right), matching template.html -->
+              <div class="assist" data-assist-row>
+                <button type="button" class="btn hintbtn" data-variant="outline" data-size="sm" data-hint-btn>
+                  <P name="bulb" size={16} /> Hint <span class="left" data-hint-left>1</span>
+                </button>
+                <button type="button" class="btn skipbtn" data-variant="outline" data-size="sm" data-skip-btn>Skip</button>
+              </div>
+
+              <!-- Done screen (real template.html .done layout) -->
+              <div class="pg-slide pg-done-slide" data-slide="3">
+                <div class="pg-done-trophy"><P name="trophy" /></div>
+                <div class="h">Lesson complete</div>
+                <p class="pg-done-sub">How Memory Works</p>
+                <div class="pg-done-tiles">
+                  <div><small>First try</small><b data-done-acc>100%</b></div>
+                  <div>
+                    <small>Course</small>
+                    <b>3 / 3</b>
+                    <div class="progress pg-done-bar"><span style="width: 100%"></span></div>
+                  </div>
+                </div>
+                <div class="pg-done-recap">
+                  <b>Remember</b>
+                  Every generated course ships this exact player in one self-contained HTML file.
+                </div>
+                <button type="button" class="btn cta pg-replay-btn" data-reset-lesson>Play again</button>
+              </div>
+            </div>
+
+            <!-- Real .footer pinned to bottom: feedback + full-width .cta -->
+            <div class="footer pg-footer" data-player-footer>
+              <div class="collapse pg-fb-collapse" data-fb-wrap>
+                <div>
+                  <div class="fb" data-fb-body></div>
+                </div>
+              </div>
+              <button type="button" class="btn cta pg-check-btn" data-check-btn disabled>Check</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <HowItWorks />
-    <CardTypes />
+
+    <!-- INTERACTIVE WORKBENCH: Real template.html card UI with fixed stage height (0px shift) -->
+    <section id="cards" class="wrap pg-wb-section">
+      <div class="section-head">
+        <h2>Short cards that explain every answer.</h2>
+        <p class="lede">Try each card format to see how a course checks recall, gives hints, and handles retries. The same formats work for any subject, including code.</p>
+      </div>
+
+      <div class="pg-wb" id="pg-workbench">
+        <div class="pg-wb-rail" role="tablist" aria-label="Card formats">
+          {[
+            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one option; misses return at the end.' },
+            { id: 'order', name: 'Order', sub: 'Arrange steps of a process or story in sequence.' },
+            { id: 'blanks', name: 'Fill the blanks', sub: 'Place chips into multiple slots with distractors.' },
+            { id: 'type', name: 'Typed answer', sub: 'Recall a key term, formula, or command.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Compare scenarios, tweak inputs, and inspect diagrams.' },
+          ].map((t, i) => (
+            <button type="button" role="tab" class:list={['pg-wb-tab', i === 0 && 'is-on']} aria-selected={i === 0 ? 'true' : 'false'} data-wb-tab={t.id}>
+              <strong>{t.name}</strong>
+              <span>{t.sub}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="pg-wb-stage well">
+          <div class="cfl pg-wb-card is-on" data-wb-panel="mcq">
+            <div class="kicker">Quick check</div>
+            <div class="q">You read a chapter twice and feel fluent, yet blank on the quiz a week later. What happened?</div>
+            <div class="options">
+              <button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">1</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button>
+              <button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">2</span><span class="label">You needed to highlight more sentences</span></button>
+            </div>
+            <p class="pg-wb-msg" data-wb-mcq-msg>Click an option to see instant feedback.</p>
+          </div>
+
+          <div class="cfl pg-wb-card" data-wb-panel="order">
+            <div class="kicker">Put in order</div>
+            <div class="q">Tap chips to order a spaced-repetition study loop.</div>
+            <div class="pg-slots is-empty" data-order-slots></div>
+            <div class="pg-order-bank" data-order-bank>
+              <button type="button" class="pg-ochip" data-chip="Review again before forgetting"><span class="tx">Review again before forgetting</span></button>
+              <button type="button" class="pg-ochip" data-chip="Learn one concept"><span class="tx">Learn one concept</span></button>
+              <button type="button" class="pg-ochip" data-chip="Test yourself without notes"><span class="tx">Test yourself without notes</span></button>
+            </div>
+            <p class="pg-wb-msg" data-order-msg>Tap chips in order. <button type="button" class="pg-link-btn" data-order-reset>Reset</button></p>
+          </div>
+
+          <div class="cfl pg-wb-card" data-wb-panel="blanks">
+            <div class="kicker">Fill the blanks</div>
+            <div class="q">Complete the basic supply-and-demand rule.</div>
+            <p class="cloze">
+              When demand <span class="blank slot is-next" data-wb-b="0">&nbsp;</span> and supply stays fixed, price <span class="blank slot" data-wb-b="1">&nbsp;</span>.
+            </p>
+            <p class="pg-crit">2 blanks · 2 spare chips</p>
+            <div class="pg-chip-bank" data-blanks-bank>
+              <button type="button" class="pg-chip" data-bchip="rises">rises</button>
+              <button type="button" class="pg-chip" data-bchip="falls">falls</button>
+              <button type="button" class="pg-chip" data-bchip="increases">increases</button>
+              <button type="button" class="pg-chip" data-bchip="freezes">freezes</button>
+            </div>
+            <p class="pg-wb-msg" data-blanks-msg>Tap chips to fill the two blanks. <button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
+          </div>
+
+          <div class="cfl pg-wb-card" data-wb-panel="type">
+            <div class="kicker">Type the answer</div>
+            <div class="q">What is the two-word term for testing yourself from memory instead of re-reading?</div>
+            <p class="pg-crit">Try typing <code>active recall</code> (capitalization and extra spaces are ignored).</p>
+            <label class="entry" data-wb-entry>
+              <input type="text" placeholder="active recall" data-wb-type autocomplete="off" spellcheck="false" />
+            </label>
+            <p class="pg-wb-msg" data-wb-type-msg>Accepts every valid wording automatically.</p>
+          </div>
+
+          <div class="cfl pg-wb-card" data-wb-panel="visual">
+            <div class="kicker">Interactive visual</div>
+            <div class="q">Compare cramming with spaced review over 30 days.</div>
+            <div class="viz viz-ix">
+              <div class="viz-tabs">
+                <button type="button" class="viz-tab is-on" data-study-mode="spaced">Spaced review</button>
+                <button type="button" class="viz-tab" data-study-mode="cram">Cramming</button>
+              </div>
+              <div class="viz-stage">
+                <svg viewBox="0 0 320 56" aria-hidden="true">
+                  <rect class="box is-hi" x="6" y="10" width="76" height="32" rx="7" /><text x="44" y="26" dy=".35em" text-anchor="middle">Day 1</text>
+                  <path class="edge is-hi" d="M82 26H120" />
+                  <rect class="box is-hi" x="122" y="10" width="76" height="32" rx="7" /><text x="160" y="26" dy=".35em" text-anchor="middle">Day 7</text>
+                  <path class="edge is-hi" data-study-edge d="M198 26H236" />
+                  <rect class="box is-hi" data-study-box x="238" y="10" width="76" height="32" rx="7" /><text x="276" y="26" dy=".35em" text-anchor="middle">Day 30</text>
+                </svg>
+              </div>
+              <div class="viz-out" data-study-note>Short reviews on Day 1 and Day 7 keep recall strong on Day 30.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <Progress />
     <Coverage />
   </main>
+
   <Closing />
 </Base>
+
+<style>
+  .pg-hero { position: relative; padding: clamp(32px, 5vw, 68px) 0 clamp(24px, 4vw, 48px); overflow: hidden; }
+  .pg-dither-wrap {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
+  }
+  #pg-dither { width: 100%; height: 100%; display: block; image-rendering: pixelated; opacity: 0.48; }
+
+  .pg-hero-grid {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    gap: clamp(32px, 5vw, 72px); align-items: center;
+  }
+  .pg-hero-copy h1 { font-size: clamp(40px, 5vw, 62px); line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 22px; }
+  .pg-get { display: grid; gap: 12px; margin-top: 32px; max-width: 500px; }
+  .pg-then { font-size: 14.5px; color: var(--ink-2); }
+  .pg-then q { color: var(--ink); quotes: '"' '"'; }
+
+  .pg-in { animation: pg-rise var(--duration-slow) var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 65ms); }
+  @keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
+
+  /* Playable hero shell: fixed height -> zero layout shift on any card, hint, or verdict */
+  .pg-player-shell {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+    box-shadow: var(--shadow-hero); overflow: hidden;
+  }
+  .pg-player-head {
+    display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px;
+    background: var(--well); border-bottom: 1px solid var(--rule);
+  }
+  .pg-player-dots { display: flex; gap: 6px; }
+  .pg-player-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+  .pg-player-url { font: 500 12px var(--mono); color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pg-live-pill {
+    margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--dot);
+    padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--dot) 12%, transparent);
+  }
+  .pg-live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); animation: pg-pulse 1.8s ease-in-out 3; }
+  @keyframes pg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .pg-player {
+    position: relative; display: flex; flex-direction: column;
+    height: 516px; background: var(--background); overflow: hidden;
+  }
+  .pg-lesson-top {
+    flex: none; display: flex; align-items: center; gap: 12px;
+    height: 48px; padding: 0 18px;
+  }
+  .pg-step-label { font: 500 12px var(--mono); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pg-prog { flex: 1; height: 7px; }
+  .pg-reset-mini {
+    border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer; padding: 4px 8px; border-radius: 6px;
+    transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .pg-reset-mini:hover { color: var(--foreground); background: var(--muted); } }
+
+  .pg-panel-body {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 96px;
+  }
+  .pg-player.is-graded .pg-panel-body { padding-bottom: 164px; }
+  .pg-player.is-done .pg-panel-body { padding-bottom: 24px; }
+
+  .pg-slide { display: none; }
+  .pg-slide.is-active { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
+  .pg-slide .q code, .pg-wb-card .q code { font-size: 0.82em; font-weight: 500; }
+  .pg-slide .collapse > div { padding-top: 10px; }
+  @keyframes pg-card-in { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+
+  .pg-opt-btn { width: 100%; text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
+  .pg-opt-btn:active { transform: scale(0.985); }
+  @media (hover: hover) and (pointer: fine) {
+    .pg-opt-btn:not(.is-right):not(.is-wrong):hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
+  }
+  .pg-crit { font-size: 13px; color: var(--muted-foreground); margin: 4px 0 10px; }
+
+  .pg-viz-play .pg-cell { cursor: pointer; }
+  .pg-viz-play .pg-cell .box { transition: fill var(--duration-quick) ease, stroke var(--duration-quick) ease; }
+  .pg-viz-play .pg-cell:focus-visible { outline: none; }
+  .pg-viz-play .pg-cell:focus-visible .box { stroke: var(--primary); stroke-width: 2; }
+
+  .pg-player .viz-stepper button {
+    border: 0; background: none; color: inherit; font: inherit; padding: 3px 9px; cursor: pointer;
+    transition: background-color var(--duration-quick) ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .pg-player .viz-stepper button:hover { background: var(--muted); } }
+
+  /* Real template.html .done screen inside fixed player */
+  .pg-done-slide { text-align: center; padding: 14px 4px 0; }
+  .pg-done-trophy {
+    width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--muted); border: 1px solid var(--border); color: var(--warn);
+  }
+  .pg-done-trophy :global(svg) { width: 30px; height: 30px; }
+  .pg-done-slide .h { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .pg-done-sub { color: var(--muted-foreground); font-size: 14.5px; margin: 2px 0 18px; }
+  .pg-done-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 400px; margin: 0 auto 12px; }
+  .pg-done-tiles > div { padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+  .pg-done-tiles small { display: block; font-size: 12px; color: var(--muted-foreground); }
+  .pg-done-tiles b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pg-done-bar { height: 6px; margin: 8px 4px 2px; }
+  .pg-done-recap {
+    max-width: 400px; margin: 4px auto 16px; text-align: left;
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+    font-size: 14px; background: var(--card); line-height: 1.45;
+  }
+  .pg-done-recap b { display: block; margin-bottom: 2px; font-weight: 600; }
+  .pg-replay-btn { cursor: pointer; max-width: 400px; width: 100%; height: 42px; }
+
+  /* Pinned bottom footer -> expanding .fb overlaps reserved bottom space, 0px outer shift */
+  .pg-footer {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+    padding: 14px 18px 16px;
+  }
+  .pg-fb-collapse .fb { padding-bottom: 12px; }
+  .pg-check-btn { cursor: pointer; }
+  .pg-check-btn:disabled { cursor: default; }
+
+  /* Workbench: fixed stage height -> 0px shift when switching tabs or grading */
+  .pg-wb { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  .pg-wb-rail { display: grid; gap: 8px; align-content: start; }
+  .pg-wb-tab {
+    text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 3px;
+    transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
+  }
+  .pg-wb-tab:active { transform: scale(0.985); }
+  .pg-wb-tab strong { font-family: var(--display); font-size: 15.5px; font-weight: 600; }
+  .pg-wb-tab span { font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+  .pg-wb-tab.is-on { border-color: var(--ink); background: var(--well); }
+  @media (hover: hover) and (pointer: fine) {
+    .pg-wb-tab:not(.is-on):hover { border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); }
+  }
+
+  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; height: 454px; }
+  .pg-wb-card {
+    display: none; max-width: 560px; width: 100%; margin: 0 auto;
+    background: var(--background); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; box-shadow: var(--shadow-satellite);
+  }
+  .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
+  .pg-wb-opt { width: 100%; text-align: left; cursor: pointer; color: inherit; font-family: inherit; }
+  .pg-wb-msg { margin-top: 14px; min-height: 2.8em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) ease; }
+  .pg-wb-msg.is-ok { color: var(--ok-text); font-weight: 500; }
+  .pg-wb-msg.is-no { color: var(--bad-text); font-weight: 500; }
+  .pg-link-btn { border: 0; background: none; color: var(--foreground); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; padding: 0 4px; }
+
+  /* Real template.html .slots + .bank order UI (zero bank reflow via visibility:hidden) */
+  .pg-slots {
+    min-height: 54px; border: 1px dashed var(--border); border-radius: var(--radius);
+    padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+  .pg-slots.is-empty::before { content: 'Tap the items below into order'; color: var(--muted-foreground); font-size: 13.5px; padding: 7px 6px; }
+  .pg-slots.is-right { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
+  .pg-slots.is-wrong { border-style: solid; border-color: var(--bad); background: var(--bad-soft); }
+  .pg-order-bank { display: flex; flex-direction: column; gap: 6px; }
+  :global(.pg-ochip) {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 12px; min-height: 38px; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; text-align: left; display: flex; gap: 10px; align-items: center;
+    color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 4%); font-family: inherit;
+    transition: background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
+  }
+  :global(.pg-ochip:active) { transform: scale(0.99); }
+  :global(.pg-ochip.is-used) { visibility: hidden; pointer-events: none; }
+  :global(.pg-ochip .n) {
+    flex: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--primary); color: var(--primary-foreground);
+    display: grid; place-items: center; font: 600 11px var(--mono);
+  }
+  :global(.pg-ochip .tx) { flex: 1; min-width: 0; }
+
+  /* Real template.html .chips bank for blanks (dashed placeholder preserves layout) */
+  .pg-chip-bank { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pg-chip {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+    font-size: 13.5px; font-weight: 500; cursor: pointer; font-family: inherit;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+    transition: transform var(--duration-quick) var(--ease-out-quad), border-color var(--duration-quick) ease;
+  }
+  .pg-chip:active { transform: scale(0.97); }
+  .pg-chip.is-used { color: transparent; background: none; box-shadow: none; border-style: dashed; pointer-events: none; }
+
+  .pg-wb-card .viz-tab { cursor: pointer; background: transparent; font-family: inherit; }
+  .pg-wb-card .viz-tab.is-on { background: var(--card); }
+
+  @media (max-width: 960px) {
+    .pg-hero-grid { grid-template-columns: minmax(0, 1fr); }
+    .pg-wb { grid-template-columns: minmax(0, 1fr); }
+    .pg-wb-stage { height: 420px; }
+  }
+  @media (max-width: 560px) {
+    .pg-player { height: 536px; }
+    .pg-wb-stage { height: 440px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-in, .pg-slide.is-active, .pg-wb-card.is-on, .pg-live-pill i { animation: none !important; }
+  }
+</style>
+
+<script>
+  // 1) Ordered Bayer 4x4 dither canvas in hero
+  const canvas = document.getElementById('pg-dither') as HTMLCanvasElement | null
+  if (canvas) {
+    const ctx = canvas.getContext('2d')
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    const bayer = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5],
+    ]
+    let w = 0, h = 0, visible = true, raf = 0
+    let px = 0.72, py = 0.45, tx = 0.72, ty = 0.45
+    const cell = 6
+    const resize = () => {
+      w = Math.max(1, Math.ceil(canvas.clientWidth / cell))
+      h = Math.max(1, Math.ceil(canvas.clientHeight / cell))
+      canvas.width = w
+      canvas.height = h
+    }
+    const draw = (t: number) => {
+      if (!ctx) return
+      px += (tx - px) * 0.06
+      py += (ty - py) * 0.06
+      const isDark = document.documentElement.dataset.theme === 'dark' ||
+        (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = isDark ? 'rgba(52, 192, 138, 0.42)' : 'rgba(31, 157, 107, 0.28)'
+      for (let y = 0; y < h; y++) {
+        const ny = y / h
+        for (let x = 0; x < w; x++) {
+          const nx = x / w
+          const dx = (nx - px) * (w / Math.max(1, h))
+          const dy = ny - py
+          const dist = Math.hypot(dx, dy)
+          const wave = 0.5 + 0.5 * Math.sin(dist * 11 - t * 0.65 + Math.cos(nx * 4 + t * 0.2))
+          const env = Math.max(0, 1 - dist * 1.15)
+          const tone = wave * env * 0.65
+          const thresh = (bayer[y & 3][x & 3] + 0.5) / 16
+          if (tone > thresh) ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    new ResizeObserver(() => { resize(); draw(2.2) }).observe(canvas)
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop() }).observe(canvas)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) loop() })
+    window.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      tx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
+      ty = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    }, { passive: true })
+    const t0 = performance.now()
+    const loop = () => {
+      cancelAnimationFrame(raf)
+      if (reduce.matches) { draw(2.2); return }
+      raf = requestAnimationFrame(function frame(now) {
+        if (!visible || document.hidden) return
+        draw((now - t0) / 1000)
+        raf = requestAnimationFrame(frame)
+      })
+    }
+    resize(); draw(2.2); loop()
+  }
+
+  // 2) Playable Hero Mini-Lesson
+  const player = document.getElementById('pg-hero-player')
+  if (player) {
+    let slide = 0
+    let graded = false
+    let firstTryOk = 0
+    let usedHintThisCard = false
+    let sel1: string | null = null
+    const sel2 = new Set<number>()
+    let reviewsVal = 1
+    let gapVal = 1
+
+    const slides = [...player.querySelectorAll<HTMLElement>('[data-slide]')]
+    const stepLabel = player.querySelector<HTMLElement>('[data-step-label]')!
+    const progFill = player.querySelector<HTMLElement>('[data-prog-fill]')!
+    const assistRow = player.querySelector<HTMLElement>('[data-assist-row]')!
+    const footer = player.querySelector<HTMLElement>('[data-player-footer]')!
+    const fbWrap = player.querySelector<HTMLElement>('[data-fb-wrap]')!
+    const fbBody = player.querySelector<HTMLElement>('[data-fb-body]')!
+    const checkBtn = player.querySelector<HTMLButtonElement>('[data-check-btn]')!
+    const hintBtn = player.querySelector<HTMLButtonElement>('[data-hint-btn]')!
+    const hintLeft = player.querySelector<HTMLElement>('[data-hint-left]')!
+    const skipBtn = player.querySelector<HTMLButtonElement>('[data-skip-btn]')!
+    const h1Blank = player.querySelector<HTMLElement>('[data-h1-blank]')!
+    const doneAcc = player.querySelector<HTMLElement>('[data-done-acc]')!
+    const okIcon = '<svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>'
+    const noIcon = '<svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>'
+
+    const calcRecall = () => {
+      const gapBonus = gapVal >= 3 && gapVal <= 5 ? 16 : gapVal >= 2 ? 8 : 0
+      const d7 = Math.min(96, 54 + reviewsVal * 9 + Math.round(gapBonus * 0.5))
+      const d14 = Math.min(95, 36 + reviewsVal * 12 + gapBonus)
+      return { d7, d14 }
+    }
+
+    const updateChallenge = () => {
+      const { d7, d14 } = calcRecall()
+      player.querySelector<HTMLElement>('[data-step-val="reviews"]')!.textContent = String(reviewsVal)
+      player.querySelector<HTMLElement>('[data-step-val="gap"]')!.textContent = String(gapVal)
+      player.querySelector<SVGTextElement>('[data-ch-d7-t]')!.textContent = `${d7}%`
+      player.querySelector<SVGTextElement>('[data-ch-d14-t]')!.textContent = `${d14}%`
+      player.querySelector<SVGRectElement>('[data-ch-d7]')!.classList.toggle('is-hi', d7 >= 80)
+      player.querySelector<SVGRectElement>('[data-ch-d14]')!.classList.toggle('is-hi', d14 >= 85)
+      const rWord = reviewsVal === 1 ? 'review' : 'reviews'
+      const dWord = gapVal === 1 ? 'day' : 'days'
+      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart: ${d14}% day-14 recall`
+      if (slide === 2 && !graded) checkBtn.disabled = false
+    }
+
+    const renderSlide = () => {
+      slides.forEach((s, i) => s.classList.toggle('is-active', i === slide))
+      const done = slide === 3
+      player.classList.toggle('is-done', done)
+      player.classList.remove('is-graded')
+      footer.style.display = done ? 'none' : ''
+      assistRow.style.display = done ? 'none' : ''
+      stepLabel.textContent = done ? 'Complete' : `Card ${slide + 1} of 3`
+      progFill.style.width = `${done ? 100 : ((slide + 1) / 3) * 100}%`
+      graded = false
+      usedHintThisCard = false
+      footer.classList.remove('is-ok', 'is-no')
+      fbWrap.classList.remove('is-open')
+      checkBtn.textContent = 'Check'
+      hintBtn.disabled = false
+      hintLeft.textContent = '1'
+      skipBtn.disabled = false
+      if (done) doneAcc.textContent = `${Math.round((firstTryOk / 3) * 100)}%`
+      if (slide === 0) checkBtn.disabled = !sel1
+      if (slide === 1) checkBtn.disabled = sel2.size !== 2
+      if (slide === 2) { updateChallenge(); checkBtn.disabled = false }
+    }
+
+    const showFeedback = (ok: boolean, title: string, detail: string) => {
+      graded = true
+      if (ok && !usedHintThisCard) firstTryOk++
+      player.classList.add('is-graded')
+      assistRow.style.display = 'none'
+      footer.classList.toggle('is-ok', ok)
+      footer.classList.toggle('is-no', !ok)
+      const label = ok && usedHintThisCard ? 'Right, with a hint' : title
+      fbBody.innerHTML = `<strong>${ok ? okIcon : noIcon} ${label}</strong><p>${detail}</p>`
+      fbWrap.classList.add('is-open')
+      checkBtn.textContent = slide === 2 ? 'Finish' : 'Continue'
+      checkBtn.disabled = false
+    }
+
+    player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (graded) return
+        sel1 = btn.dataset.val ?? null
+        player.querySelectorAll('[data-h1-opts] button').forEach((b) => b.classList.toggle('is-sel', b === btn))
+        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = sel1 ?? ''
+        h1Blank.classList.remove('is-next')
+        h1Blank.classList.add('is-filled')
+        checkBtn.disabled = false
+      })
+    })
+
+    player.querySelectorAll<SVGGElement>('.pg-cell').forEach((cell) => {
+      const toggle = () => {
+        if (graded) return
+        const idx = Number(cell.dataset.cell)
+        if (sel2.has(idx)) sel2.delete(idx)
+        else if (sel2.size < 2) sel2.add(idx)
+        const on = sel2.has(idx)
+        cell.setAttribute('aria-pressed', String(on))
+        cell.querySelector('rect')!.classList.toggle('is-sel', on)
+        checkBtn.disabled = sel2.size !== 2
+      }
+      cell.addEventListener('click', toggle)
+      cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } })
+    })
+
+    player.querySelectorAll<HTMLButtonElement>('[data-step-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (graded) return
+        const [field, deltaStr] = (btn.dataset.stepBtn ?? '').split(':')
+        const delta = Number(deltaStr)
+        if (field === 'reviews') reviewsVal = Math.max(1, Math.min(5, reviewsVal + delta))
+        if (field === 'gap') gapVal = Math.max(1, Math.min(7, gapVal + delta))
+        updateChallenge()
+      })
+    })
+
+    hintBtn.addEventListener('click', () => {
+      usedHintThisCard = true
+      const box = player.querySelector<HTMLElement>(`[data-h${slide + 1}-hint-box]`)
+      if (box) box.classList.add('is-open')
+      hintBtn.disabled = true
+      hintLeft.textContent = '0'
+    })
+
+    skipBtn.addEventListener('click', () => {
+      if (slide === 0) {
+        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = 'forget'
+        h1Blank.classList.remove('is-next', 'is-filled')
+        h1Blank.classList.add('is-done')
+        showFeedback(false, 'Skipped', 'Reviewing right before you forget builds stronger recall than re-reading.')
+      }
+      if (slide === 1) {
+        player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
+          const i = Number(c.dataset.cell)
+          c.querySelector('rect')!.classList.toggle('is-right', i === 1 || i === 2)
+        })
+        showFeedback(false, 'Skipped', 'Active recall and spaced reviews move facts into long-term memory.')
+      }
+      if (slide === 2) {
+        reviewsVal = 3; gapVal = 4; updateChallenge()
+        showFeedback(false, 'Skipped', '3 reviews spaced 4 days apart reaches 88% recall on day 14.')
+      }
+    })
+
+    checkBtn.addEventListener('click', () => {
+      if (graded) {
+        slide = Math.min(3, slide + 1)
+        renderSlide()
+        return
+      }
+      if (slide === 0) {
+        const ok = sel1 === 'forget'
+        player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((b) => {
+          if (b.dataset.right) b.classList.add('is-right')
+          else if (b.classList.contains('is-sel')) b.classList.add('is-wrong')
+        })
+        h1Blank.classList.remove('is-next', 'is-filled')
+        h1Blank.classList.add(ok ? 'is-done' : 'is-wrong')
+        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Retrieving an idea right before you forget it builds stronger recall than re-reading.')
+      } else if (slide === 1) {
+        const ok = sel2.has(1) && sel2.has(2) && sel2.size === 2
+        player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
+          const i = Number(c.dataset.cell)
+          c.querySelector('rect')!.classList.toggle('is-right', i === 1 || i === 2)
+        })
+        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Recall and Space beat passive skimming, copying, or cramming.')
+      } else if (slide === 2) {
+        const { d14 } = calcRecall()
+        const ok = d14 >= 85
+        showFeedback(ok, ok ? 'Right' : 'Keep adjusting', ok ? 'Spreading 3 or more reviews across two weeks keeps day-14 recall above 85%.' : 'Increase reviews to at least 3 and space them 3 to 5 days apart.')
+      }
+    })
+
+    player.querySelectorAll('[data-reset-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        slide = 0; firstTryOk = 0; sel1 = null; sel2.clear(); reviewsVal = 1; gapVal = 1
+        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.innerHTML = '&nbsp;'
+        h1Blank.classList.remove('is-filled', 'is-done', 'is-wrong')
+        h1Blank.classList.add('is-next')
+        player.querySelectorAll('[data-h1-opts] button').forEach((b) => b.classList.remove('is-sel', 'is-right', 'is-wrong'))
+        player.querySelectorAll('.pg-cell rect').forEach((r) => r.classList.remove('is-sel', 'is-right'))
+        player.querySelectorAll('[data-h1-hint-box], [data-h2-hint-box], [data-h3-hint-box]').forEach((b) => b.classList.remove('is-open'))
+        renderSlide()
+      })
+    })
+    renderSlide()
+  }
+
+  // 3) Interactive Workbench
+  const wb = document.getElementById('pg-workbench')
+  if (wb) {
+    wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.wbTab
+        wb.querySelectorAll('[data-wb-tab]').forEach((t) => {
+          const on = t === tab
+          t.classList.toggle('is-on', on)
+          t.setAttribute('aria-selected', String(on))
+        })
+        wb.querySelectorAll('[data-wb-panel]').forEach((p) => p.classList.toggle('is-on', (p as HTMLElement).dataset.wbPanel === id))
+      })
+    })
+
+    wb.querySelectorAll<HTMLButtonElement>('[data-wb-mcq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ok = btn.dataset.wbMcq === 'right'
+        wb.querySelectorAll<HTMLButtonElement>('[data-wb-mcq]').forEach((b) => {
+          b.classList.toggle('is-right', b.dataset.wbMcq === 'right')
+          b.classList.toggle('is-wrong', b === btn && !ok)
+        })
+        const msg = wb.querySelector<HTMLElement>('[data-wb-mcq-msg]')!
+        msg.classList.toggle('is-ok', ok)
+        msg.classList.toggle('is-no', !ok)
+        msg.textContent = ok
+          ? 'Right. Re-reading creates familiarity, which feels like mastery until you test yourself.'
+          : 'Not quite. Recognition feels fluent while reading, but only retrieval builds recall.'
+      })
+    })
+
+    // Order (real template.html .slots + .chip .n)
+    const picked: string[] = []
+    const slotsEl = wb.querySelector<HTMLElement>('[data-order-slots]')!
+    const orderMsg = wb.querySelector<HTMLElement>('[data-order-msg]')!
+    const expected = ['Learn one concept', 'Test yourself without notes', 'Review again before forgetting']
+    const syncOrder = () => {
+      slotsEl.classList.toggle('is-empty', picked.length === 0)
+      slotsEl.innerHTML = picked.map((txt, i) => `<div class="pg-ochip"><span class="n">${i + 1}</span><span class="tx">${txt}</span></div>`).join('')
+      if (picked.length === 3) {
+        const ok = picked.every((v, i) => v === expected[i])
+        slotsEl.classList.toggle('is-right', ok)
+        slotsEl.classList.toggle('is-wrong', !ok)
+        orderMsg.classList.toggle('is-ok', ok)
+        orderMsg.classList.toggle('is-no', !ok)
+        orderMsg.firstChild!.textContent = ok
+          ? 'Right! Learn one concept, test yourself without notes, then review before forgetting. '
+          : 'Not quite. Start with one concept, test yourself, then review before it fades. '
+      } else {
+        slotsEl.classList.remove('is-right', 'is-wrong')
+        orderMsg.classList.remove('is-ok', 'is-no')
+      }
+    }
+    wb.querySelectorAll<HTMLButtonElement>('[data-order-bank] button').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (picked.length >= 3) return
+        picked.push(chip.dataset.chip!)
+        chip.classList.add('is-used')
+        syncOrder()
+      })
+    })
+    wb.querySelector('[data-order-reset]')?.addEventListener('click', () => {
+      picked.length = 0
+      wb.querySelectorAll('[data-order-bank] button').forEach((c) => c.classList.remove('is-used'))
+      orderMsg.classList.remove('is-ok', 'is-no')
+      orderMsg.firstChild!.textContent = 'Tap chips in order. '
+      syncOrder()
+    })
+
+    // Fill the blanks (real p.cloze + .blank.slot)
+    const bFilled: string[] = []
+    const bSlots = wb.querySelectorAll<HTMLElement>('[data-wb-b]')
+    const bMsg = wb.querySelector<HTMLElement>('[data-blanks-msg]')
+    const syncBlanks = () => {
+      bSlots.forEach((slot, i) => {
+        const val = bFilled[i]
+        slot.innerHTML = val ? val : '&nbsp;'
+        slot.classList.toggle('is-next', i === bFilled.length)
+        slot.classList.toggle('is-filled', Boolean(val) && bFilled.length < 2)
+        const gradedBlanks = bFilled.length === 2
+        const rightHere = gradedBlanks && ((i === 0 && val === 'rises') || (i === 1 && val === 'increases'))
+        slot.classList.toggle('is-done', rightHere)
+        slot.classList.toggle('is-wrong', gradedBlanks && !rightHere)
+      })
+      if (bMsg && bFilled.length === 2) {
+        const ok = bFilled[0] === 'rises' && bFilled[1] === 'increases'
+        bMsg.classList.toggle('is-ok', ok)
+        bMsg.classList.toggle('is-no', !ok)
+        bMsg.firstChild!.textContent = ok
+          ? 'Right! Higher demand against fixed supply pushes prices up. '
+          : 'Not quite. When demand rises and supply stays fixed, price increases. '
+      }
+    }
+    wb.querySelectorAll<HTMLButtonElement>('[data-blanks-bank] button').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (bFilled.length >= 2) return
+        bFilled.push(chip.dataset.bchip!)
+        chip.classList.add('is-used')
+        syncBlanks()
+      })
+    })
+    wb.querySelector('[data-blanks-reset]')?.addEventListener('click', () => {
+      bFilled.length = 0
+      wb.querySelectorAll('[data-blanks-bank] button').forEach((c) => c.classList.remove('is-used'))
+      bMsg?.classList.remove('is-ok', 'is-no')
+      if (bMsg?.firstChild) bMsg.firstChild.textContent = 'Tap chips to fill the two blanks. '
+      syncBlanks()
+    })
+
+    // Typed answer (real .entry + .entry.is-right)
+    const entryEl = wb.querySelector<HTMLElement>('[data-wb-entry]')
+    const typeInput = wb.querySelector<HTMLInputElement>('[data-wb-type]')
+    const typeMsg = wb.querySelector<HTMLElement>('[data-wb-type-msg]')
+    typeInput?.addEventListener('input', () => {
+      const val = typeInput.value.trim().toLowerCase().replace(/\s+/g, ' ')
+      if (!val) {
+        entryEl?.classList.remove('is-right')
+        typeMsg!.classList.remove('is-ok', 'is-no')
+        typeMsg!.textContent = 'Accepts every valid wording automatically.'
+        return
+      }
+      const ok = val === 'active recall' || val === 'retrieval practice'
+      entryEl?.classList.toggle('is-right', ok)
+      typeMsg!.classList.toggle('is-ok', ok)
+      typeMsg!.classList.toggle('is-no', false)
+      typeMsg!.textContent = ok ? 'Accepted! Exact concept matched.' : 'Keep typing: try "active recall".'
+    })
+
+    wb.querySelectorAll<HTMLButtonElement>('[data-study-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cram = btn.dataset.studyMode === 'cram'
+        wb.querySelectorAll('[data-study-mode]').forEach((b) => b.classList.toggle('is-on', b === btn))
+        wb.querySelector('[data-study-edge]')?.classList.toggle('is-hi', !cram)
+        wb.querySelector('[data-study-box]')?.classList.toggle('is-hi', !cram)
+        wb.querySelector('[data-study-box]')?.classList.toggle('soft', cram)
+        wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
+          ? 'Cramming holds on Day 1, then fades before Day 30.'
+          : 'Short reviews on Day 1 and Day 7 keep recall strong on Day 30.'
+      })
+    })
+  }
+</script>

@@ -345,6 +345,71 @@ const broken = [
     edit(f, '- Card: One screen', '- Card: [[Visual]] screen')
     return [f, lineOf(f, '[[Visual]] screen'), /glossary links \[\[…\]\] cannot go inside terms:/]
   }],
+  ['arithmetic with an inline <svg>', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "arithmetic",\n  "caption": "Bad",\n  "op": "+",\n  "operands": ["1", "2"]\n}\n---\n<svg viewBox="0 0 320 40" role="img" aria-label="Bad"></svg>\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /interactive visual \(arithmetic\): builds its own <svg>; remove the inline <svg> section/]
+  }],
+  ['arithmetic mixing carries and borrows', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "arithmetic",\n  "caption": "Bad",\n  "op": "+",\n  "carries": "1 ",\n  "borrows": "1 ",\n  "operands": ["27", "15"]\n}\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /interactive visual \(arithmetic\): use carries or borrows, not both/]
+  }],
+  ['arithmetic mixing top-level operands with panels', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "arithmetic",\n  "caption": "Bad",\n  "op": "+",\n  "operands": ["1", "2"],\n  "panels": [{ "op": "+", "operands": ["1", "2"] }]\n}\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /interactive visual \(arithmetic\): do not mix top-level operands with panels/]
+  }],
+  ['arithmetic step with out-of-range col', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "arithmetic",\n  "caption": "Bad",\n  "op": "+",\n  "operands": ["12", "34"],\n  "result": "46",\n  "steps": [\n    { "col": 0, "note": "Ones." },\n    { "col": 2, "note": "Out of range." }\n  ]\n}\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /interactive visual \(arithmetic\): step 2 col must be a 0-based column index below 2/]
+  }],
+  ['arithmetic side-by-side panel with more than 10 columns', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    const s = readFileSync(f, 'utf8')
+    const replaced = s.replace(/(## learn: Try a state machine\n<p>[^\n]+\n)```viz[\s\S]*?```\n/, '$1```viz\n{\n  "type": "arithmetic",\n  "caption": "Too wide",\n  "panels": [\n    { "op": "+", "operands": ["10101010101", "1"] },\n    { "op": "+", "operands": ["1", "1"] }\n  ]\n}\n```\n')
+    assert.notEqual(replaced, s)
+    writeFileSync(f, replaced)
+    return [f, lineOf(f, '<p>Fire events to move'), /interactive visual \(arithmetic\): panel 1: has 11 columns; at most 10 fit per side-by-side panel/]
+  }],
+  ['flashcard missing :: separator', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- What does `learn` do compared to quiz cards? :: `learn` teaches one concept ungraded; quiz cards check recall and queue misses for retry.', '- Front without separator')
+    return [f, lineOf(f, '- Front without separator'), /a flashcard is "- <front> :: <back>"/]
+  }],
+  ['flashcard with empty back', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- What does `learn` do compared to quiz cards? :: `learn` teaches one concept ungraded; quiz cards check recall and queue misses for retry.', '- Front ::   ')
+    return [f, lineOf(f, '- Front ::'), /a flashcard needs both front and back: "- <front> :: <back>"/]
+  }],
+  ['flashcard containing glossary link', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- What does `learn` do compared to quiz cards? :: `learn` teaches one concept ungraded; quiz cards check recall and queue misses for retry.', '- What is a [[Card]]? :: One screen.')
+    return [f, lineOf(f, '[[Card]]? ::'), /glossary links \[\[…\]\] cannot go inside flashcards:/]
+  }],
+  ['duplicate flashcard front in the same lesson', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, '- What happens when you use a hint before answering right? :: The card passes without counting toward first-try accuracy.', '- What does `learn` do compared to quiz cards? :: Repeated prompt.')
+    return [f, lineOf(f, 'flashcards:'), /duplicate flashcard front "What does learn do compared to quiz cards\?" in this lesson/]
+  }],
+  ['empty flashcards header with no items', dir => {
+    const f = join(dir, 'lessons/u1.md')
+    edit(f, 'flashcards:\n- What does `learn` do compared to quiz cards? :: `learn` teaches one concept ungraded; quiz cards check recall and queue misses for retry.\n- What happens when you use a hint before answering right? :: The card passes without counting toward first-try accuracy.', 'flashcards:')
+    return [f, lineOf(f, 'flashcards:'), /flashcards: has no items; write "- <front> :: <back>" lines or remove flashcards:/]
+  }],
 ]
 for (const [name, breakIt] of broken) {
   test(`build reports ${name} at its file and line, and writes nothing`, () => {
@@ -1616,5 +1681,1245 @@ test('a step visual with lang "text" and code sets language-text and passes self
   await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
     const cls = await evalJs(`(() => { startLesson('u1l3'); return document.querySelector('.viz-code code')?.className })()`)
     assert.equal(cls, 'language-text')
+  })
+})
+
+test('every arithmetic example in references/visuals.md plus static quiz arithmetic builds, selfchecks, and round-trips cleanly', () => {
+  const doc = read(SKILL, 'references/visuals.md').split('\n'), vizBlocks = []
+  for (let i = 0; i < doc.length; i++) {
+    if (doc[i].trim() !== '```viz') continue
+    const end = doc.indexOf('```', i + 1)
+    const body = doc.slice(i + 1, end).join('\n')
+    if (body.includes('"type": "arithmetic"')) vizBlocks.push(body)
+    i = end
+  }
+  assert.equal(vizBlocks.length, 4)
+
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Arithmetic Docs',
+    logoHtml: 'Arithmetic <span>Docs</span>',
+    heading: 'Stacked arithmetic',
+    subtitle: 'Docs and quiz.',
+    storageKey: 'arithmetic-docs-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Paper math.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Arithmetic | `references/visuals.md` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Stacked examples',
+    'id: u1l1',
+    'recap: Stacked paper math aligns digits by place value.',
+    'covers: Arithmetic',
+    'terms:',
+    '- Carry: Digit sent one column left when a sum reaches the base.',
+    '',
+    '## learn: Side-by-side bases',
+    '```viz', vizBlocks[0], '```',
+    '',
+    '## learn: Subtraction borrows',
+    '```viz', vizBlocks[1], '```',
+    '',
+    '## mcq',
+    'q: Which digit fills the blank?',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Base 2 addition with a missing digit.',
+      operands: ['1011', '0110'],
+      op: '+',
+      result: '10?01',
+    }, null, 2),
+    '```',
+    'o:',
+    '- [x] `0`',
+    '- [ ] `1`',
+    '- [ ] `2`',
+    'why: Adding the carry and bits gives `0` in the fours place.',
+    '',
+    '# More stacked arithmetic',
+    'id: u1l2',
+    'recap: Two-complement overflow and partial products stack cleanly.',
+    'covers: Arithmetic',
+    '',
+    '## learn: Two-complement overflow',
+    '```viz', vizBlocks[2], '```',
+    '',
+    '## learn: Multi-digit multiplication',
+    '```viz', vizBlocks[3], '```',
+    '',
+    '## mcq',
+    'q: What is the [[carry]] from `7 + 5` in base 10?',
+    'o:',
+    '- [x] `1`',
+    '- [ ] `2`',
+    '- [ ] `5`',
+    'why: `12` writes `2` and sends `1` ten left.',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.equal(run(root, CHECK, 'course/index.html').code, 0)
+  const sc = lessons(root, 'selfcheck', 'course')
+  if (CHROME && !sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+    assert.doesNotMatch(sc.out, /^WARN:/m)
+  }
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  assert.equal(lessons(root, 'init', 'imported', '--from', 'page.html').code, 0)
+  const mdOut = read(root, 'imported/lessons/u1.md')
+  assert.match(mdOut, /"type": "arithmetic"/)
+  assert.doesNotMatch(mdOut, /```raw/)
+  assert.equal(lessons(root, 'build', 'imported').code, 0)
+  assert.deepEqual(pageData(join(root, 'imported/index.html')).UNITS, pageData(join(dir, 'index.html')).UNITS)
+})
+
+test('arithmetic visuals render aligned panels, step right-to-left with carries/borrows, fit 360px/400px, and adapt to dark/light themes in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Arith Chrome',
+    logoHtml: 'Arith <span>Chrome</span>',
+    heading: 'Chrome verification',
+    subtitle: 'All arithmetic layouts.',
+    storageKey: 'arith-chrome-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Arithmetic.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Arithmetic | `template.html` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Arithmetic Chrome',
+    'id: u1l1',
+    'recap: Vertical arithmetic works across all modes.',
+    'covers: Arithmetic',
+    'terms:',
+    '- Carry: Value forwarded one column to the left.',
+    '',
+    '## learn: Side-by-side base comparison',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Base 10 vs Base 2',
+      ariaLabel: '27 + 15 = 42 beside 1011 + 0110 = 10001',
+      panels: [
+        { title: 'Base 10', carries: '1 ', operands: ['27', '15'], op: '+', result: '42' },
+        { title: 'Base 2', carries: '111  ', operands: ['1011', '0110'], op: '+', result: '10001' },
+      ],
+      steps: [
+        { cols: [0, 0], note: 'Column 0 produces a [[carry]] in Base 10 only.' },
+        { cols: [1, 1], note: 'Column 1 finishes Base 10 (`42`) and carries in Base 2.' },
+        { panel: 1, col: 2, note: 'Base 2 fours column.' },
+        { panel: 1, col: 3, note: 'Base 2 eights column.' },
+        { panel: 1, col: 4, note: 'Base 2 final carry drops down.' },
+      ],
+    }),
+    '```',
+    '',
+    '## learn: Subtraction borrows',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: '52 minus 17',
+      ariaLabel: '52 minus 17 equals 35',
+      borrows: ['4', '12'],
+      operands: ['52', '17'],
+      crossed: [0, 1],
+      op: '-',
+      result: '35',
+      steps: [
+        { col: 0, note: 'Borrow 1 ten so 2 becomes 12.' },
+        { col: 1, note: 'Subtract tens from adjusted 4.' },
+      ],
+    }),
+    '```',
+    '',
+    '## learn: Two-complement overflow',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: '4-bit 2s complement',
+      ariaLabel: '0110 + 1110 = 10100 with bit 4 dropped',
+      places: ['-8', '4', '2', '1'],
+      carries: '111  ',
+      operands: ['0110', '1110'],
+      rowLabels: ['(+6)', '(−2)'],
+      op: '+',
+      result: '10100',
+      drop: [4],
+      resultLabel: '(+4)',
+    }),
+    '```',
+    '',
+    '## learn: Multi-digit multiplication',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: '23 times 14',
+      ariaLabel: '23 * 14 = 322',
+      operands: ['23', '14'],
+      op: '*',
+      partials: ['92', '23 '],
+      partialLabels: ['4 x 23', '10 x 23'],
+      result: '322',
+      steps: [
+        { partial: 0, note: 'Ones partial 92.' },
+        { partial: 1, note: 'Tens partial 230.' },
+        { row: 'result', note: 'Sum gives 322.' },
+      ],
+    }),
+    '```',
+    '',
+    '## mcq',
+    'q: Find the missing digit.',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Quiz stacked addition',
+      operands: ['27', '15'],
+      op: '+',
+      result: '4?',
+    }),
+    '```',
+    'o:',
+    '- [x] `2`',
+    '- [ ] `3`',
+    '- [ ] `1`',
+    'why: `7 + 5 = 12`, so the ones digit is `2`.',
+    '',
+  ].join('\n'))
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    const checkViewportBounds = async width => {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false })
+      return evalJs(`(() => {
+        const w = document.documentElement.clientWidth
+        const page = document.documentElement.scrollWidth
+        const out = [...document.querySelectorAll('.panel svg *')].filter(el => {
+          const r = el.getBoundingClientRect()
+          return r.width > 0 && (r.left < -1 || r.right > w + 1)
+        }).map(el => el.tagName + ':' + el.textContent)
+        return { w, page, out }
+      })()`)
+    }
+
+    // 1. Card 1: side-by-side layout, 400px & 360px bounds, aligned rules, step progression, glossary link, ArrowLeft
+    await evalJs(`startLesson('u1l1')`)
+    const b400 = await checkViewportBounds(400)
+    assert.equal(b400.page <= 400, true, `400px scrollWidth=${b400.page}`)
+    assert.deepEqual(b400.out, [])
+    const b360 = await checkViewportBounds(360)
+    assert.equal(b360.page <= 360, true, `360px scrollWidth=${b360.page}`)
+    assert.deepEqual(b360.out, [])
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 860, deviceScaleFactor: 1, mobile: false })
+
+    const sbs = await evalJs(`(() => {
+      const snap = () => ({
+        div: !!document.querySelector('.arith-div'),
+        ruleY0: document.querySelector('[data-arith="rule1"][data-panel="0"]')?.getAttribute('y1'),
+        ruleY1: document.querySelector('[data-arith="rule1"][data-panel="1"]')?.getAttribute('y1'),
+        bands: [...document.querySelectorAll('.arith-band')].map(el => el.dataset.panel + ':' + el.dataset.col),
+        p0Res: [...document.querySelectorAll('[data-arith="result"][data-panel="0"]')].map(el => el.dataset.col + '=' + el.textContent),
+        p1Res: [...document.querySelectorAll('[data-arith="result"][data-panel="1"]')].map(el => el.dataset.col + '=' + el.textContent),
+        p0Out: [...document.querySelectorAll('[data-arith="carry"][data-panel="0"] .arith-carry-bg.is-out')].map(el => el.closest('[data-col]').dataset.col),
+        arcs: [...document.querySelectorAll('[data-arith="arc"]')].map(el => el.dataset.panel),
+      })
+      const step0 = snap()
+      document.querySelector('.viz-note .g-term').click()
+      const popTitle = document.querySelector('#g-pop h4')?.textContent
+      document.getElementById('g-pop-close')?.click()
+      document.querySelector('[data-act="next"]').click()
+      const step1 = snap()
+      document.querySelector('[data-act="next"]').click()
+      const step2 = snap()
+      document.querySelector('[data-act="next"]').click()
+      document.querySelector('[data-act="next"]').click()
+      const step4 = snap()
+      document.querySelector('.viz-ix').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+      const backStep3 = snap()
+      return { step0, popTitle, step1, step2, step4, backStep3 }
+    })()`)
+    assert.equal(sbs.step0.div, true)
+    assert.equal(sbs.step0.ruleY0, sbs.step0.ruleY1)
+    assert.deepEqual(sbs.step0.bands, ['0:0', '1:0'])
+    assert.deepEqual(sbs.step0.p0Res, ['0=2'])
+    assert.deepEqual(sbs.step0.p1Res, ['0=1'])
+    assert.deepEqual(sbs.step0.p0Out, ['1'])
+    assert.deepEqual(sbs.step0.arcs, ['0'])
+    assert.equal(sbs.popTitle, 'Carry')
+    assert.deepEqual(sbs.step1.bands, ['0:1', '1:1'])
+    assert.deepEqual(sbs.step1.p0Res, ['1=4', '0=2'])
+    assert.deepEqual(sbs.step1.arcs, ['1'])
+    assert.deepEqual(sbs.step2.bands, ['1:2'])
+    assert.deepEqual(sbs.step2.p0Res, ['1=4', '0=2'])
+    assert.deepEqual(sbs.step4.p1Res, ['4=1', '3=0', '2=0', '1=0', '0=1'])
+    assert.deepEqual(sbs.backStep3.bands, ['1:3'])
+
+    // 2. Card 2: subtraction borrows + crossed digits + left-to-right borrow arc
+    const sub = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const crossed0 = [...document.querySelectorAll('[data-arith="op-digit"].is-crossed')].map(el => el.dataset.col)
+      const borrows0 = [...document.querySelectorAll('[data-arith="carry"]')].map(g => ({
+        col: g.dataset.col,
+        txt: g.textContent,
+        out: !!g.querySelector('.is-out'),
+        hi: !!g.querySelector('.is-hi'),
+      }))
+      const arcD = document.querySelector('[data-arith="arc"]')?.getAttribute('d') || ''
+      const m = arcD.match(/^M([\\d.]+)\\s+[\\d.]+\\s+Q[\\d.]+\\s+[\\d.]+\\s+([\\d.]+)/)
+      const arcLeftToRight = m ? Number(m[1]) < Number(m[2]) : false
+      document.querySelector('[data-act="next"]').click()
+      const res1 = [...document.querySelectorAll('[data-arith="result"]')].map(el => el.textContent).join('')
+      return { crossed0, borrows0, arcLeftToRight, res1 }
+    })()`)
+    assert.deepEqual(sub.crossed0, ['1', '0'])
+    assert.deepEqual(sub.borrows0, [
+      { col: '1', txt: '4', out: true, hi: false },
+      { col: '0', txt: '12', out: false, hi: true },
+    ])
+    assert.equal(sub.arcLeftToRight, true)
+    assert.equal(sub.res1, '35')
+
+    // 3. Card 3: static 2's complement (places, rowLabels, resultLabel, drop) + light/dark themes
+    const tc = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const hasStepbar = !!document.querySelector('.viz-stepbar')
+      const places = [...document.querySelectorAll('.arith-place')].map(el => el.textContent)
+      const labels = [...document.querySelectorAll('.arith-lbl')].map(el => el.textContent)
+      const dropped = [...document.querySelectorAll('[data-arith="result"].is-drop')].map(el => el.dataset.col)
+      const dropBox = !!document.querySelector('.arith-drop')
+      const digit = document.querySelector('[data-arith="op-digit"]')
+      const carryBg = document.querySelector('.arith-carry-bg')
+      document.documentElement.classList.remove('dark')
+      const light = { digit: getComputedStyle(digit).fill, carry: getComputedStyle(carryBg).fill }
+      document.documentElement.classList.add('dark')
+      const dark = { digit: getComputedStyle(digit).fill, carry: getComputedStyle(carryBg).fill }
+      document.documentElement.classList.remove('dark')
+      return { hasStepbar, places, labels, dropped, dropBox, light, dark }
+    })()`)
+    const tcBounds = await checkViewportBounds(360)
+    assert.equal(tcBounds.page <= 360, true)
+    assert.deepEqual(tcBounds.out, [])
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 860, deviceScaleFactor: 1, mobile: false })
+    assert.equal(tc.hasStepbar, false)
+    assert.deepEqual(tc.places, ['-8', '4', '2', '1'])
+    assert.deepEqual(tc.labels, ['(+6)', '(−2)', '(+4)'])
+    assert.deepEqual(tc.dropped, ['4'])
+    assert.equal(tc.dropBox, true)
+    assert.notEqual(tc.light.digit, tc.dark.digit)
+    assert.notEqual(tc.light.carry, tc.dark.carry)
+
+    // 4. Card 4: multiplication partials -> result
+    const mul = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      const hasR1 = !!document.querySelector('[data-arith="rule1"]')
+      const hasR2 = !!document.querySelector('[data-arith="rule2"]')
+      const p0 = [...document.querySelectorAll('[data-arith="partial-digit"]')].map(el => el.dataset.row + ':' + el.dataset.col + '=' + el.textContent)
+      document.querySelector('[data-act="next"]').click()
+      const p1 = [...document.querySelectorAll('[data-arith="partial-digit"][data-row="1"]')].map(el => el.dataset.col + '=' + el.textContent)
+      document.querySelector('[data-act="next"]').click()
+      const res = [...document.querySelectorAll('[data-arith="result"]')].map(el => el.textContent).join('')
+      return { hasR1, hasR2, p0, p1, res }
+    })()`)
+    assert.equal(mul.hasR1, true)
+    assert.equal(mul.hasR2, true)
+    assert.deepEqual(mul.p0, ['0:1=9', '0:0=2'])
+    assert.deepEqual(mul.p1, ['2=2', '1=3'])
+    assert.equal(mul.res, '322')
+
+    // 5. Card 5: static mcq quiz with ? blank
+    const quiz = await evalJs(`(() => {
+      document.getElementById('cta').click()
+      return {
+        hasStepbar: !!document.querySelector('.viz-stepbar'),
+        hasQBox: !!document.querySelector('.arith-q'),
+        res: [...document.querySelectorAll('[data-arith="result"]')].map(el => el.textContent).join(''),
+      }
+    })()`)
+    assert.equal(quiz.hasStepbar, false)
+    assert.equal(quiz.hasQBox, true)
+    assert.equal(quiz.res, '4?')
+  })
+})
+
+test('authored flashcards round-trip through init --from and build cleanly, and courses without flashcards still build', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Flash Test',
+    logoHtml: 'Flash <span>Test</span>',
+    heading: 'Flashcards',
+    subtitle: 'Round trip.',
+    storageKey: 'flash-test-v1',
+    homeUrl: '',
+    lang: 'shell',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Deck.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Git CLI | `git` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Checking status',
+    'id: u1l1',
+    'recap: `git status` shows modified and staged files.',
+    'covers: Git CLI',
+    'terms:',
+    '- Working tree: Your checked-out files on disk.',
+    'flashcards:',
+    '- What does `git status` inspect? :: The [[Working tree]]? Wait no — the `working tree` and staging area.',
+    '- How do you stage one file? :: Run `git add <file>`.',
+    '',
+    '## learn: Inspecting the working tree',
+    '<p>Run `git status` to inspect your [[working tree]].</p>',
+    '',
+    '## mcq',
+    'q: Which command shows modified files?',
+    'o:',
+    '- [x] `git status`',
+    '- [ ] `git init`',
+    'hint: It reports status.',
+    'why: `git status` prints unstaged and staged changes.',
+    '',
+    '## learn: Next',
+    '<p>Done.</p>',
+    '',
+  ].join('\n').replace('The [[Working tree]]? Wait no — the `working tree`', 'Your `working tree`'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.match(built.out, /Glossary: 1\/1 terms linked \(100%\), 1\/1 in learn cards · 2 flashcards/)
+  assert.doesNotMatch(built.out, /^WARN:/m)
+  const sc = lessons(root, 'selfcheck', 'course')
+  if (CHROME && !sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+  }
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  assert.equal(lessons(root, 'init', 'imported', '--from', 'page.html').code, 0)
+  const importedMd = read(root, 'imported/lessons/u1.md')
+  assert.match(importedMd, /^flashcards:\n- What does `git status` inspect\? :: Your `working tree` and staging area\.$/m)
+  assert.doesNotMatch(importedMd, /```raw/)
+  assert.equal(lessons(root, 'build', 'imported').code, 0)
+  assert.deepEqual(pageData(join(root, 'imported/index.html')).UNITS, pageData(join(dir, 'index.html')).UNITS)
+
+  // Backward compatibility: course with zero flashcards
+  const noFc = join(root, 'nofc')
+  mkdirSync(join(noFc, 'lessons'), { recursive: true })
+  writeFileSync(join(noFc, 'course.json'), read(dir, 'course.json').replace('flash-test-v1', 'nofc-test-v1'))
+  writeFileSync(join(noFc, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Git CLI | `git` | |\n')
+  writeFileSync(join(noFc, 'lessons/u1.md'), read(dir, 'lessons/u1.md').replace(/flashcards:[\s\S]*?\n\n/, '\n'))
+  const builtNoFc = lessons(root, 'build', 'nofc')
+  assert.equal(builtNoFc.code, 0, builtNoFc.out)
+  assert.equal(pageData(join(noFc, 'index.html')).UNITS[0].lessons[0].flashcards, undefined)
+})
+
+test('flashcards review deck flips, reschedules with Leitner boxes, falls back to glossary, and fits 360px/400px in light and dark mode', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    // 1. Check 360px and 400px topbar fit and initial due count (8)
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 860, deviceScaleFactor: 1, mobile: false })
+    const home360 = await evalJs(`(() => {
+      const w = document.documentElement.clientWidth
+      const sw = document.documentElement.scrollWidth
+      const btn = document.getElementById('fc-open')
+      const due = document.querySelector('#fc-open .fc-due')?.textContent
+      const topOut = [...document.querySelectorAll('.topbar *')].filter(el => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && (r.left < -1 || r.right > w + 1)
+      }).length
+      return { w, sw, hasBtn: !!btn, due, topOut }
+    })()`)
+    assert.equal(home360.sw <= 360, true)
+    assert.equal(home360.hasBtn, true)
+    assert.equal(home360.due, '8')
+    assert.equal(home360.topOut, 0)
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 860, deviceScaleFactor: 1, mobile: false })
+
+    // 2. Open Flashcards -> pushes history -> Space flips -> Again requeues -> Got it schedules -> reload persists
+    const flow = await evalJs(`(() => {
+      document.getElementById('fc-open').click()
+      const hasHist = !!history.state?.flash
+      const frontBefore = document.getElementById('fc-card').classList.contains('is-flipped')
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+      const flippedSpace = document.getElementById('fc-card').classList.contains('is-flipped')
+      const nextHint = document.querySelector('#fc-good small')?.textContent
+      document.getElementById('fc-card').click()
+      const flippedBack = document.getElementById('fc-card').classList.contains('is-flipped')
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+      const firstId = F.queue[0].id
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true })) // Again
+      const requeued = F.queue.some((c, i) => i > 0 && c.id === firstId && c._retry)
+      const boxAfterAgain = S.fc[firstId]?.[0]
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+      const secondId = F.queue[1].id
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true })) // Got it
+      const boxAfterGood = S.fc[secondId]?.[0]
+      document.getElementById('fc-prev').click()
+      const wentBack = F.pos === 1
+      document.querySelector('[data-fc-scope="glossary"]').click()
+      const glossLen = F.queue.length
+      document.querySelector('[data-fc-scope="all"]').click()
+      const allLen = F.queue.length
+      document.getElementById('fc-shuffle').click()
+      return { hasHist, frontBefore, flippedSpace, nextHint, flippedBack, requeued, boxAfterAgain, boxAfterGood, wentBack, glossLen, allLen }
+    })()`)
+    assert.equal(flow.hasHist, true)
+    assert.equal(flow.frontBefore, false)
+    assert.equal(flow.flippedSpace, true)
+    assert.equal(flow.nextHint, 'Next: 1d')
+    assert.equal(flow.flippedBack, false)
+    assert.equal(flow.requeued, true)
+    assert.equal(flow.boxAfterAgain, 0)
+    assert.equal(flow.boxAfterGood, 1)
+    assert.equal(flow.wentBack, true)
+    assert.equal(flow.glossLen, 3)
+    assert.equal(flow.allLen, 8)
+
+    // Light vs Dark theme contrast & 360px overflow check inside Flashcards
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 860, deviceScaleFactor: 1, mobile: false })
+    const themeRes = await evalJs(`(() => {
+      const face = document.querySelector('.fc-front')
+      document.documentElement.classList.remove('dark')
+      const lightBg = getComputedStyle(face).backgroundColor
+      document.documentElement.classList.add('dark')
+      const darkBg = getComputedStyle(face).backgroundColor
+      document.documentElement.classList.remove('dark')
+      return { sw: document.documentElement.scrollWidth, lightBg, darkBg }
+    })()`)
+    assert.equal(themeRes.sw <= 360, true)
+    assert.notEqual(themeRes.lightBg, themeRes.darkBg)
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 860, deviceScaleFactor: 1, mobile: false })
+
+    // Reload persists due count (7) in localStorage, then finish due deck + reset
+    await send('Page.reload')
+    for (let i = 0; i < 100; i++) {
+      if (await evalJs("document.readyState === 'complete' && !!document.getElementById('fc-open')")) break
+      await sleep(50)
+    }
+    const afterReload = await evalJs(`(() => {
+      const dueReload = document.querySelector('#fc-open .fc-due')?.textContent
+      document.getElementById('fc-open').click()
+      while (F && F.pos < F.queue.length) {
+        flipCard()
+        rateCard(true)
+      }
+      const doneTitle = document.querySelector('.done h2')?.textContent
+      document.querySelector('[data-fc-scope="due"]').click()
+      const caughtUp = document.querySelector('.done h2')?.textContent
+      const nextMsg = document.querySelector('.done p')?.textContent
+      window.confirm = () => true
+      document.getElementById('fc-reset').click()
+      const resetQueueLen = F.queue.length
+      document.getElementById('fc-quit').click()
+      return { dueReload, doneTitle, caughtUp, nextMsg, resetQueueLen }
+    })()`)
+    assert.equal(afterReload.dueReload, '7')
+    assert.equal(afterReload.doneTitle, 'Deck complete')
+    assert.equal(afterReload.caughtUp, 'All caught up')
+    assert.match(afterReload.nextMsg, /Next review in 1 day/)
+    assert.equal(afterReload.resetQueueLen, 8)
+  })
+
+  // Fallback to GLOSSARY when no lesson defines flashcards:
+  const fbRoot = tmp(), fbDir = join(fbRoot, 'course')
+  mkdirSync(join(fbDir, 'lessons'), { recursive: true })
+  writeFileSync(join(fbDir, 'course.json'), JSON.stringify({
+    title: 'Glossary Deck',
+    logoHtml: 'Glossary <span>Deck</span>',
+    heading: 'Fallback flashcards',
+    subtitle: 'Uses terms.',
+    storageKey: 'glossary-deck-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Terms.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(fbDir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Terms | `src/` | |\n')
+  writeFileSync(join(fbDir, 'lessons/u1.md'), [
+    '# Terms',
+    'id: u1l1',
+    'recap: Terms become flashcards automatically.',
+    'covers: Terms',
+    'terms:',
+    '- Alpha: First term.',
+    '- Beta: Second term.',
+    '',
+    '## learn: Intro',
+    '<p>Read [[Alpha]] and [[Beta]].</p>',
+    '',
+    '## mcq',
+    'q: Which comes first?',
+    'o:',
+    '- [x] Alpha',
+    '- [ ] Beta',
+    'hint: Alphabetical.',
+    'why: Alpha comes before Beta.',
+    '',
+    '## learn: End',
+    '<p>Done.</p>',
+    '',
+  ].join('\n'))
+  assert.equal(lessons(fbRoot, 'build', 'course').code, 0)
+  await withChrome(join(fbDir, 'index.html'), async ({ evalJs }) => {
+    const res = await evalJs(`(() => {
+      const due = document.querySelector('#fc-open .fc-due')?.textContent
+      document.getElementById('fc-open').click()
+      const fronts = F.queue.map(c => c.front)
+      return { due, fronts }
+    })()`)
+    assert.equal(res.due, '2')
+    assert.deepEqual(res.fronts, ['Alpha', 'Beta'])
+  })
+})
+
+test('glossary coverage stats and explanation completeness warnings detect gaps and clear when taught', () => {
+  const { root, dir } = freshCourse()
+  const builtSample = lessons(root, 'build', 'course')
+  assert.equal(builtSample.code, 0, builtSample.out)
+  assert.match(builtSample.out, /Glossary: 3\/3 terms linked \(100%\), 3\/3 in learn cards · 8 flashcards/)
+  assert.doesNotMatch(builtSample.out, /^WARN:/m)
+
+  const checkSample = run(root, CHECK, 'course/index.html')
+  assert.equal(checkSample.code, 0, checkSample.out)
+  assert.match(checkSample.out, /Glossary: 3\/3 terms linked \(100%\), 3\/3 in learn cards · 8 flashcards/)
+  assert.doesNotMatch(checkSample.out, /^WARN:/m)
+
+  // Course with all 4 gap kinds
+  const gapDir = join(root, 'gaps')
+  mkdirSync(join(gapDir, 'lessons'), { recursive: true })
+  writeFileSync(join(gapDir, 'course.json'), JSON.stringify({
+    title: 'Gap Audit',
+    logoHtml: 'Gap <span>Audit</span>',
+    heading: 'Completeness check',
+    subtitle: 'Audit warnings.',
+    storageKey: 'gap-audit-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Audit.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }))
+  writeFileSync(join(gapDir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Logic | `src/` | |\n')
+  writeFileSync(join(gapDir, 'lessons/u1.md'), [
+    '# First lesson',
+    'id: u1l1',
+    'recap: First lesson.',
+    'covers: Logic',
+    'terms:',
+    '- UnusedTerm: Never linked anywhere.',
+    '- EarlyTerm: Quizzed before being taught in learn.',
+    '',
+    '## learn: Basics',
+    '<p>Simple intro.</p>',
+    '',
+    '## mcq',
+    'q: What does the ALU do with [[EarlyTerm]] and `twos_complement`?',
+    'o:',
+    '- [x] Adds bits',
+    '- [ ] Stores files',
+    'hint: Arithmetic.',
+    'why: Arithmetic logic unit handles math.',
+    '',
+    '## learn: Summary',
+    '<p>Done.</p>',
+    '',
+    '# Second lesson',
+    'id: u1l2',
+    'recap: Second lesson.',
+    'covers: Logic',
+    '',
+    '## learn: Delayed intro',
+    '<p>Now we mention [[EarlyTerm]].</p>',
+    '',
+    '## mcq',
+    'q: True or false?',
+    'o:',
+    '- [x] True',
+    '- [ ] False',
+    'hint: True.',
+    'why: True.',
+    '',
+    '## learn: End',
+    '<p>End.</p>',
+    '',
+  ].join('\n'))
+
+  const gapBuild = lessons(root, 'build', 'gaps')
+  assert.equal(gapBuild.code, 0, gapBuild.out)
+  assert.match(gapBuild.out, /Glossary: 1\/2 terms linked \(50%\), 1\/2 in learn cards/)
+  assert.match(gapBuild.out, /WARN: .*glossary term "UnusedTerm" is never linked inline with \[\[UnusedTerm\]\]/)
+  assert.match(gapBuild.out, /WARN: .*glossary term "EarlyTerm" is quizzed before lesson u1l2 learn card 1 introduces it/)
+  assert.match(gapBuild.out, /WARN: .*acronym "ALU" appears in quiz without appearing in a prior learn card or terms:/)
+  assert.match(gapBuild.out, /WARN: .*code term "twos_complement" appears in quiz without appearing in a prior learn card or terms:/)
+
+  const gapCheck = run(root, CHECK, 'gaps/index.html')
+  assert.equal(gapCheck.code, 0, gapCheck.out)
+  assert.match(gapCheck.out, /WARN: GLOSSARY: glossary term "UnusedTerm"/)
+  assert.match(gapCheck.out, /WARN: lesson u1l1 card 2 \(mcq\): .*ALU/)
+
+  // Fix every gap -> 0 warnings and 100% coverage
+  writeFileSync(join(gapDir, 'lessons/u1.md'), [
+    '# First lesson',
+    'id: u1l1',
+    'recap: First lesson.',
+    'covers: Logic',
+    'terms:',
+    '- UnusedTerm: Now linked properly.',
+    '- EarlyTerm: Introduced before quizzing.',
+    '',
+    '## learn: Basics',
+    '<p>The Arithmetic Logic Unit (ALU) uses `twos_complement` along with [[EarlyTerm]] and [[UnusedTerm]].</p>',
+    '',
+    '## mcq',
+    'q: What does the ALU do with [[EarlyTerm]] and `twos_complement`?',
+    'o:',
+    '- [x] Adds bits',
+    '- [ ] Stores files',
+    'hint: Arithmetic.',
+    'why: Arithmetic logic unit handles math.',
+    '',
+    '## learn: Summary',
+    '<p>Done.</p>',
+    '',
+    '# Second lesson',
+    'id: u1l2',
+    'recap: Second lesson.',
+    'covers: Logic',
+    '',
+    '## learn: Delayed intro',
+    '<p>Recap of [[EarlyTerm]].</p>',
+    '',
+    '## mcq',
+    'q: True or false?',
+    'o:',
+    '- [x] True',
+    '- [ ] False',
+    'hint: True.',
+    'why: True.',
+    '',
+    '## learn: End',
+    '<p>End.</p>',
+    '',
+  ].join('\n'))
+
+  const cleanBuild = lessons(root, 'build', 'gaps')
+  assert.equal(cleanBuild.code, 0, cleanBuild.out)
+  assert.match(cleanBuild.out, /Glossary: 2\/2 terms linked \(100%\), 2\/2 in learn cards/)
+  assert.doesNotMatch(cleanBuild.out, /^WARN:/m)
+
+  const cleanCheck = run(root, CHECK, 'gaps/index.html')
+  assert.equal(cleanCheck.code, 0, cleanCheck.out)
+  assert.match(cleanCheck.out, /Glossary: 2\/2 terms linked \(100%\), 2\/2 in learn cards/)
+  assert.doesNotMatch(cleanCheck.out, /^WARN:/m)
+
+  // Unlinked terms in quiz fields/recap, terms linked only in quizzes (not in learn),
+  // overlapping multi-word terms, all-caps short terms, false-positive guards, and hint/why acronyms
+  const quizDir = join(root, 'quizgaps')
+  mkdirSync(join(quizDir, 'lessons'), { recursive: true })
+  writeFileSync(join(quizDir, 'course.json'), JSON.stringify({
+    title: 'Quiz Links',
+    logoHtml: 'Quiz <span>Links</span>',
+    heading: 'Hoverable quizzes',
+    subtitle: 'Check quiz and recap term linking.',
+    storageKey: 'quiz-links-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Logic.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(quizDir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Gates | `src/` | |\n')
+  writeFileSync(join(quizDir, 'lessons/u1.md'), [
+    '# Logic gates',
+    'id: u1l1',
+    'recap: Watch how Carry propagates across stages.',
+    'covers: Gates',
+    'terms:',
+    '- Carry: Overflow bit forwarded to the next column.',
+    '- Carry lookahead: Circuit computing carries in parallel.',
+    '- OR: Gate outputting 1 if any input is 1.',
+    '- QuizOnlyTerm: Term introduced as plain prose and linked only in a quiz.',
+    '',
+    '## learn: Carries and OR gates',
+    '<p>Start with [[Carry]], [[Carry lookahead]], and the [[OR]] gate. QuizOnlyTerm appears here as plain prose.</p>',
+    '',
+    '## type',
+    'q: Compare carry lookahead with a ripple carry and `Carry` inside code, plus [[Carry]] once before plain Carry. Also <svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15">Carry</text></svg>.',
+    'accept:',
+    '- parallel',
+    'expect: Describe the Carry optimization using OR timing.',
+    'hint:',
+    '- Think about Carry propagation speed.',
+    '- One word starting with p.',
+    'why: Carry propagates via [[QuizOnlyTerm]] and DMA paths.',
+    '',
+    '## mcq',
+    'q: True or false?',
+    'o:',
+    '- [x] True',
+    '- [ ] False',
+    'hint: Pick the true row.',
+    'why: It holds as written.',
+    '',
+  ].join('\n'))
+
+  const qBuild = lessons(root, 'build', 'quizgaps')
+  assert.equal(qBuild.code, 0, qBuild.out)
+  assert.match(qBuild.out, /Glossary: 4\/4 terms linked \(100%\), 3\/4 in learn cards · \d+ unlinked quiz\/recap mentions/)
+  assert.match(qBuild.out, /WARN: .*GLOSSARY: glossary term "QuizOnlyTerm" is never linked inline with \[\[QuizOnlyTerm\]\] in any learn card/)
+  assert.match(qBuild.out, /WARN: .*type card 2: glossary term "Carry lookahead" appears unlinked in q/)
+  assert.doesNotMatch(qBuild.out, /type card 2: glossary term "Carry" appears unlinked in q/)
+  assert.match(qBuild.out, /WARN: .*type card 2: glossary term "Carry" appears unlinked in expect/)
+  assert.match(qBuild.out, /WARN: .*type card 2: glossary term "OR" appears unlinked in expect/)
+  assert.match(qBuild.out, /WARN: .*type card 2: glossary term "Carry" appears unlinked in hint/)
+  assert.match(qBuild.out, /WARN: .*type card 2: glossary term "Carry" appears unlinked in why/)
+  assert.match(qBuild.out, /WARN: .*glossary term "Carry" appears unlinked in recap/)
+  assert.match(qBuild.out, /WARN: .*type card 2: acronym "DMA" appears in quiz without appearing in a prior learn card or terms:/)
+  assert.doesNotMatch(qBuild.out, /glossary term "OR" appears unlinked.*mcq card 3/)
+
+  const qCheck = run(root, CHECK, 'quizgaps/index.html')
+  assert.equal(qCheck.code, 0, qCheck.out)
+  assert.match(qCheck.out, /WARN: GLOSSARY: glossary term "QuizOnlyTerm" is never linked inline with \[\[QuizOnlyTerm\]\] in any learn card/)
+  assert.match(qCheck.out, /WARN: lesson u1l1 card 2 \(type\): glossary term "Carry" appears unlinked in expect/)
+  assert.match(qCheck.out, /WARN: lesson u1l1: glossary term "Carry" appears unlinked in recap/)
+
+  // Linking terms in learn/q/expect/hint/why/recap and explaining DMA clears every WARN
+  writeFileSync(join(quizDir, 'lessons/u1.md'), [
+    '# Logic gates',
+    'id: u1l1',
+    'recap: Watch how [[Carry]] propagates across stages.',
+    'covers: Gates',
+    'terms:',
+    '- Carry: Overflow bit forwarded to the next column.',
+    '- Carry lookahead: Circuit computing carries in parallel.',
+    '- OR: Gate outputting 1 if any input is 1.',
+    '- QuizOnlyTerm: Term introduced and linked right in learn prose.',
+    '',
+    '## learn: Carries and OR gates',
+    '<p>Start with [[Carry]], [[Carry lookahead]], [[OR]], Direct Memory Access (DMA), and [[QuizOnlyTerm]].</p>',
+    '',
+    '## type',
+    'q: Compare [[carry lookahead]] with a ripple [[Carry]] and `Carry` inside code, plus <svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15">Carry</text></svg>.',
+    'accept:',
+    '- parallel',
+    'expect: Describe the [[Carry]] optimization using [[OR]] timing.',
+    'hint:',
+    '- Think about [[Carry]] propagation speed.',
+    '- One word starting with p.',
+    'why: [[Carry]] propagates via [[QuizOnlyTerm]] and DMA paths.',
+    '',
+    '## mcq',
+    'q: True or false?',
+    'o:',
+    '- [x] True',
+    '- [ ] False',
+    'hint: Pick the true row.',
+    'why: It holds as written.',
+    '',
+  ].join('\n'))
+
+  const qCleanBuild = lessons(root, 'build', 'quizgaps')
+  assert.equal(qCleanBuild.code, 0, qCleanBuild.out)
+  assert.match(qCleanBuild.out, /Glossary: 4\/4 terms linked \(100%\), 4\/4 in learn cards/)
+  assert.doesNotMatch(qCleanBuild.out, /unlinked quiz\/recap/)
+  assert.doesNotMatch(qCleanBuild.out, /^WARN:/m)
+
+  const qCleanCheck = run(root, CHECK, 'quizgaps/index.html')
+  assert.equal(qCleanCheck.code, 0, qCleanCheck.out)
+  assert.match(qCleanCheck.out, /Glossary: 4\/4 terms linked \(100%\), 4\/4 in learn cards/)
+  assert.doesNotMatch(qCleanCheck.out, /^WARN:/m)
+})
+
+test('glossary links inside quiz q, expect, hint, why, and recap open popovers in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Quiz Popovers',
+    logoHtml: 'Quiz <span>Popovers</span>',
+    heading: 'Hover terms during quizzes',
+    subtitle: 'All quiz slots wired.',
+    storageKey: 'quiz-popovers-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Circuit.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Adders | `src/` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Half adder outputs',
+    'id: u1l1',
+    'recap: A [[Half adder]] produces a sum and a [[Carry]].',
+    'covers: Adders',
+    'terms:',
+    '- Carry: Bit overflowed to the next column.',
+    '- Adder: Circuit that sums binary digits.',
+    '- Truth table: Table listing all input/output rows.',
+    '- Half adder: Adder without a carry-in input.',
+    '- Bit: Binary 0 or 1 digit.',
+    '',
+    '## learn: Half adder basics',
+    '<p>An [[Adder]] works one [[Bit]] at a time; a [[Half adder]] writes a [[Truth table]] tracking sum and [[Carry]].</p>',
+    '',
+    '## type',
+    'q: What digit sits beside [[Carry]] in a [[Half adder]]?',
+    'accept:',
+    '- sum',
+    'expect: Name one [[Bit]] output of the circuit.',
+    'hint:',
+    '- Check the [[Adder]] output column next to [[carry|Carry]].',
+    '- Three lowercase letters.',
+    'why: Every [[Truth table]] row pairs `sum` with [[carry|Carry]].',
+    '',
+    '## learn: Closing',
+    '<p>Recap next.</p>',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    const res = await evalJs(`(() => {
+      const clickPop = sel => {
+        const el = document.querySelector(sel)
+        if (!el) return null
+        el.click()
+        const head = document.querySelector('#g-pop h4')?.textContent
+        const def = document.querySelector('#g-pop .g-pop-def')?.textContent
+        document.getElementById('g-pop-close')?.click()
+        return { term: el.dataset.term, wired: el.dataset.termId !== undefined, head, def }
+      }
+      startLesson('u1l1')
+      document.getElementById('cta').click() // -> type card
+      const qCarry = clickPop('.panel h3 .g-term[data-term="Carry"]')
+      const qHalf = clickPop('.panel h3 .g-term[data-term="Half adder"]')
+      const expBit = clickPop('#expect .g-term[data-term="Bit"]')
+      document.getElementById('hintbtn').click()
+      const hintAdder = clickPop('#hints .g-term[data-term="Adder"]')
+      const entry = document.getElementById('entry')
+      entry.value = 'sum'
+      entry.dispatchEvent(new Event('input', { bubbles: true }))
+      document.getElementById('cta').click() // Check
+      const whyTruth = clickPop('#fb .g-term[data-term="Truth table"]')
+      document.getElementById('cta').click() // -> Closing learn
+      document.getElementById('cta').click() // -> finish screen
+      const recapHalf = clickPop('.recap .g-term[data-term="Half adder"]')
+      const recapCarry = clickPop('.recap .g-term[data-term="Carry"]')
+      return { qCarry, qHalf, expBit, hintAdder, whyTruth, recapHalf, recapCarry }
+    })()`)
+
+    assert.equal(res.qCarry?.wired, true)
+    assert.equal(res.qCarry?.head, 'Carry')
+    assert.match(res.qCarry?.def, /Bit overflowed/)
+    assert.equal(res.qHalf?.wired, true)
+    assert.equal(res.qHalf?.head, 'Half adder')
+    assert.equal(res.expBit?.wired, true)
+    assert.equal(res.expBit?.head, 'Bit')
+    assert.equal(res.hintAdder?.wired, true)
+    assert.equal(res.hintAdder?.head, 'Adder')
+    assert.equal(res.whyTruth?.wired, true)
+    assert.equal(res.whyTruth?.head, 'Truth table')
+    assert.equal(res.recapHalf?.wired, true)
+    assert.equal(res.recapHalf?.head, 'Half adder')
+    assert.equal(res.recapCarry?.wired, true)
+    assert.equal(res.recapCarry?.head, 'Carry')
+  })
+})
+
+test('rich glossary entries with visuals, tables, scenarios, code, and media validate and round-trip losslessly', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Rich Glossary',
+    logoHtml: 'Rich <span>Glossary</span>',
+    heading: 'Multimedia glossary',
+    subtitle: 'Visuals, tables, scenarios, code.',
+    storageKey: 'rich-glossary-v1',
+    homeUrl: '',
+    lang: 'javascript',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Concepts.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Core | `src/` | |\n')
+  const imgUri = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 24"><rect width="80" height="24" rx="4" fill="#1f9d6b"/></svg>')
+  const goodU1 = [
+    '# Rich terms',
+    'id: u1l1',
+    'recap: Glossaries can pair prose with diagrams, tables, examples, and media.',
+    'covers: Core',
+    'terms:',
+    '- Pipeline: Steps run in sequence.',
+    '  <div class="flow"><div class="step">Parse</div><div class="arrow">↓</div><div class="step">Build</div></div>',
+    '  <div class="tip"><b>Example:</b> Input flows top to bottom.</div>',
+    '- Latency: Delay between request and first byte.',
+    '  <figure class="viz"><svg viewBox="0 0 320 48" role="img" aria-label="Warm cache takes 12 ms while cold miss takes 90 ms."><rect class="fill" x="70" y="6" width="40" height="14" rx="3"/><text x="64" y="13" dy=".35em" text-anchor="end">Warm</text><rect class="fill alt" x="70" y="26" width="180" height="14" rx="3"/><text x="64" y="33" dy=".35em" text-anchor="end">Cold</text></svg><figcaption>Hit vs miss latency.</figcaption></figure>',
+    '  <table class="tbl"><thead><tr><th>Path</th><th>Time</th></tr></thead><tbody><tr><td>Warm hit</td><td>12 ms</td></tr><tr><td>Cold miss</td><td>90 ms</td></tr></tbody></table>',
+    '- Cache:',
+    '  ```viz',
+    '  {',
+    '    "type": "switch",',
+    '    "caption": "Compare hit vs miss",',
+    '    "views": [',
+    '      { "label": "Miss", "note": "Reads the backing database.", "hi": ["box"] },',
+    '      { "label": "Hit", "note": "Returns memory copy directly.", "hi": ["box"] }',
+    '    ]',
+    '  }',
+    '  ---',
+    '  <svg viewBox="0 0 320 44" role="img" aria-label="Cache lookup diagram"><rect class="box" data-id="box" x="100" y="6" width="120" height="32" rx="8"/><text x="160" y="22" dy=".35em" text-anchor="middle">Cache</text></svg>',
+    '  ```',
+    '- Guard: Early return when a check fails.',
+    '  ```js',
+    '  if (!item) return null',
+    '  ```',
+    '- Waveform: Visual pulse over time.',
+    `  <img src="${imgUri}" alt="Square clock pulse"><audio controls src="data:audio/wav;base64,"></audio>`,
+    '',
+    '## learn: Five rich concepts',
+    '<p>Explore [[Pipeline]], [[Latency]], [[Cache]], [[Guard]], and [[Waveform]].</p>',
+    '',
+    '## mcq',
+    'q: Which option describes an early return?',
+    'o:',
+    '- [x] Stop early when invalid',
+    '- [ ] Retry forever',
+    'hint: Check the [[guard|Guard]] snippet.',
+    'why: Returning early keeps nesting shallow.',
+    '',
+    '## learn: Wrap up',
+    '<p>Done.</p>',
+    '',
+  ].join('\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), goodU1)
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.match(built.out, /Glossary: 5\/5 terms linked \(100%\), 5\/5 in learn cards/)
+  assert.doesNotMatch(built.out, /^WARN:/m)
+
+  const checked = run(root, CHECK, 'course/index.html')
+  assert.equal(checked.code, 0, checked.out)
+  assert.doesNotMatch(checked.out, /^WARN:/m)
+
+  // Lossless round-trip via init --from
+  assert.equal(lessons(root, 'init', 'rt', '--from', join(dir, 'index.html')).code, 0)
+  assert.equal(lessons(root, 'build', 'rt').code, 0)
+  assert.deepEqual(pageData(join(root, 'rt/index.html')).GLOSSARY, pageData(join(dir, 'index.html')).GLOSSARY)
+
+  // Schema rejections inside rich terms:
+  const badSvg = goodU1.replace('aria-label="Warm cache takes 12 ms while cold miss takes 90 ms."', '')
+  writeFileSync(join(dir, 'lessons/u1.md'), badSvg)
+  let bad = lessons(root, 'build', 'course')
+  assert.notEqual(bad.code, 0)
+  assert.match(bad.out, /aria-label/)
+
+  const badLang = goodU1.replace('  ```js', '  ```haskell')
+  writeFileSync(join(dir, 'lessons/u1.md'), badLang)
+  bad = lessons(root, 'build', 'course')
+  assert.notEqual(bad.code, 0)
+  assert.match(bad.out, /not a highlight\.js language/)
+
+  const badWidth = goodU1.replace('  if (!item) return null', '  const excessivelyLongVariableNameForGlossaryCodeBox = true')
+  writeFileSync(join(dir, 'lessons/u1.md'), badWidth)
+  bad = lessons(root, 'build', 'course')
+  assert.notEqual(bad.code, 0)
+  assert.match(bad.out, /columns/)
+
+  const badVizTerm = goodU1.replace('"note": "Reads the backing database."', '"note": "Reads past [[Pipeline]]."')
+  writeFileSync(join(dir, 'lessons/u1.md'), badVizTerm)
+  bad = lessons(root, 'build', 'course')
+  assert.notEqual(bad.code, 0)
+  assert.match(bad.out, /cannot go inside (?:terms:|a glossary entry)/)
+
+  // Corrupt built page directly -> check.mjs also rejects SVG/viz/width errors in GLOSSARY
+  writeFileSync(join(dir, 'lessons/u1.md'), goodU1)
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  const html = read(dir, 'index.html')
+  const corrupted = html.replace('aria-label=\\"Warm cache takes 12 ms while cold miss takes 90 ms.\\"', '')
+  assert.notEqual(corrupted, html)
+  writeFileSync(join(root, 'bad-svg-glossary.html'), corrupted)
+  writeFileSync(join(root, 'syllabus.md'), read(dir, 'syllabus.md'))
+  const chkBadSvg = run(root, CHECK, 'bad-svg-glossary.html')
+  assert.notEqual(chkBadSvg.code, 0)
+  assert.match(chkBadSvg.out, /GLOSSARY\[1\]: .*aria-label/)
+})
+
+test('rich glossary media renders, highlights, mounts interactive viz, and fits 360px/400px in sidebar, popovers, flashcards, and selfcheck', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Rich Glossary UI',
+    logoHtml: 'Rich <span>UI</span>',
+    heading: 'Multimedia glossary UI',
+    subtitle: 'Interactive terms everywhere.',
+    storageKey: 'rich-glossary-ui-v1',
+    homeUrl: '',
+    lang: 'javascript',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Inspect.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Core | `src/` | |\n')
+  const imgUri = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48"><rect width="160" height="48" rx="6" fill="#1f9d6b"/><text x="80" y="28" text-anchor="middle" fill="#fff" font-size="14">Diagram</text></svg>')
+  const tallFiller = Array.from({ length: 14 }, (_, i) => `<p>Detail row ${i + 1}: concrete trace example.</p>`).join('')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Glossary surfaces',
+    'id: u1l1',
+    'recap: All glossary surfaces support rich media.',
+    'covers: Core',
+    'terms:',
+    '- SwitchTerm: Toggles before and after.',
+    '  ```viz',
+    '  {',
+    '    "type": "switch",',
+    '    "caption": "Toggle mode",',
+    '    "views": [',
+    '      { "label": "Before", "note": "Unoptimized path.", "hi": ["node"], "attrs": { "node": { "width": 80 } } },',
+    '      { "label": "After", "note": "Indexed fast path.", "hi": ["node"], "attrs": { "node": { "width": 160 } } }',
+    '    ]',
+    '  }',
+    '  ---',
+    '  <svg viewBox="0 0 320 44" role="img" aria-label="Switchable box"><rect class="fill" data-id="node" x="12" y="10" width="80" height="24" rx="4"/></svg>',
+    '  ```',
+    '  ```js',
+    '  const fast = true',
+    '  ```',
+    '- TableTerm: Tabular and scenario summary.',
+    '  <table class="tbl"><thead><tr><th>Mode</th><th>Latency</th></tr></thead><tbody><tr><td>Cold</td><td>90 ms</td></tr><tr><td>Warm</td><td>8 ms</td></tr></tbody></table>',
+    '  <div class="tip"><b>Scenario:</b> Warm requests skip parsing.</div>',
+    `  <img src="${imgUri}" alt="Timing diagram">`,
+    `  ${tallFiller}`,
+    '',
+    '## learn: Using rich terms',
+    '<p>Read [[SwitchTerm]] and [[TableTerm]] below.</p>',
+    '',
+    '## mcq',
+    'q: Which mode skips parsing?',
+    'o:',
+    '- [x] Warm',
+    '- [ ] Cold',
+    'hint: Check the scenario tip.',
+    'why: Warm caches hold parsed data.',
+    '',
+    '## learn: Done',
+    '<p>All clear.</p>',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m)
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/)
+  assert.match(sc.out, /Resume OK\./)
+  assert.doesNotMatch(sc.out, /^WARN:/m)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    for (const vw of [360, 400]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: vw, height: 860, deviceScaleFactor: 1, mobile: false })
+      const sbBgs = []
+      for (const dark of [false, true]) {
+        await evalJs(`(() => {
+          document.documentElement.classList.toggle('dark', ${dark})
+          showHome()
+          document.getElementById('g-open').click()
+        })()`)
+        await sleep(300)
+        const sb = await evalJs(`(() => {
+          const s = document.getElementById('g-sidebar')
+          const bg = getComputedStyle(s).backgroundColor
+          const hljs = s.querySelectorAll('pre code [class^="hljs-"], pre code [class*=" hljs-"]').length
+          const tabs = s.querySelectorAll('.viz-tab')
+          tabs[1].click()
+          const noteAfter = s.querySelector('.viz-note')?.textContent
+          const wAttr = s.querySelector('[data-id="node"]')?.getAttribute('width')
+          const out = [...s.querySelectorAll('*')].filter(el => {
+            if (el.closest('pre')) return false
+            const r = el.getBoundingClientRect()
+            return r.width && (r.right > ${vw} + 1 || r.left < -1)
+          }).length
+          const preOverflow = [...s.querySelectorAll('pre')].filter(p => p.scrollWidth > p.clientWidth + 1).length
+          const hasImg = !!s.querySelector('dd img')
+          const hasTbl = !!s.querySelector('dd .tbl')
+          document.getElementById('g-close').click()
+          return { bg, hljs, noteAfter, wAttr, out, preOverflow, hasImg, hasTbl, docSw: document.documentElement.scrollWidth }
+        })()`)
+        sbBgs.push(sb.bg)
+        assert.ok(sb.hljs > 0, `expected hljs tokens in sidebar at ${vw}px dark=${dark}`)
+        assert.match(sb.noteAfter, /Indexed fast path/)
+        assert.equal(sb.wAttr, '160')
+        assert.equal(sb.out, 0, `sidebar element overflowed at ${vw}px dark=${dark}`)
+        assert.equal(sb.preOverflow, 0, `sidebar pre overflowed at ${vw}px dark=${dark}`)
+        assert.equal(sb.docSw <= vw, true, `document scrollWidth ${sb.docSw} > ${vw}`)
+        assert.equal(sb.hasImg, true)
+        assert.equal(sb.hasTbl, true)
+      }
+      assert.notEqual(sbBgs[0], sbBgs[1])
+
+      // Inline popover: hover -> pointerdown auto-pins -> viz tab works -> pre highlighted -> tall pop scrolls -> outside click dismisses
+      const popRes = await evalJs(`(() => {
+        document.documentElement.classList.remove('dark')
+        startLesson('u1l1')
+        const sw = document.querySelector('.panel .g-term[data-term="SwitchTerm"]')
+        sw.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+        const pop = document.getElementById('g-pop')
+        const openedHover = !pop.hidden && !pop.classList.contains('is-pinned')
+        const tab2 = pop.querySelectorAll('.viz-tab')[1]
+        pop.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        tab2.click()
+        const pinnedAfterTap = pop.classList.contains('is-pinned')
+        const popNote = pop.querySelector('.viz-note')?.textContent
+        const popHljs = pop.querySelectorAll('pre code [class^="hljs-"], pre code [class*=" hljs-"]').length
+        const pr = pop.getBoundingClientRect()
+        document.getElementById('g-pop-close').click()
+
+        const tb = document.querySelector('.panel .g-term[data-term="TableTerm"]')
+        tb.click()
+        const defBox = pop.querySelector('.g-pop-def')
+        const scrollable = defBox.scrollHeight > defBox.clientHeight
+        const tRect = pop.getBoundingClientRect()
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        const dismissedOutside = pop.hidden
+        return { openedHover, pinnedAfterTap, popNote, popHljs, prLeft: pr.left, prRight: pr.right, scrollable, tTop: tRect.top, tBottom: tRect.bottom, dismissedOutside }
+      })()`)
+      assert.equal(popRes.openedHover, true)
+      assert.equal(popRes.pinnedAfterTap, true)
+      assert.match(popRes.popNote, /Indexed fast path/)
+      assert.ok(popRes.popHljs > 0)
+      assert.ok(popRes.prLeft >= 10 && popRes.prRight <= vw - 10)
+      assert.equal(popRes.scrollable, true, 'expected tall glossary popover body to scroll')
+      assert.ok(popRes.tTop >= 0 && popRes.tBottom <= 860)
+      assert.equal(popRes.dismissedOutside, true)
+
+      // Flashcards glossary deck mounts viz and highlights code on back without accidental flip when tapping viz tab
+      const fcRes = await evalJs(`(() => {
+        startFlashcards('all')
+        document.getElementById('fc-flip').click()
+        const card = document.getElementById('fc-card')
+        const tab2 = card.querySelectorAll('.fc-back .viz-tab')[1]
+        tab2.click()
+        const stillFlipped = card.classList.contains('is-flipped')
+        const fcNote = card.querySelector('.fc-back .viz-note')?.textContent
+        const fcHljs = card.querySelectorAll('.fc-back pre code [class^="hljs-"], .fc-back pre code [class*=" hljs-"]').length
+        const sw = document.documentElement.scrollWidth
+        showHome()
+        return { stillFlipped, fcNote, fcHljs, sw }
+      })()`)
+      assert.equal(fcRes.stillFlipped, true, 'clicking viz control on flashcard back must not flip card')
+      assert.match(fcRes.fcNote, /Indexed fast path/)
+      assert.ok(fcRes.fcHljs > 0)
+      assert.equal(fcRes.sw <= vw, true)
+    }
   })
 })

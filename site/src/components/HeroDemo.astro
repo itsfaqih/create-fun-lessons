@@ -2,7 +2,7 @@
 // Hero: a fill-the-blank card on a phone, answered with help. Beats: Hint
 // shows the authored hint; Hint again strikes out a wrong option; the learner
 // picks the right one and the blank fills in the code; Check turns the footer
-// green with "Right, with a hint". Plays once in view; the poster is the payoff.
+// green with "Right, with a hint". Loops in view; the poster is the payoff.
 // Real strings: the question, the code, three options, the hint, the verdict.
 import P from './ProductIcon.astro'
 ---
@@ -109,6 +109,8 @@ import P from './ProductIcon.astro'
   stage(root, {
     initial: { hints: 0, sel: null, graded: null },
     poster: { hints: 2, sel: 0, graded: 'ok' },
+    loop: true,
+    loopPauseMs: 2600,
     render(_, d) {
       const hints = Number(d.hints ?? 0)
       const sel = d.sel !== undefined

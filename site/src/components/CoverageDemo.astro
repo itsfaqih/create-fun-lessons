@@ -1,27 +1,27 @@
 ---
 // Coverage: the build run with --repo finds a top-level directory the
 // syllabus leaves out; a row for it appears in syllabus.md; the second run
-// prints OK. Plays once in view; the poster is the green run.
+// prints OK. Loops in view; the poster is the green run.
 // Real strings: the syllabus header and rows, both build outputs.
 import BrowserWindow from './BrowserWindow.astro'
-const cmd = 'node lessons.mjs build . --repo ..'
+const cmd = 'node lessons.mjs build .'
 const rows = [
-  ['HTTP routing', ['src/routes/'], 'u2l1, u2l2'],
-  ['Orders handlers', ['src/orders/'], 'u2l3, u2l4'],
-  ['Generated client', ['gen/client/'], 'skip: generated from api.yaml'],
+  ['Heuristics & biases', ['ch1-heuristics.pdf'], 'u1l1, u1l2'],
+  ['Prospect theory', ['ch2-prospect.pdf'], 'u2l1, u2l2'],
+  ['Raw survey tables', ['appendix.pdf'], 'skip: reference data only'],
 ] as const
 ---
 <div class="well cov-well">
-  <div class="ss-stage cfl cov-stage" id="coverage-demo" role="img" aria-label="The build reports that the scripts directory appears in no Sources cell; a Release scripts row is added to syllabus.md; the build then prints OK.">
+  <div class="ss-stage cfl cov-stage" id="coverage-demo" role="img" aria-label="The build reports that Choice architecture has no lessons; a lesson row is added to syllabus.md; the build then prints OK.">
     <BrowserWindow url="syllabus.md" class="cov-win">
       <div class="md">
-        <div class="md-h"># Syllabus: Orders API</div>
+        <div class="md-h"># Syllabus: Behavioral Economics</div>
         <div class="tbl">
           <div class="tr th"><span>Area</span><span>Sources</span><span>Lessons</span></div>
           {rows.map(([area, src, lessons]) => (
             <div class="tr"><span>{area}</span><span>{src.map((s) => <code>{s}</code>)}</span><span class:list={[lessons.startsWith('skip') && 'skip']}>{lessons}</span></div>
           ))}
-          <div class="collapse c-row"><div><div class="tr new"><span>Release scripts</span><span><code>scripts/</code></span><span>u5l2</span></div></div></div>
+          <div class="collapse c-row"><div><div class="tr new"><span>Choice architecture</span><span><code>ch3-nudges.pdf</code></span><span>u3l1, u3l2</span></div></div></div>
         </div>
       </div>
     </BrowserWindow>
@@ -30,8 +30,8 @@ const rows = [
       <div class="term-body">
         <div class="ln"><span class="p">$</span><span class="typed" data-type="cmd1" style={`--len:${cmd.length}`}>{cmd}</span><span class="caret c1"></span></div>
         <div class="ln outs">
-          <div class="out o-bad"><span class="red">1 problem(s):</span><br />syllabus.md: top-level directory "scripts/" appears in no Sources cell</div>
-          <div class="out o-ok"><span class="green">OK: 5 units, 18 lessons, 84 cards, 4 syllabus rows</span></div>
+          <div class="out o-bad"><span class="red">1 problem(s):</span><br />syllabus.md: row "Choice architecture" has no lessons and no skip reason</div>
+          <div class="out o-ok"><span class="green">OK: 4 units, 14 lessons, 62 cards, 4 syllabus rows</span></div>
         </div>
       </div>
     </div>
@@ -100,6 +100,8 @@ const rows = [
   stage(root, {
     initial: { step: 0 },
     poster: { step: 5 },
+    loop: true,
+    loopPauseMs: 3000,
     render(_, d) {
       // 0 empty prompt, 1 typing, 2 problem, 3 row added, 4 run again, 5 OK
       const step = Number(d.step ?? 5)
@@ -113,7 +115,7 @@ const rows = [
       await a.wait(700)
       a.mark('type')
       a.set({ step: 1 })
-      await a.type('cmd1', 'node lessons.mjs build . --repo ..', 38)
+      await a.type('cmd1', 'node lessons.mjs build .', 38)
       await a.wait(350)
       a.mark('problem')
       a.set({ step: 2 })

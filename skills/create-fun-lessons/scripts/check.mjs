@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { validateCourse, checkSyllabus, checkRepoCoverage } from './schema.mjs'
+import { validateCourse, checkSyllabus, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats } from './schema.mjs'
 
 const BLOCK = /\/\* ===== COURSE CONTENT[\s\S]*?\*\/([\s\S]*?)\/\* ===== END COURSE CONTENT ===== \*\//
 
@@ -50,7 +50,8 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
     if (repoFiles) problems.push(...checkRepoCoverage(rows, repoFiles, repoName))
   }
   const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length }
-  return { problems: problems.map(formatProblem), counts }
+  const cov = analyzeGlossaryCoverage(data)
+  return { problems: problems.map(formatProblem), counts, coverage: cov.stats, warnings: cov.warnings.map(formatProblem) }
 }
 
 function formatProblem(p) {
@@ -75,7 +76,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (repo) try { repoFiles = trackedFiles(repo) } catch (e) { repoProblems.push(`--repo: cannot list tracked files in ${repo}: ${e.message.split('\n')[0]}`) }
   try { result = checkPage(readFileSync(file, 'utf8'), existsSync(sylPath) ? readFileSync(sylPath, 'utf8') : null, { repoFiles, repoName: repo && basename(resolve(repo)), syllabusPath: sylPath }) }
   catch (e) { console.error(e.message); process.exit(1) }
-  const { counts } = result, problems = [...result.problems, ...repoProblems]
+  const { counts, coverage, warnings } = result, problems = [...result.problems, ...repoProblems]
   if (problems.length) { console.error(`${problems.length} problem(s):\n- ${problems.join('\n- ')}`); process.exit(1) }
   console.log(`OK: ${summary(counts)}`)
+  if (coverage) console.log(formatGlossaryStats(coverage))
+  for (const w of warnings ?? []) console.log(`WARN: ${w}`)
 }

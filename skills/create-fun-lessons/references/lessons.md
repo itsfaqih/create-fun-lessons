@@ -1,24 +1,24 @@
 # Writing lessons
 
-A course is a folder of plain files that `scripts/lessons.mjs` builds into one page. You write the lesson files; the CLI writes the page and the syllabus's Lessons column. This file is the whole authoring contract: hand it to anyone who writes lessons.
+A course is a folder of Markdown and JSON files compiled into one HTML page by [`scripts/lessons.mjs`](scripts/lessons.mjs). This file is the complete authoring contract.
 
 ## The course folder
 
 ```text
-course.json        the course settings and the units, in order
-syllabus.md        every part of the subject (see SKILL.md, Syllabus)
+course.json        course settings and ordered unit manifest
+syllabus.md        subject coverage table (see SKILL.md, Syllabus)
 lessons/u1.md      one file per unit, holding its lessons in order
-index.html         the page; build writes it, so never edit it
+index.html         generated page; always update via build
 ```
 
 ```sh
-node <skill-dir>/scripts/lessons.mjs init <course-dir>                   # start from the sample course
-node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html> # import a page built from template.html
-node <skill-dir>/scripts/lessons.mjs check <course-dir> u2                # check only these units (or lesson ids)
-node <skill-dir>/scripts/lessons.mjs build <course-dir>
+node <skill-dir>/scripts/lessons.mjs init <course-dir>                   # initialize from sample
+node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html> # import built page
+node <skill-dir>/scripts/lessons.mjs check <course-dir> u2                # check units or lessons only
+node <skill-dir>/scripts/lessons.mjs build <course-dir>                   # validate whole course + build
 ```
 
-`check` with unit or lesson ids checks those lessons and nothing course-wide, so writers working in parallel can each check their own units. It writes nothing. `build` checks the whole course, then writes `index.html` and fills each syllabus row's Lessons cell from the lessons' `covers`. It prints `OK: 5 units, 18 lessons, 84 cards, 14 syllabus rows`. On any problem it writes nothing, lists each problem as `lessons/u2.md:14: mcq card 2: <what is wrong>`, and exits non-zero. Building twice gives the same bytes. `check` and `build` with no ids also fail on any tracked top-level directory of the `repo` in `course.json` missing from the syllabus Sources, and on a repo's contributing guide (a `CONTRIBUTING` file at its root, in `docs/` or in `.github/`) missing from the Sources of every row a lesson covers. `--repo <repo-dir>` on any command names a different repo for that run, and `init --repo` writes it into `course.json`.
+`check` with unit or lesson ids validates only those lessons; `build` validates the full course (including `syllabus.md` and `repo` top-level directories + contributing guide when `repo` is set), writes `index.html` deterministically, fills `syllabus.md`, and prints `Glossary:` coverage stats plus any `WARN:` gaps. Override `"repo"` for one run with `--repo <repo-dir>`.
 
 ## course.json
 
@@ -40,13 +40,12 @@ node <skill-dir>/scripts/lessons.mjs build <course-dir>
 }
 ```
 
-- `title` is the browser tab title, two to four words. `logoHtml` is the top bar; its `<span>` takes the brand colour.
-- `storageKey` names the saved progress. Keep it for the life of the course; changing it resets every learner (see SKILL.md, Saved progress).
-- `homeUrl` is the served home (optional; see SKILL.md, Steps).
-- `lang` is the course's main code language, or `text` for a course without code.
-- `languages` (optional) adds highlight.js languages the page does not bundle. Build loads each from the highlight.js CDN.
-- `repo` is the git repo a whole-codebase low-level course teaches, relative to the course folder, or `null` for a library, topic, single-feature, or high-level course. Build fails while it is missing. `init` writes it: the repo holding the course folder or the working directory, else the one repo directly inside the working directory, else `null`. When the working directory holds several repos, init leaves it out for you to set. A Sources path may start at the repo root (`src/routes/`) or at its parent, under the repo folder's name (`orders-api/src/routes/`). The page never contains it.
-- Each unit has its own `color`, readable under white text (it fills the unit dot, finished-lesson checks and the Start badge), and a darker `dark` for their borders. `lessons` lists the unit's lesson ids in order; each is the `id:` of a lesson in `lessons/`.
+- `title`: 2–4 words for the browser tab; `logoHtml`: top bar title (`<span>` takes muted styling).
+- `storageKey`: stable progress key kept for the course's lifetime (`SKILL.md`, Saved progress).
+- `homeUrl`: served URL when hosted over HTTP (optional).
+- `lang`: primary highlight.js language, or `text` for non-code courses; `languages` (optional) loads extra highlight.js grammars from CDN.
+- `repo`: git repo path relative to the course folder for whole-codebase low-level courses, or `null` for topic, library, single-feature, or high-level courses.
+- `units`: ordered units with white-text-legible `color`, darker border `dark`, and ordered `lessons` id list matching `id:` in `lessons/`.
 
 ## Lesson files
 
@@ -55,14 +54,18 @@ A lesson file holds a unit's lessons, in course order, and is named by the unit 
 ````md
 # Routing a request
 id: u1l1
-recap: The router matches the path and hands the request to one handler.
+recap: The router matches the path and hands the request to one [[handler]].
 covers: HTTP routing, Request lifecycle
 terms:
 - Route: A path pattern and the handler that serves it.
+  <div class="tip"><b>Example:</b> `GET /orders/42` matches `/orders/:id` and invokes `getOrder`.</div>
 - Handler: The function that turns one request into a response.
+flashcards:
+- What does a matching route hand the request to? :: One `handler` function mapped to that path in `src/routes.ts`.
+- What is the role of `src/server.ts` vs `src/routes.ts`? :: `src/server.ts` starts listening; `src/routes.ts` maps URL paths to handlers.
 
 ## learn: Where routes live
-<p>Every [[route]] is declared in `src/routes.ts`.</p>
+<p>Every [[route]] maps a path to a [[handler]] in `src/routes.ts`.</p>
 ```ts
 router.get('/orders/:id', «getOrder»)
 ```
@@ -73,10 +76,10 @@ o:
 - [ ] `src/server.ts`
 - [x] `src/routes.ts`
 - [ ] `src/db.ts`
-why: `src/routes.ts` maps each path to its handler; the server only starts listening.
+why: `src/routes.ts` maps each path to its [[handler]]; the server only starts listening.
 
 ## fill
-q: Fill the blank so the route serves `GET` requests.
+q: Fill the blank so the [[route]] serves `GET` requests.
 code: router.____(path, getOrder)
 o:
 - [x] get
@@ -86,7 +89,7 @@ why: `router.get` matches `GET`; `post` and `delete` match other methods.
 
 # Handlers
 id: u1l2
-recap: A handler turns one request into one response.
+recap: A [[handler]] turns one request into one response.
 covers: Request lifecycle
 
 ## learn: One handler per route
@@ -101,11 +104,11 @@ o:
 why: `getOrder` reads the order and sends it back as JSON.
 
 ## type
-q: Name the handler that serves `GET /orders/:id`.
+q: Name the [[handler]] that serves `GET /orders/:id`.
 accept:
 - getOrder
 hint:
-- Handlers are named after what they do to an order.
+- [[Handlers|Handler]] are named after what they do to an order.
 - Open `src/routes.ts` and find the `/orders/:id` line.
 why: `src/routes.ts` maps that path to `getOrder`.
 ````
@@ -115,7 +118,8 @@ why: `src/routes.ts` maps that path to `getOrder`.
 - The header under the title takes:
   - `recap:` one line shown when the lesson is done.
   - `covers:` the syllabus Areas this lesson teaches, comma-separated, matched without regard to case. Build lists the lesson in those rows. An Area whose name holds a comma still matches on one line; the list form (`covers:` then one `- ` line per Area) also works.
-  - `terms:` one `- Term: meaning` line per term the lesson introduces (split at the first `: `). The glossary is every lesson's terms, in course order; a term defined twice keeps its first meaning; link a term inline in prose with `[[Term]]` or `[[display|Term]]` (see HTML fields).
+  - `terms:` one `- Term: meaning` line (or `- Term:` with 2-space indented continuation blocks) per term the lesson introduces (split at the first `: `). First definition wins across course order; continuation lines/fences support rich HTML, `<figure class="viz">` SVGs, ```` ```viz ```` interactive visuals, `<table class="tbl">`, `<div class="flow">`, `<div class="tip">`, fenced code blocks (<= 41 cols), and `<img>`/`<video>`/`<audio>` media (no `[[Term]]` links inside `terms:`). Link terms inline in prose with `[[Term]]` or `[[display|Term]]`.
+  - `flashcards:` (optional) one `- <front> :: <back>` line per review card (split at the first ` :: `; single-line HTML supporting `` `code` ``, no `[[Term]]`). When no lesson defines `flashcards:`, the Flashcards deck automatically builds from `terms:`.
 - `## learn: <heading>` starts a learn card. Its body is everything up to the next `## ` line.
 - `## mcq`, `## fill`, `## blanks`, `## order`, `## type`, `## hotspot` and `## challenge` start quiz cards made of fields.
 - A field is `name: value` at the start of a line. A field the card type does not take is an error that lists the fields it does take.
@@ -128,7 +132,7 @@ why: `src/routes.ts` maps that path to `getOrder`.
 `recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint` and `mcq` options are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
 
 - `` `x` `` becomes `<code>x</code>`, escaped for you, so `` `a<b` `` is safe. As in Markdown, a span ends at the next run of the same number of backticks on its line: `` `/` or `?` `` is two spans, and ``` ``x`y`` ``` is code that holds a backtick. An entity in a span stands for its character, so `` `a &lt; b` `` and `` `a < b` `` both show `a < b`. Backticks inside tags, `<pre>` and `<code>` stay as written. A backtick that no run closes is an error; write a literal one as `&#96;`.
-- `[[Term]]` or `[[display|Term]]` turns a word or phrase in prose into an inline glossary popover (matched to `terms:` without regard to case; `[[display|Term]]` shows `display` while opening `Term`, which handles plurals and disambiguated terms such as `[[HEAD|Git HEAD]]`). Terms are never auto-underlined, so mark a word only where it carries that glossary sense. Inside tags, `<pre>`, `<code>`, `<svg>`, and backtick spans `[[…]]` stays literal; build rejects unknown glossary terms, malformed brackets, and glossary links inside `mcq` options (which are buttons) or `terms:`. For literal double brackets in prose, write `&#91;&#91;`.
+- `[[Term]]` or `[[display|Term]]` turns a word or phrase in prose into an inline glossary popover (matched to `terms:` without regard to case; `[[display|Term]]` shows `display` while opening `Term`, which handles plurals and disambiguated terms such as `[[HEAD|Git HEAD]]`). Terms are never auto-underlined, so link `[[Term]]` both on first use in `learn` cards and in quiz fields (`q`, `why`, `hint`, `expect`) and `recap` (everywhere HTML links work, excluding homographs used in another sense) so learners can hover/tap terms while taking quizzes. Inside tags, `<pre>`, `<code>`, `<svg>`, and backtick spans `[[…]]` stays literal; build rejects unknown glossary terms, malformed brackets, and glossary links inside `mcq` options (which are buttons), `terms:`, or `flashcards:`. For literal double brackets in prose, write `&#91;&#91;`.
 - A ``` fence becomes a code box, `<pre><code class="language-ts">` for ```` ```ts ````, escaped for you. It shows its text exactly, entities included, so write `<` itself; build rejects an entity in a fence named for a language that is not markup (such as ```` ```ts ````). Wrap the part that matters in `«…»` to highlight it. A highlight may run over line breaks, so a highlighted line stays highlighted when you break it to fit the code width. A `«` or `»` without its partner is an error. A fence with no language uses `lang` from course.json.
 - A ```` ```raw ```` fence goes into the page exactly as written, for HTML the rules above would change.
 - A ```` ```viz ```` fence compiles a JSON spec (plus optional `---` `<svg>` and `---` widget script sections) into an interactive `<figure class="viz viz-ix">`; see [`visuals.md`](visuals.md).
@@ -196,7 +200,7 @@ Helpers for the body:
 - ``<div class="where">📄 `path`</div>``, for a source file
 - `<div class="tip">`
 - a ``` fence, with `«…»` around the part that matters
-- `<figure class="viz">`, an inline SVG diagram, chart, or illustration, in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, or `widget`); see [`visuals.md`](visuals.md)
+- `<figure class="viz">`, an inline SVG diagram, chart, or illustration, in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `widget`); see [`visuals.md`](visuals.md)
 
 ### mcq
 
@@ -346,27 +350,31 @@ Give every shell fence the language `shell`, and every fence in another language
 
 ## Explanation flow
 
-Shape each unit and lesson as a causal progression rather than an inventory of facts. Match the pacing to the learner's level (`Master` compresses the naive model to a clause and moves quickly to invariants and edge cases; `Beginner` and `Intermediate` let each step breathe).
+Shape each unit and lesson as a causal progression rather than an inventory of facts, paced to the learner's level (`Master` compresses the naive model to one clause and moves rapidly to invariants and edge cases; `Beginner` and `Intermediate` let each step breathe).
 
-- **Framing question.** Open each unit—and each lesson that introduces a core mechanism—with one concrete question about something developers take for granted (what actually happens when X runs, where Y lives, why Z cannot happen). Bookend the lesson or unit by answering that exact question in the closing card and `recap`, flipping the naive intuition where reality breaks it.
-- **Naive model first.** Before revealing a non-obvious mechanism or architecture, state the obvious naive approach and the concrete way it breaks (too slow, clobbers shared state, forces mass rewrites, or is too rigid), so the real design lands as an inevitable solution rather than a rule to memorize.
-- **Toy before real.** Introduce every new mechanism, notation, or structure with the smallest toy that keeps the same shape (a lamp for a state machine, a 4-line list for a file format, a 3-call job for fault injection). Teach the toy with a visual and let the learner operate it (a `machine`, `step`, or `param` viz). Only then show the real artefact, mapping each real part to its toy counterpart with a toy → real table or sentence. For a new notation or language, write and run the toy in that notation before opening the real file. Never use a real file, real config, or real code as the first example of a mechanism the learner has not met. `Master` compresses the toy to one line rather than skipping it.
-- **Job before fields.** Define a structure or mechanism by the problem it solves rather than listing every field or flag. Call out misleading names directly whenever the everyday label hides the real behaviour (for example, an environment being a birth snapshot rather than shared state, or a delete command actually unlinking one name).
-- **Falsifiable probes.** Ground abstractions in tiny, concrete commands, inputs, or scenarios—especially cases that fail or surprise—to prove how the internals behave. Turn these probes into quiz cards that ask the learner to predict the outcome or failure mode, then explain the underlying cause in `why`.
-- **Earned transitions.** Order cards and lessons so each answer exposes the puzzle, limitation, or contradiction that motivates the next. When a detail belongs to a later lesson or sits out of scope, defer it explicitly in one clause so the learner knows it is parked on purpose.
-- **Checkpoint before stretching.** In a unit of four or more lessons, place a brief synthesis beat—a tight causal recap card—once the core mental model is built and right before lessons that stretch it into counterintuitive edge cases.
+- **Framing question.** Open each unit—and each lesson introducing a core mechanism—with one concrete question about something developers take for granted. Answer that exact question in the closing card and `recap`, flipping naive intuition where reality breaks it.
+- **Naive model first.** State the obvious naive approach and the concrete way it breaks (slowness, clobbered shared state, mass rewrites, rigidity) so the real design lands as an inevitable solution rather than an arbitrary rule.
+- **Toy before real.** Introduce every new mechanism, notation, or structure on the smallest toy keeping the same shape (a two-state lamp for a state machine, a 4-line list for a file format, a 3-call job for fault injection) using a visual (`machine`, `step`, or `param` `viz`) before opening real files or real code. Map each real part back to its toy counterpart with a table or sentence (`Master` compresses the toy to one line).
+- **Job before fields.** Define a structure or mechanism by the problem it solves before naming its fields or flags, and call out misleading names directly whenever the everyday label hides true behaviour.
+- **Falsifiable probes.** Ground abstractions in tiny, concrete commands, inputs, or failing scenarios, turning them into quiz cards that ask learners to predict the outcome or failure mode and explain the underlying cause in `why`.
+- **Earned transitions.** Order cards and lessons so each answer exposes the puzzle or constraint motivating the next; park out-of-scope details explicitly in one clause.
+- **Checkpoint before stretching.** In units of 4+ lessons, place a tight causal recap beat once the core mental model is built and right before edge-case lessons.
 
 ## Writing the cards
 
-- **Bite.** One idea per card. A learn card fits on a phone screen without scrolling past the code sample; `lessons.mjs selfcheck` warns about any learn card taller than a 400x860px screen.
-- **Level.** Pace cards to the learner's background: `Beginner` teaches prerequisites and vocabulary from scratch; `Intermediate` skips general basics and focuses on connections and tradeoffs; `Master` keeps `learn` cards tight and skimmable—leading with architecture, invariants, and gotchas—and quizzes edge cases and judgement.
-- **Goal and depth.** Teach and quiz what serves the learner's stated goal and depth, and cut trivia outside it. For a high-level course on how a feature works, quiz the feature's steps, flows, decisions, and tradeoffs rather than syntax or constructs of the language it happens to be written in. For a low-level course, teach and quiz real names: the actual file, function, arguments, return value, callers, and what breaks when it changes, pointing to real paths so the learner can open the code next.
-- **Explain why.** Whenever a `learn` card introduces a limitation, constraint, gotcha, or design choice, state the underlying mechanism, architectural constraint, or tradeoff that causes it—never just the rule on its own. Ground the reason in the code or authoritative source rather than inventing one. In quiz feedback, `why` gives the causal reason the right answer holds in one or two sentences instead of restating the answer.
-- **Teach first.** Every quiz card is answerable solely from earlier cards in the lesson, earlier lessons in course order, or the code/visual shown in `q` itself. This applies at every level: `Intermediate` and `Master` skip outside prerequisites while still teaching every subject-specific fact, name, rule, and edge case before quizzing it. Trace each quiz answer back to a prior `learn` card or lesson; if a detail sits only in your research notes, a later card, or `why`, teach it first. Quiz each new concept within one or two cards of teaching it.
-- **Self-contained.** The learner sees one card at a time, and missed quiz cards return at the end of the lesson. Put every scenario, sample input, state, code snippet, or diagram a card—`learn` or quiz—refers to right on that card (in the `learn` body, or in `q` / `code`), restated briefly or as a fresh case. Earlier cards and lessons supply the taught concepts, rules, and real names, never the details of a specific example case from another card or lesson; when a `learn` card or quiz builds on an earlier example, carry the needed snippet, values, or state onto the card so the learner never flips back.
-- **Test behaviour and relationships.** Ask how the subject works in practice: what runs *before* or *after* a step, what one part hands to the next, why an order or choice matters, which branch handles a concrete scenario, or what breaks when something changes. Use an `order` card to test a whole sequence. Never quiz presentation trivia from a `learn` card—which step number something is, what sits at step X, list positions, or item counts; reframe any such question around adjacency, cause, or effect.
-- **Link terms in context.** Give overloaded terms specific names in `terms:` (such as `Cache key` or `Git HEAD` rather than bare `Key` or `HEAD`). Link terms inline with `[[Term]]` or `[[display|Term]]` where a word carries that glossary sense—typically its first use in a lesson or where a refresher helps—and leave the same word plain whenever prose uses it in another sense.
-- **Picture** every concept that is spatial, a flow, or numeric: a diagram, chart, or illustration in a `learn` card, or in a quiz `q` that asks the learner to read or manipulate it. Draw static or interactive visuals (`step`, `inspect`, `switch`, `param`, `machine`, or `widget`) from [`visuals.md`](visuals.md).
-- **Recall over recognition.** Move from recognition (`mcq`, `fill`, `hotspot`) to active assembly (`order`, `blanks`, `challenge`) and exact recall (`type`). Every quiz card is checked programmatically.
-- Make wrong options plausible: a real neighbouring file, a real but wrong step or function.
-- A lesson holds 3–6 cards, so a bigger area gets more lessons rather than longer ones. Build rejects a lesson with fewer or more.
+- **Bite.** One idea per card; keep every learn card shorter than a 400x860px phone screen (`lessons.mjs selfcheck` flags `WARN:` on taller learn cards).
+- **Level.** `Beginner` teaches prerequisites and vocabulary from scratch; `Intermediate` focuses on connections and tradeoffs; `Master` keeps `learn` cards tight and quizzes edge cases and judgement.
+- **Goal and depth.** Teach and quiz what serves the confirmed goal and depth; quiz behaviour, flows, decisions, and tradeoffs for high-level courses, and real file paths, symbols, arguments, return values, callers, and breakage modes for low-level courses.
+- **Explain why.** State the underlying mechanism, architectural constraint, or tradeoff behind every limitation, gotcha, or design choice—grounded in code or authoritative docs. Keep quiz `why` to 1–2 causal sentences.
+- **Teach first.** Ensure every quiz answer is derivable solely from earlier `learn` cards, earlier lessons, or `q` itself; introduce every domain fact, rule, acronym, and edge case before quizzing it, and quiz new concepts within 1–2 cards.
+- **Self-contained.** Carry any referenced scenario, sample input, state, snippet, or diagram onto the card itself (since missed cards return out of sequence), relying on earlier cards only for taught concepts and names.
+- **Test behaviour and relationships.** Quiz causal order, handoffs, branch behaviour, and failure modes (`order` for whole sequences) rather than step numbers, list positions, or presentation trivia.
+- **Term & explanation completeness audit.** Before finishing, audit every domain term, acronym, signal/pin name, and prerequisite concept in source materials, card prose, diagrams, and quizzes:
+  - Explain every concept cleanly in a `learn` card where first needed (thoroughly for `Beginner`, concisely for `Intermediate`/`Master`), expanding acronyms on first use.
+  - Register domain vocabulary broadly in `terms:` (using disambiguated names such as `[[HEAD|Git HEAD]]` when overloaded). Do not restrict definitions to plain text—include visual illustrations (`<figure class="viz">` SVG or interactive ```` ```viz ````), comparison/truth tables (`<table class="tbl">`), concrete scenario examples (`<div class="tip">` / `<div class="flow">`), syntax-highlighted code snippets, or media (`<img>`/`<video>`/`<audio>`) whenever they clarify how a term works; the glossary sidebar, inline popovers, and glossary flashcards render all of them while `build` and `selfcheck` check SVG validity, code width, and 400px fit.
+  - Link `[[Term]]` or `[[display|Term]]` inline on first use in `learn` cards and in quiz fields (`q`, `why`, `hint`, `expect`) and `recap` (outside `mcq` options, `terms:`, `flashcards:`, `<svg>`, `<code>`, and backticks) so terms stay hoverable during quizzes.
+  - Run `build` / `check` and resolve every `WARN:` (`terms:` never linked in any lesson or `learn` card, defined terms left unlinked in `q`/`why`/`hint`/`expect`/`recap`, terms quizzed before any `learn` card introduces them, unexplained acronyms, and unexplained `<code>` terms in quizzes).
+- **Flashcards.** Author 1–3 high-signal `flashcards:` per lesson (`- <front> :: <back>`) targeting recall of key rules, commands, tradeoffs, or failure modes (complementing `terms:`, which supply glossary definitions).
+- **Picture** spatial, flow, or numeric concepts using static or interactive visuals (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `widget`) from [`visuals.md`](visuals.md).
+- **Recall over recognition.** Progress from recognition (`mcq`, `fill`, `hotspot`) to assembly (`order`, `blanks`, `challenge`) and exact recall (`type`); make distractors plausible neighbouring files, steps, or functions.
+- **Lesson length.** Keep 3–6 cards per lesson; split larger areas across multiple lessons.

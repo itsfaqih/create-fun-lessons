@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, realpa
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml } from './schema.mjs'
+import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml } from './schema.mjs'
 import { loadPage, checkPage, trackedFiles, summary } from './check.mjs'
 import { selfcheck, resumeMatches, SCREEN, NoBrowser } from './selfcheck.mjs'
 
@@ -16,7 +16,7 @@ const USAGE = `usage:
   node lessons.mjs build <dir> [--repo <repo-dir>]
   node lessons.mjs selfcheck <dir>`
 
-const LESSON_FIELDS = { id: { kind: 'plain' }, recap: { kind: 'html' }, covers: { kind: 'names' }, terms: { kind: 'terms' } }
+const LESSON_FIELDS = { id: { kind: 'plain' }, recap: { kind: 'html' }, covers: { kind: 'names' }, terms: { kind: 'terms' }, flashcards: { kind: 'flashcards' } }
 const LESSON_ID = /^\w[\w.-]*$/
 const REPO_RULE = 'the git repo the course teaches, relative to the course folder (such as "../ky"), or null for a library or topic course'
 
@@ -80,7 +80,7 @@ function compileViz(b, err) {
   try { spec = JSON.parse(sections[0].lines.join('\n')) }
   catch (e) { err(sections[0].startLine, `viz JSON error: ${e.message}`); return '' }
   if (!isPlainObj(spec) || typeof spec.type !== 'string' || !spec.type.trim()) {
-    err(sections[0].startLine, 'viz JSON needs a "type" string (step, inspect, switch, param, machine, or widget)')
+    err(sections[0].startLine, 'viz JSON needs a "type" string (step, inspect, switch, param, machine, arithmetic, or widget)')
     return ''
   }
   const { type, caption, width, ...rest } = spec
@@ -262,7 +262,7 @@ function parseLesson(blocks) {
     lines.cards.push(parsed.lines)
   })
   return {
-    id: head.values.id, lesson: { title: tm ? tm[1] : undefined, recap: head.values.recap, cards },
+    id: head.values.id, lesson: { title: tm ? tm[1] : undefined, recap: head.values.recap, ...(head.values.flashcards?.length ? { flashcards: head.values.flashcards } : {}), cards },
     covers: head.values.covers ?? [], terms: head.values.terms ?? [], lines, problems,
   }
 }
@@ -315,7 +315,29 @@ function parseFields(blocks, spec, what, fileErr) {
     const stray = bs => { const s = bs.find(x => !blank(x)); if (s) err(s.line, `unexpected line after ${key}; ${hint(key, f)}`) }
     const items = rest === '' && own.find(x => !blank(x)) && listItem(own.find(x => !blank(x)))
     if (f.kind === 'lang') { values.lang = rest || undefined; if (rest) langs.unshift({ lang: rest, line: b.line, from: 'lang:' }); else err(b.line, 'lang: needs a value'); stray(own); continue }
-    if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'terms' || (f.kind === 'names' && rest === '')) {
+    if (f.kind === 'terms') {
+      if (rest !== '') { err(b.line, `${key} takes a list: "${key}:" then one "- " line per item`); continue }
+      const stripDent = s => s.replace(/^(?:  |\t| )/, '')
+      let end = 0
+      while (end < own.length && blank(own[end])) end++
+      const termItems = []
+      while (end < own.length && listItem(own[end])) {
+        const head = own[end++]
+        const cont = []
+        while (end < own.length) {
+          const nxt = own[end]
+          if (blank(nxt)) cont.push(own[end++])
+          else if (nxt.fence && nxt.indent.length > 0) cont.push({ ...own[end++], indent: stripDent(nxt.indent) })
+          else if (!nxt.fence && /^[ \t]+/.test(nxt.text)) cont.push({ ...own[end++], text: stripDent(nxt.text) })
+          else break
+        }
+        termItems.push({ line: head.line, text: head.text.slice(2), cont })
+      }
+      stray(own.slice(end))
+      values[key] = parseTermItems(termItems, err, fileErr)
+      continue
+    }
+    if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'flashcards' || (f.kind === 'names' && rest === '')) {
       if (rest !== '' && f.kind !== 'names') { err(b.line, `${key} takes a list: "${key}:" then one "- " line per item`); continue }
       let end = 0
       while (end < own.length && (listItem(own[end]) || blank(own[end]))) end++
@@ -350,21 +372,43 @@ function hint(key, f) {
   return `${key} continues until the next field line`
 }
 
+function parseTermItems(items, err, shown) {
+  return items.flatMap(({ line, text, cont }) => {
+    const at = text.indexOf(': ')
+    let rawTerm, firstDef
+    if (at >= 1) { rawTerm = text.slice(0, at); firstDef = text.slice(at + 2) }
+    else if (text.endsWith(':') && text.length > 1 && cont.some(b => !blank(b))) { rawTerm = text.slice(0, -1); firstDef = '' }
+    else { err(line, 'a term is "- <term>: <meaning>"'); return [] }
+    const defBlocks = trim([...(firstDef ? [{ text: firstDef, line }] : []), ...cont])
+    if (!rawTerm.trim() || !defBlocks.length) { err(line, 'a term is "- <term>: <meaning>"'); return [] }
+    checkOuterQuotes(rawTerm, line, shown)
+    if (!defBlocks.some(b => b.fence)) checkOuterQuotes(defBlocks.map(b => b.text).join('\n'), defBlocks[0].line, shown)
+    const term = renderLine(rawTerm, line, shown)
+    const def = renderHtml(defBlocks, shown)
+    if (term.includes('<span class="g-term"') || def.includes('<span class="g-term"')) err(line, 'glossary links [[…]] cannot go inside terms:; write plain text here')
+    return [[term, def]]
+  })
+}
+
 // `err` marks the field as reported; `shown` reports what the learner would
 // see wrongly without hiding the schema's other problems with the field.
 function listValue(key, f, items, values, err, shown, fieldLine) {
   if (f.kind === 'names') return items.map(x => x.text.trim()).filter(Boolean)
-  if (f.kind === 'terms') return items.flatMap(x => {
-    const at = x.text.indexOf(': ')
-    if (at < 1) { err(x.line, 'a term is "- <term>: <meaning>"'); return [] }
-    const rawTerm = x.text.slice(0, at), rawDef = x.text.slice(at + 2)
-    checkOuterQuotes(rawTerm, x.line, shown)
-    checkOuterQuotes(rawDef, x.line, shown)
-    const term = renderLine(rawTerm, x.line, shown)
-    const def = renderLine(rawDef, x.line, shown)
-    if (term.includes('<span class="g-term"') || def.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside terms:; write plain text here')
-    return [[term, def]]
-  })
+  if (f.kind === 'flashcards') {
+    if (!items.length) { err(fieldLine, 'flashcards: has no items; write "- <front> :: <back>" lines or remove flashcards:'); return [] }
+    return items.flatMap(x => {
+      const at = x.text.indexOf(' :: ')
+      if (at < 1) { err(x.line, 'a flashcard is "- <front> :: <back>"'); return [] }
+      const rawFront = x.text.slice(0, at), rawBack = x.text.slice(at + 4)
+      if (!rawFront.trim() || !rawBack.trim()) { err(x.line, 'a flashcard needs both front and back: "- <front> :: <back>"'); return [] }
+      checkOuterQuotes(rawFront, x.line, shown)
+      checkOuterQuotes(rawBack, x.line, shown)
+      const front = renderLine(rawFront, x.line, shown)
+      const back = renderLine(rawBack, x.line, shown)
+      if (front.includes('<span class="g-term"') || back.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside flashcards:; write plain text here')
+      return [[front, back]]
+    })
+  }
   const item = (s, line) => {
     if (f.kind === 'html') { checkOuterQuotes(s, line, shown); return renderLine(s, line, shown) }
     checkPlain(s, line, shown)
@@ -445,8 +489,8 @@ function prettyHtml(v) {
   return s.replace(/\u0000VIZ(\d+)\u0000/g, (_, id) => vizSlots[+id])
 }
 const rawFence = v => { const lines = v.split('\n'), t = fenceTicks(lines); return [`${t}raw`, ...lines, t] }
-const where = path => path.split('.').map((x, i, all) => /^\d+$/.test(x) ? `${{ cards: 'card', terms: 'term' }[all[i - 1]] ?? 'item'} ${+x + 1}` : x)
-  .filter(x => x !== 'cards' && x !== 'terms').join(' ')
+const where = path => path.split('.').map((x, i, all) => /^\d+$/.test(x) ? `${{ cards: 'card', terms: 'term', flashcards: 'flashcard' }[all[i - 1]] ?? 'item'} ${+x + 1}` : x)
+  .filter(x => x !== 'cards' && x !== 'terms' && x !== 'flashcards').join(' ')
 const oneLine = v => typeof v === 'string' && v !== '' && !v.includes('\n') && v.trim() === v
 
 function writeLesson(lesson, covers, terms, level) {
@@ -470,7 +514,19 @@ function writeLesson(lesson, covers, terms, level) {
   if (lesson.recap !== undefined) html('recap', lesson.recap, 'recap')
   if (covers.length) emit('covers', covers.some(c => c.includes(',')) ? 'covers:' : `covers: ${covers.join(', ')}`, ...(covers.some(c => c.includes(',')) ? covers.map(c => `- ${c}`) : []))
   if (terms.length) emit('terms', 'terms:')
-  terms.forEach(([k, m], i) => emit(`terms.${i}`, `- ${line(`terms.${i}`, k)}: ${line(`terms.${i}`, m)}`))
+  terms.forEach(([k, m], i) => {
+    const tp = `terms.${i}`
+    const ks = line(tp, k)
+    if (lv(tp) >= 2) return emit(tp, `- ${ks}:`, ...rawFence(m).map(l => `  ${l}`))
+    const ms = htmlSrc(tp, m)
+    const [head, ...more] = ms.split('\n')
+    if (!more.length && oneLine(head) && !FENCE_OPEN.test(head)) emit(tp, `- ${ks}: ${head}`)
+    else if (oneLine(head) && !FENCE_OPEN.test(head)) emit(tp, `- ${ks}: ${head}`, ...more.map(l => (l ? `  ${l}` : '')))
+    else emit(tp, `- ${ks}:`, ...[head, ...more].map(l => (l ? `  ${l}` : '')))
+  })
+  const fcs = lesson.flashcards ?? []
+  if (fcs.length) emit('flashcards', 'flashcards:')
+  fcs.forEach(([front, back], i) => emit(`flashcards.${i}`, `- ${line(`flashcards.${i}`, front)} :: ${line(`flashcards.${i}`, back)}`))
   lesson.cards.forEach((c, ci) => {
     const p = `cards.${ci}`, type = CARD_TYPES[c.t]
     if (!type) throw new Error(`card ${ci + 1} has unknown type "${c.t}"`)
@@ -511,8 +567,9 @@ function writeLesson(lesson, covers, terms, level) {
 }
 
 function valuesOf(lesson, covers, terms) {
-  const out = [['title', lesson.title], ['id', lesson.id], ['recap', lesson.recap], ['covers', covers]]
+  const out = [['title', lesson.title], ['id', lesson.id], ['recap', lesson.recap], ['covers', covers], ['flashcards', lesson.flashcards]]
   terms.forEach((t, i) => out.push([`terms.${i}`, t]))
+  ;(lesson.flashcards ?? []).forEach((fc, i) => out.push([`flashcards.${i}`, fc]))
   lesson.cards.forEach((c, ci) => {
     out.push([`cards.${ci}`, c.t])
     for (const k of Object.keys(CARD_TYPES[c.t]?.fields ?? {})) {
@@ -524,7 +581,7 @@ function valuesOf(lesson, covers, terms) {
 }
 
 export function serializeLesson(lesson, covers, terms) {
-  const extra = Object.keys(lesson).filter(k => !['id', 'title', 'recap', 'cards'].includes(k))
+  const extra = Object.keys(lesson).filter(k => !['id', 'title', 'recap', 'cards', 'flashcards'].includes(k))
   if (extra.length) throw new Error(`has ${extra.join(', ')}, which the lesson format does not hold`)
   if (!oneLine(lesson.title)) throw new Error('its title must be one line with no surrounding spaces')
   const level = new Map()
@@ -669,7 +726,13 @@ function checkFolder(dir, { only, repo } = {}) {
   const reported = p => p.shown || (p.card !== undefined && lessons.get(p.lesson)?.lines.cards[p.card]?.failed?.has(p.field))
   problems.push(...found.filter(p => !reported(p)).map(p => locate(p, ctx)))
   const cards = [...lessons.values()].reduce((n, L) => n + L.lesson.cards.length, 0)
-  return { problems, data, course, syllabus, rows, ids, counts: { units: unitsData.length, lessons: lessons.size, cards, rows: rows.length } }
+  const cov = only ? null : analyzeGlossaryCoverage(data)
+  return {
+    problems, data, course, syllabus, rows, ids,
+    counts: { units: unitsData.length, lessons: lessons.size, cards, rows: rows.length },
+    coverage: cov?.stats ?? null,
+    warnings: cov ? cov.warnings.map(w => locate(w, ctx)) : [],
+  }
 }
 
 const js = v => JSON.stringify(v, null, 1).replace(/<(\/script|!--)/gi, '\\u003c$1')
@@ -707,7 +770,7 @@ function build(dir, { repo, write }) {
     put(join(dir, 'index.html'), html)
     put(join(dir, 'syllabus.md'), syllabus)
   }
-  return { problems: [], counts: page.counts }
+  return { problems: [], counts: page.counts, coverage: r.coverage, warnings: r.warnings }
 }
 
 
@@ -838,6 +901,8 @@ function main(argv) {
   const r = build(dir, { repo, write: cmd === 'build' })
   if (r.problems.length) fail(r.problems)
   console.log(`OK: ${summary(r.counts)}${cmd === 'build' ? `; wrote ${rel(join(dir, 'index.html'))}` : ''}`)
+  if (r.coverage) console.log(formatGlossaryStats(r.coverage))
+  for (const w of r.warnings ?? []) console.log(`WARN: ${w}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2))

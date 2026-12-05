@@ -1,40 +1,412 @@
 ---
-import MapDemo from './MapDemo.astro'
+import BrowserWindow from './BrowserWindow.astro'
+import P from './ProductIcon.astro'
+
 const steps = [
-  ['Map the subject', 'The agent lists every part of the subject in <code>syllabus.md</code>: each app and module, the entry points, data, config and tooling.'],
-  ['Read each part', 'It studies every row to the depth a contributor needs, and traces each fact to a file or a URL.'],
-  ['Write the lessons', 'It orders the units from the basics to a capstone that plans a real change, three to six cards a lesson, each lesson a short text file.'],
-  ['Build, then open', 'The build has to print OK. You get one HTML page that runs in a browser and saves progress on the device.'],
-]
+  {
+    num: '1',
+    title: 'Open your AI agent and ask',
+    body: 'Open any AI agent and give it a book, a PDF, a new field, or a codebase to teach you.',
+  },
+  {
+    num: '2',
+    title: 'Watch the agent map and build',
+    body: 'The agent maps every part in <code>syllabus.md</code>, reads your sources, and writes lessons of three to six cards until the build prints OK.',
+  },
+  {
+    num: '3',
+    title: 'Get the path to your course',
+    body: 'Once the self-check passes, the agent sends you the path to one HTML file with every lesson, quiz, and diagram inside.',
+  },
+  {
+    num: '4',
+    title: 'Open it in your browser',
+    body: 'Open the file on your laptop or phone. Everything runs locally in your browser, with no account or server.',
+  },
+] as const
 ---
-<section id="how" class="wrap">
+<section id="how" class="wrap how-sec">
   <div class="section-head">
-    <p class="eyebrow">How it works</p>
-    <h2>One prompt makes the whole course.</h2>
+    <h2>How one prompt turns any subject into a course.</h2>
+    <p class="lede">One prompt takes you from an agent chat to a finished course running in your browser.</p>
   </div>
-  <div class="how">
-    <ol>
-      {steps.map(([title, body], i) => (
-        <li>
-          <span class="num">{i + 1}</span>
-          <div><h3>{title}</h3><p set:html={body} /></div>
-        </li>
-      ))}
-    </ol>
-    <MapDemo />
+
+  <div class="how-track" id="how-scrolly" data-step="0">
+    <!-- Left column: scroll-linked steps with continuous scrubbed progress rail -->
+    <div class="how-rail-wrap">
+      <div class="how-rail" aria-hidden="true">
+        <span class="how-rail-fill" data-how-fill></span>
+      </div>
+      <ol class="how-steps">
+        {steps.map((s, i) => (
+          <li class:list={['how-step', i === 0 && 'is-on']} data-how-step={i}>
+            <button type="button" class="how-step-btn" data-how-jump={i}>
+              <span class="num">{s.num}</span>
+              <span class="how-step-text">
+                <h3>{s.title}</h3>
+                <p set:html={s.body} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <!-- Right column: sticky fixed-height visual stage (0px layout shift) -->
+    <div class="how-sticky">
+      <div class="well how-well" aria-live="polite">
+        <div class="how-stage">
+          <!-- Scenes 0, 1, 2 share one Agent Harness window that evolves in place -->
+          <div class="how-layer how-agent-layer" data-layer="agent">
+            <div class="ag-win">
+              <div class="ag-bar">
+                <span class="ag-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ag-title">AI Agent</span>
+                <span class="ag-skill-pill">create-fun-lessons</span>
+              </div>
+              <div class="ag-body">
+                <!-- Beat 1: User prompt -->
+                <div class="ag-msg ag-user">
+                  <span class="ag-role">You</span>
+                  <p>Make me a course on how memory works so I can study better.</p>
+                </div>
+
+                <!-- Beat 1 -> 2: Agent running skill -->
+                <div class="ag-msg ag-bot">
+                  <span class="ag-role">Agent</span>
+                  <div class="ag-status" data-ag-status>
+                    <span class="ag-dot"></span>
+                    <span class="ag-st-text" data-st-0>Running skill <code>create-fun-lessons</code>...</span>
+                    <span class="ag-st-text" data-st-1>Building and verifying course...</span>
+                    <span class="ag-st-text" data-st-2>Course ready to open</span>
+                  </div>
+
+                  <!-- Beat 2: Tool steps -->
+                  <ul class="ag-tools" data-ag-tools>
+                    <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span>Mapped 4 areas in <code>syllabus.md</code></li>
+                    <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span>Researched sources &amp; wrote 12 lessons</li>
+                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><code>lessons.mjs build</code> printed OK (54 cards)</li>
+                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><code>selfcheck</code> passed at 400px</li>
+                  </ul>
+
+                  <!-- Beat 3: Delivered file path -->
+                  <div class="ag-deliver" data-ag-deliver>
+                    <p>Your course is ready (3 units, 12 lessons, 54 cards). Open it in your browser:</p>
+                    <div class="ag-file-chip">
+                      <span class="ag-file-path">how-memory-works/index.html</span>
+                      <span class="ag-open-pill">Open in browser</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scene 3: Opened in Browser showing the real course map -->
+          <div class="how-layer how-browser-layer cfl" data-layer="browser">
+            <BrowserWindow url="how-memory-works/index.html" class="how-bw">
+              <div class="topbar">
+                <div class="logo">How Memory Works <span>course</span></div>
+              </div>
+              <div class="scroll">
+                <div class="unit">
+                  <div class="unit-head">
+                    <small><i></i>Unit 2</small>
+                    <span class="badge" data-variant="secondary">2/4</span>
+                    <div class="h">Making ideas stick</div>
+                    <p>Why retrieval beats re-reading, and how to time reviews.</p>
+                  </div>
+                  <div class="path">
+                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Why re-reading fades</span></div>
+                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Active recall in practice</span></div>
+                    <div class="node next"><span class="dot">3</span><span class="t">Spacing your reviews</span><span class="badge start">Start</span></div>
+                    <div class="node todo"><span class="dot">4</span><span class="t">Mixing related topics</span></div>
+                  </div>
+                </div>
+                <div class="unit" style="--uc:#d9622b;--ud:#b04c1d">
+                  <div class="unit-head">
+                    <small><i></i>Unit 3</small>
+                    <span class="badge" data-variant="secondary">0/5</span>
+                    <div class="h">Applying it to real study</div>
+                  </div>
+                </div>
+              </div>
+            </BrowserWindow>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
-  .how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: clamp(40px, 6vw, 88px); align-items: start; }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-  li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 22px 0; border-top: 1px solid var(--rule); }
-  li:first-child { border-top: 0; padding-top: 4px; }
+  .how-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+    gap: clamp(32px, 5vw, 76px);
+    align-items: start;
+  }
+
+  /* Left rail + steps */
+  .how-rail-wrap { position: relative; padding-left: 20px; }
+  .how-rail {
+    position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px;
+    background: var(--rule); border-radius: 99px; overflow: hidden;
+  }
+  .how-rail-fill {
+    display: block; width: 100%; height: 100%; background: var(--dot);
+    transform-origin: top; transform: scaleY(0.08);
+    will-change: transform;
+  }
+
+  .how-steps {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: clamp(24px, 6vh, 56px);
+    padding-bottom: clamp(24px, 8vh, 80px);
+  }
+  .how-step {
+    min-height: clamp(130px, 24vh, 210px);
+    display: flex; align-items: flex-start;
+    opacity: 0.42;
+    transition: opacity var(--duration-fast) ease;
+  }
+  .how-step.is-on { opacity: 1; }
+  .how-step-btn {
+    width: 100%; border: 0; background: none; padding: 12px 14px 12px 8px;
+    margin-left: -8px; border-radius: 14px; text-align: left; color: inherit; font: inherit;
+    display: grid; grid-template-columns: 38px 1fr; gap: 16px; cursor: pointer;
+    transition: background-color var(--duration-quick) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .how-step-btn:hover { background: color-mix(in oklab, var(--well) 70%, transparent); }
+  }
   .num {
     display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-    font-family: var(--display); font-weight: 600; font-size: 17px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule);
+    font-family: var(--display); font-weight: 600; font-size: 16px;
+    background: var(--surface); color: var(--ink-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
   }
-  h3 { margin: 5px 0 6px; }
-  li p { color: var(--ink-2); font-size: 16px; }
-  @media (max-width: 960px) { .how { grid-template-columns: minmax(0, 1fr); } }
+  .how-step.is-on .num {
+    background: var(--dot); color: #fff;
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--dot) 18%, transparent);
+  }
+  .how-step-text { display: grid; gap: 6px; }
+  .how-step-text h3 { margin: 5px 0 0; }
+  .how-step-text p { color: var(--ink-2); font-size: 16px; line-height: 1.55; }
+
+  /* Sticky right stage (fixed height -> 0px layout shift) */
+  .how-sticky { position: sticky; top: clamp(72px, 12vh, 116px); }
+  .how-well { height: 540px; }
+  .how-stage { position: absolute; inset: 0; overflow: hidden; }
+
+  .how-layer {
+    position: absolute; inset: 0;
+    transition: opacity 320ms var(--ease-smooth-out), transform 420ms var(--ease-out-expo);
+  }
+
+  /* Agent harness window (active on steps 0, 1, 2) */
+  .how-agent-layer { padding: 24px; display: flex; align-items: stretch; }
+  .ag-win {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 14px;
+    box-shadow: var(--shadow-hero);
+  }
+  .ag-bar {
+    flex: none; height: 38px; padding: 0 14px; display: flex; align-items: center; gap: 10px;
+    background: var(--well); border-bottom: 1px solid var(--rule);
+  }
+  .ag-lights { display: flex; gap: 6px; }
+  .ag-lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+  .ag-title { font: 600 12.5px var(--sans); color: var(--ink); }
+  .ag-skill-pill {
+    margin-left: auto; font: 500 11.5px var(--mono); color: var(--dot);
+    padding: 2px 8px; border-radius: 999px;
+    background: color-mix(in oklab, var(--dot) 12%, transparent);
+  }
+
+  .ag-body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .ag-msg { display: grid; gap: 5px; }
+  .ag-role { font: 600 11px var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .ag-user p {
+    padding: 9px 12px; border-radius: 10px; background: var(--well); border: 1px solid var(--rule);
+    font-size: 13.5px; color: var(--ink); line-height: 1.45;
+  }
+
+  .ag-status {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 500; color: var(--ink-2);
+  }
+  .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
+  .ag-st-text { display: none; }
+  .ag-st-text code { font-size: 0.88em; background: var(--well); border: 1px solid var(--rule); border-radius: 5px; padding: 1px 5px; }
+
+  .ag-tools {
+    list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 5px;
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity 280ms var(--ease-smooth-out), transform 340ms var(--ease-out-expo);
+  }
+  .ag-tools li {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px;
+    background: var(--well); border: 1px solid var(--rule); font-size: 12.5px; color: var(--ink);
+    opacity: 0; transform: translateY(6px);
+    transition: opacity 240ms ease, transform 300ms var(--ease-out-expo);
+    transition-delay: calc(var(--d, 0) * 55ms);
+  }
+  .ag-tools code { font-size: 0.9em; color: var(--ink-2); }
+  .ag-ok {
+    flex: none; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in oklab, var(--dot) 16%, transparent); color: var(--dot);
+  }
+
+  .ag-deliver {
+    margin-top: 4px; padding: 11px 12px; border-radius: 11px;
+    border: 1px solid color-mix(in oklab, var(--dot) 35%, var(--rule));
+    background: color-mix(in oklab, var(--dot) 7%, var(--surface));
+    display: grid; gap: 8px;
+    opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: opacity 280ms var(--ease-smooth-out), transform 360ms var(--ease-out-expo);
+  }
+  .ag-deliver p { font-size: 13px; color: var(--ink); line-height: 1.4; }
+  .ag-file-chip {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--rule);
+  }
+  .ag-file-path {
+    font: 500 12.5px var(--mono); color: var(--ink);
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ag-open-pill {
+    margin-left: auto; flex: none; font: 600 12px var(--sans);
+    padding: 4px 10px; border-radius: 7px; background: var(--accent); color: var(--accent-ink);
+  }
+
+  /* Browser layer (active on step 3) */
+  .how-browser-layer {
+    opacity: 0; transform: translateY(18px) scale(0.98); pointer-events: none;
+  }
+  .how-browser-layer :global(.how-bw) { position: absolute; left: 32px; right: 32px; top: 32px; height: 560px; }
+  .how-browser-layer .topbar {
+    position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 50px;
+    display: flex; align-items: center; gap: 8px; padding: 0 18px;
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+  }
+  .how-browser-layer .logo { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .how-browser-layer .logo span { color: var(--muted-foreground); }
+  .how-browser-layer .scroll { position: absolute; left: 18px; right: 18px; top: 50px; }
+  .how-browser-layer .unit { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
+  .how-browser-layer .unit-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; padding: 14px 16px 12px; }
+  .how-browser-layer .unit-head small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+  .how-browser-layer .unit-head small i { width: 8px; height: 8px; border-radius: 50%; background: var(--uc); }
+  .how-browser-layer .unit-head .h { grid-column: 1; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .how-browser-layer .unit-head p { grid-column: 1; margin: 0; font-size: 14px; color: var(--muted-foreground); }
+  .how-browser-layer .unit-head .badge { grid-column: 2; grid-row: 1 / span 2; }
+  .how-browser-layer .path { border-top: 1px solid var(--border); }
+  .how-browser-layer .node { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 16px; border-top: 1px solid var(--border); }
+  .how-browser-layer .node:first-child { border-top: 0; }
+  .how-browser-layer .dot {
+    flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .how-browser-layer .is-done .dot { background: var(--uc); border-color: var(--ud); color: #fff; }
+  .how-browser-layer .next .dot { border-color: var(--uc); color: var(--uc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--uc) 20%, transparent); }
+  .how-browser-layer .t { flex: 1; min-width: 0; font-weight: 500; font-size: 14.5px; }
+  .how-browser-layer .todo .t { color: var(--muted-foreground); }
+  .how-browser-layer .badge.start { background: var(--uc); border-color: var(--ud); color: #fff; }
+
+  /* Step-driven scene states */
+  .how-track[data-step='0'] [data-st-0] { display: inline; }
+  .how-track[data-step='1'] [data-st-1] { display: inline; }
+  .how-track[data-step='2'] [data-st-2],
+  .how-track[data-step='3'] [data-st-2] { display: inline; }
+
+  .how-track[data-step='1'] .ag-tools,
+  .how-track[data-step='2'] .ag-tools,
+  .how-track[data-step='3'] .ag-tools {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+  .how-track[data-step='1'] .ag-tools li,
+  .how-track[data-step='2'] .ag-tools li,
+  .how-track[data-step='3'] .ag-tools li {
+    opacity: 1; transform: none;
+  }
+
+  .how-track[data-step='2'] .ag-deliver,
+  .how-track[data-step='3'] .ag-deliver {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+
+  .how-track[data-step='3'] .how-agent-layer {
+    opacity: 0; transform: translateY(-14px) scale(0.97); pointer-events: none;
+  }
+  .how-track[data-step='3'] .how-browser-layer {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+
+  @media (max-width: 960px) {
+    .how-track { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .how-sticky { position: static; order: -1; }
+    .how-well { height: 480px; }
+    .how-agent-layer { padding: 16px; }
+    .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; }
+    .how-rail-wrap { padding-left: 0; }
+    .how-rail { display: none; }
+    .how-steps { gap: 8px; padding-bottom: 0; }
+    .how-step { min-height: 0; opacity: 1; }
+    .how-step:not(.is-on) { opacity: 0.6; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .how-layer, .ag-tools, .ag-tools li, .ag-deliver { transition: opacity 150ms ease !important; transform: none !important; }
+  }
 </style>
+
+<script>
+  const track = document.getElementById('how-scrolly')
+  if (track) {
+    const fill = track.querySelector<HTMLElement>('[data-how-fill]')
+    const stepEls = [...track.querySelectorAll<HTMLElement>('[data-how-step]')]
+    const jumpBtns = [...track.querySelectorAll<HTMLButtonElement>('[data-how-jump]')]
+    let current = 0
+    let raf = 0
+
+    const setStep = (idx: number) => {
+      if (idx === current && track.dataset.step === String(idx)) return
+      current = idx
+      track.dataset.step = String(idx)
+      stepEls.forEach((el, i) => el.classList.toggle('is-on', i === idx))
+    }
+
+    const updateFromScroll = () => {
+      raf = 0
+      if (window.innerWidth <= 960) return
+      const r = track.getBoundingClientRect()
+      const anchor = window.innerHeight * 0.42
+      const span = Math.max(1, r.height - 320)
+      const p = Math.min(1, Math.max(0, (anchor - r.top) / span))
+      if (fill) fill.style.transform = `scaleY(${Math.max(0.08, p)})`
+      const idx = Math.min(3, Math.floor(p * 4))
+      setStep(idx)
+    }
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateFromScroll)
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+
+    jumpBtns.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        setStep(i)
+        if (fill) fill.style.transform = `scaleY(${(i + 1) / 4})`
+        if (window.innerWidth > 960) {
+          const targetTop = stepEls[i].getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3
+          window.scrollTo({ top: Math.max(0, targetTop), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        }
+      })
+    })
+
+    updateFromScroll()
+  }
+</script>

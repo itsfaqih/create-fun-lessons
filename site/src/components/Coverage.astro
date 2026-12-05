@@ -6,14 +6,13 @@ import CoverageDemo from './CoverageDemo.astro'
     <CoverageDemo />
     <div class="side">
       <div class="section-head">
-        <p class="eyebrow">Full coverage</p>
-        <h2>The check fails until the whole subject is covered.</h2>
-        <p class="lede">Before it writes a lesson, the agent lists every part of the subject in <code>syllabus.md</code>. The build fails until a lesson covers each row, or the row says why it is skipped. Point it at the repo and it also fails on any top-level directory the syllabus leaves out.</p>
+        <h2>The check fails until the course covers the whole subject.</h2>
+        <p class="lede">AI summaries skip the hard chapters. Before writing a lesson, the agent maps every part of your topic or source material in <code>syllabus.md</code>. The build fails until every row has a lesson or a stated reason to skip it.</p>
       </div>
       <ul class="facts">
-        <li><b>Every row is taught</b><span>Each Lessons cell lists real lesson ids, or reads <code>skip:</code> with a reason.</span></li>
-        <li><b>Every card is complete</b><span>The build confirms each card has its answer, explanation and hint, and each unit ends with a written answer.</span></li>
-        <li><b>The page runs</b><span>The course script has to parse and load before anyone opens it.</span></li>
+        <li><b>Every row maps to a lesson</b><span>Each Lessons cell lists real lesson ids, or reads <code>skip:</code> with a reason.</span></li>
+        <li><b>Every card is complete</b><span>The build confirms each card has its answer, explanation, and hint, and each unit ends with a written check.</span></li>
+        <li><b>The page runs</b><span>The course page must load with zero errors before anyone opens it.</span></li>
       </ul>
     </div>
   </div>
