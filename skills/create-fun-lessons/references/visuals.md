@@ -14,9 +14,11 @@ Patterns for drawing a concept inside a card: static diagrams, charts, and illus
 | a lifecycle with valid and blocked transitions | [Interactive: Machine](#machine) |
 | vertical column-by-column arithmetic (addition, subtraction, carry/borrow, 2's complement, multiplication, base comparison) | [Arithmetic](#arithmetic) |
 | custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
-| a self-explanatory glance (1 short line) or static quiz `q` | [Flow](#flow), [Sequence](#sequence), [Architecture](#architecture), [Bar chart](#bar-chart), [Line chart](#line-chart), [Illustration](#illustrations) |
+| a self-explanatory glance (1 short line), animated diagram, or static quiz `q` | [Flow](#flow), [Sequence](#sequence), [Architecture](#architecture), [Bar chart](#bar-chart), [Line chart](#line-chart), [Illustration](#illustrations) (add `data-anim="..."` for replayable motion) |
 
-A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry. Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
+A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry.
+
+**Visual media on quizzes:** Attach an inline visual or structured media aid inside `q` (```` ```viz ```` `arithmetic`, `step`, `switch`, or `machine`, static `<figure class="viz"><svg>` or inline `<svg>`, compact `<table class="tbl">`, or aligned `<pre><code>`) whenever a quiz (`mcq`, `type`, `fill`, `order`, `blanks`, etc.) tests spatial layout, vertical column math, circuit/gate/pin connections, timing waveforms, bit positions, or state structure so the learner sees the arrangement directly. For stacked arithmetic quizzes (carries, borrows, 2's complement, multi-digit operations), attach a stacked `"type": "arithmetic"` block with `"?"` cells for the target output rather than horizontal prose alone (`build` warns on plain-text stacked or multi-bit column math quizzes). Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
 
 ## The frame
 
@@ -44,22 +46,40 @@ A visual earns its card when the learner would otherwise hold the picture in the
 
 - **Arrows.** An `edge` gets its arrowhead from the page. End the path 2 units before the target's edge so the tip touches it. Route with `H` and `V` segments; right angles read as a diagram, diagonals as a sketch.
 
+### Replayable animations
+
+Add `data-anim="<preset>"` on `<figure class="viz" data-anim="...">` whenever showing movement, sequence, or growth makes a diagram easier to digest. The page plays the animation once on entry, attaches a `Replay` button beside `<figcaption>`, and hides playback under `prefers-reduced-motion` while showing the full static diagram. Interactive `viz` modes (`step`, `inspect`, `switch`, `machine`, `arithmetic`) automatically animate active arrows or carry arcs and offer `Replay` at the final step.
+
+| Preset | Motion shown | Required SVG class |
+|---|---|---|
+| `flow` | Step-by-step control flow along edges | `.edge` |
+| `sequence` | Chronological message travel left to right and back | `.edge` |
+| `architecture` | Tier-by-tier request propagation across connected boxes | `.edge` |
+| `bars` | Left-to-right staggered bar growth from the axis | `.fill` |
+| `line` | Left-to-right series draw with focal marker reveal | `.series` |
+| `cells` | Pointer drop and left-to-right highlighted slice sweep | `.box` |
+| `layers` | Top-to-bottom stack cascade ending on the focal layer | `.box` |
+| `tree` | Root-to-leaf parallel branch traversal | `.edge` |
+
+- **Custom beat order.** Add positive integer `data-beat="1"`, `"2"`, … on `flow`, `architecture`, `sequence`, or `tree` elements to control step grouping (such as showing a cache hit before the miss branch and loop-back) without writing JS.
+- **Validation and quizzes.** Do not combine `data-anim` with `data-viz` or `hotspot` quiz cards, and keep quiz diagrams neutral so animation never highlights only the answer (`scripts/schema.mjs` validates preset names, required SVG primitives, and `data-beat` integers).
+
 ## Flow
 
-Branching steps. The decision is a diamond `path`, each branch is labelled with `sub` text beside its edge, and a loop back is an `edge back`.
+Branching steps. The decision is a diamond `path`, each branch is labelled with `sub` text beside its edge, and a loop back is an `edge back`. Add `data-beat` when branches should trace in order.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 248" role="img" aria-label="A request checks the cache. A hit returns the cached copy. A miss queries the database, saves the row to the cache, then returns it.">
-  <rect class="box" x="100" y="4" width="120" height="36" rx="8"/><text x="160" y="22" dy=".35em" text-anchor="middle">Request in</text>
-  <path class="edge" d="M160 40V62"/>
-  <path class="box hi" d="M160 64 216 92 160 120 104 92z"/><text x="160" y="92" dy=".35em" text-anchor="middle">In cache?</text>
-  <path class="edge" d="M104 92H60V140"/><text class="sub" x="80" y="84" text-anchor="middle">yes</text>
-  <path class="edge" d="M216 92H260V140"/><text class="sub" x="240" y="84" text-anchor="middle">no</text>
-  <rect class="box" x="4" y="142" width="112" height="36" rx="8"/><text x="60" y="160" dy=".35em" text-anchor="middle">Return cached</text>
-  <rect class="box" x="204" y="142" width="112" height="36" rx="8"/><text x="260" y="160" dy=".35em" text-anchor="middle">Query database</text>
-  <path class="edge" d="M260 178V204"/>
-  <rect class="box" x="204" y="206" width="112" height="36" rx="8"/><text x="260" y="224" dy=".35em" text-anchor="middle">Save to cache</text>
-  <path class="edge back" d="M204 224H60V180"/><text class="sub" x="132" y="216" text-anchor="middle">then return</text>
+<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 248" role="img" aria-label="A request checks the cache. A hit returns the cached copy. A miss queries the database, saves the row to the cache, then returns it.">
+  <rect class="box" data-beat="1" x="100" y="4" width="120" height="36" rx="8"/><text data-beat="1" x="160" y="22" dy=".35em" text-anchor="middle">Request in</text>
+  <path class="edge" data-beat="2" d="M160 40V62"/>
+  <path class="box hi" data-beat="2" d="M160 64 216 92 160 120 104 92z"/><text data-beat="2" x="160" y="92" dy=".35em" text-anchor="middle">In cache?</text>
+  <path class="edge" data-beat="3" d="M104 92H60V140"/><text class="sub" data-beat="3" x="80" y="84" text-anchor="middle">yes</text>
+  <path class="edge" data-beat="4" d="M216 92H260V140"/><text class="sub" data-beat="4" x="240" y="84" text-anchor="middle">no</text>
+  <rect class="box" data-beat="3" x="4" y="142" width="112" height="36" rx="8"/><text data-beat="3" x="60" y="160" dy=".35em" text-anchor="middle">Return cached</text>
+  <rect class="box" data-beat="4" x="204" y="142" width="112" height="36" rx="8"/><text data-beat="4" x="260" y="160" dy=".35em" text-anchor="middle">Query database</text>
+  <path class="edge" data-beat="5" d="M260 178V204"/>
+  <rect class="box" data-beat="5" x="204" y="206" width="112" height="36" rx="8"/><text data-beat="5" x="260" y="224" dy=".35em" text-anchor="middle">Save to cache</text>
+  <path class="edge back" data-beat="6" d="M204 224H60V180"/><text class="sub" data-beat="6" x="132" y="216" text-anchor="middle">then return</text>
 </svg><figcaption>A read-through cache: every miss fills it.</figcaption></figure>
 ```
 
@@ -67,10 +87,10 @@ Grow it downward: rows sit 64 units apart, two columns centre on x 60 and 260, o
 
 ## Sequence
 
-Actors across the top, time running down. Three actors fit at x 50, 160, 270; a fourth fits at x 40, 120, 200, 280 with 72-wide headers. Messages sit 40 units apart, each label 8 units above its arrow in `mono`.
+Actors across the top, time running down. Three actors fit at x 50, 160, 270; a fourth fits at x 40, 120, 200, 280 with 72-wide headers. Messages sit 40 units apart, each label 8 units above its arrow in `mono`. Draw each `d` path from sender to receiver so `data-anim="sequence"` traces calls forward and replies back.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 206" role="img" aria-label="The browser sends GET /orders/42 to the server. The server queries the database, gets one row back, and replies 200 with JSON.">
+<figure class="viz" data-anim="sequence"><svg viewBox="0 0 320 206" role="img" aria-label="The browser sends GET /orders/42 to the server. The server queries the database, gets one row back, and replies 200 with JSON.">
   <rect class="box" x="8" y="4" width="84" height="28" rx="6"/><text x="50" y="18" dy=".35em" text-anchor="middle">Browser</text>
   <rect class="box hi" x="118" y="4" width="84" height="28" rx="6"/><text x="160" y="18" dy=".35em" text-anchor="middle">Server</text>
   <rect class="box" x="228" y="4" width="84" height="28" rx="6"/><text x="270" y="18" dy=".35em" text-anchor="middle">Database</text>
@@ -89,7 +109,7 @@ A message label spans at most the gap between its two lifelines: 16 `mono` chara
 Boxes for the parts, a `zone` for each deployable or package, `soft` boxes for stores and outside services. Stack the tiers top to bottom (caller, service, storage), two boxes per row, so the picture stays narrow. A second line in each box names its file in `sub mono`.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 226" role="img" aria-label="The browser calls the router inside the api service. The router passes requests to the handlers. The handlers connect to Postgres and to Redis.">
+<figure class="viz" data-anim="architecture"><svg viewBox="0 0 320 226" role="img" aria-label="The browser calls the router inside the api service. The router passes requests to the handlers. The handlers connect to Postgres and to Redis.">
   <rect class="box" x="110" y="4" width="100" height="34" rx="8"/><text x="160" y="21" dy=".35em" text-anchor="middle">Browser</text>
   <rect class="zone" x="16" y="56" width="288" height="96" rx="12"/><text class="sub" x="28" y="72">api service</text>
   <path class="edge" d="M160 38V46H90V84"/>
@@ -107,7 +127,7 @@ Boxes for the parts, a `zone` for each deployable or package, `soft` boxes for s
 Horizontal bars, labels on the left, each value printed at its bar's end, so nothing depends on reading an axis. Bars start at x 76 and the longest is 190 wide: `width = value / max × 190`, value text at `x = 76 + width + 6`. Rows sit 34 units apart, bars 20 tall. Use `fill` for the bars the point is about and `fill alt` for the rest.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 140" role="img" aria-label="Bundle size by package: core 142 kB, ui 96 kB, cli 38 kB, docs 12 kB.">
+<figure class="viz" data-anim="bars"><svg viewBox="0 0 320 140" role="img" aria-label="Bundle size by package: core 142 kB, ui 96 kB, cli 38 kB, docs 12 kB.">
   <path class="axis" d="M76 4V136"/>
   <text x="68" y="20" dy=".35em" text-anchor="end">core</text><rect class="fill" x="76" y="10" width="190" height="20" rx="3"/><text class="mono" x="272" y="20" dy=".35em">142 kB</text>
   <text x="68" y="54" dy=".35em" text-anchor="end">ui</text><rect class="fill" x="76" y="44" width="128.5" height="20" rx="3"/><text class="mono" x="210.5" y="54" dy=".35em">96 kB</text>
@@ -123,7 +143,7 @@ Up to 8 rows fit; past that, show the top entries and say so in the caption.
 The plot runs x 36 to 308 and y 12 (the axis maximum) to 140 (zero). For point `i` of `n` with value `v` on an axis topping at `max`: `x = 36 + i × 272 / (n − 1)`, `y = 140 − v / max × 128`. Round the axis maximum up to a round number and draw three gridlines at its quarters or thirds. One `series` path carries the line; the same points closed down to the axis make the `area`. Mark the point the lesson is about with a `dot` and a `sub` label.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 166" role="img" aria-label="p95 latency per release, in milliseconds: about 120 for v1 to v3, 240 at v4, 230 at v5, 130 at v6 and 115 at v7.">
+<figure class="viz" data-anim="line"><svg viewBox="0 0 320 166" role="img" aria-label="p95 latency per release, in milliseconds: about 120 for v1 to v3, 240 at v4, 230 at v5, 130 at v6 and 115 at v7.">
   <path class="grid" d="M36 12H308M36 54.7H308M36 97.3H308"/><path class="axis" d="M36 140H308"/>
   <text class="sub" x="30" y="12" dy=".35em" text-anchor="end">300</text><text class="sub" x="30" y="54.7" dy=".35em" text-anchor="end">200</text><text class="sub" x="30" y="97.3" dy=".35em" text-anchor="end">100</text><text class="sub" x="30" y="140" dy=".35em" text-anchor="end">0</text>
   <path class="area" d="M36 88.8L81.3 89.7 126.7 86.7 172 37.6 217.3 41.9 262.7 84.5 308 90.9V140H36z"/>
@@ -142,7 +162,7 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 **Cells** for arrays, buffers, memory, and queues: 48-unit squares in a row, indexes in `sub` below, pointers as labelled `edge`s above. Five cells fit; for more, show the first few, a `…` cell, and the last.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 132" role="img" aria-label="An array of five letters, a to e, with indexes 0 to 4. slice(1, 3) starts at index 1 and stops before index 3, giving b and c.">
+<figure class="viz" data-anim="cells"><svg viewBox="0 0 320 132" role="img" aria-label="An array of five letters, a to e, with indexes 0 to 4. slice(1, 3) starts at index 1 and stops before index 3, giving b and c.">
   <text class="mono" x="88" y="10" dy=".35em" text-anchor="middle">start = 1</text><path class="edge hi" d="M88 20V40"/>
   <text class="mono" x="184" y="10" dy=".35em" text-anchor="middle">end = 3</text><path class="edge" d="M184 20V40"/>
   <rect class="box" x="40" y="44" width="48" height="40"/><rect class="box hi" x="88" y="44" width="48" height="40"/><rect class="box hi" x="136" y="44" width="48" height="40"/><rect class="box" x="184" y="44" width="48" height="40"/><rect class="box" x="232" y="44" width="48" height="40"/>
@@ -155,19 +175,34 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 **Layers** for stacks of abstraction (your code on a framework on a runtime) and middleware: full-width boxes 40 units apart, the layer in focus `hi`, a `sub` note on the right naming what each owns.
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 164" role="img" aria-label="Four layers from top to bottom: your handlers, the Express framework, the Node.js runtime, and the operating system. Your handlers are highlighted.">
+<figure class="viz" data-anim="layers"><svg viewBox="0 0 320 164" role="img" aria-label="Four layers from top to bottom: your handlers, the Express framework, the Node.js runtime, and the operating system. Your handlers are highlighted.">
   <rect class="box hi" x="4" y="4" width="312" height="34" rx="8"/><text x="16" y="21" dy=".35em">Your handlers</text><text class="sub" x="304" y="21" dy=".35em" text-anchor="end">src/routes/</text>
   <rect class="box" x="4" y="44" width="312" height="34" rx="8"/><text x="16" y="61" dy=".35em">Express</text><text class="sub" x="304" y="61" dy=".35em" text-anchor="end">routing, middleware</text>
   <rect class="box" x="4" y="84" width="312" height="34" rx="8"/><text x="16" y="101" dy=".35em">Node.js</text><text class="sub" x="304" y="101" dy=".35em" text-anchor="end">event loop, sockets</text>
   <rect class="box soft" x="4" y="124" width="312" height="34" rx="8"/><text x="16" y="141" dy=".35em">Operating system</text><text class="sub" x="304" y="141" dy=".35em" text-anchor="end">files, network</text>
-</svg></figure>
+</svg><figcaption>Four layers from routes down to kernel.</figcaption></figure>
 ```
 
 **Trees** for file layouts, DOM, and ASTs: a file layout reads best as a `<pre><code class="language-text">` tree; draw a DOM or AST as `box` nodes with `edge`s fanning down, at most three levels and four leaves across.
 
+```html
+<figure class="viz" data-anim="tree"><svg viewBox="0 0 320 186" role="img" aria-label="DOM tree: article contains header and section. header contains h1 and time; section contains p and figure.">
+  <rect class="box hi" x="114" y="6" width="92" height="32" rx="8"/><text class="mono" x="160" y="22" dy=".35em" text-anchor="middle">&lt;article&gt;</text>
+  <path class="edge" d="M138 38V58H80V76"/><path class="edge" d="M182 38V58H240V76"/>
+  <rect class="box" x="34" y="78" width="92" height="32" rx="8"/><text class="mono" x="80" y="94" dy=".35em" text-anchor="middle">&lt;header&gt;</text>
+  <rect class="box" x="194" y="78" width="92" height="32" rx="8"/><text class="mono" x="240" y="94" dy=".35em" text-anchor="middle">&lt;section&gt;</text>
+  <path class="edge" d="M62 110V128H42V146"/><path class="edge" d="M98 110V128H118V146"/>
+  <path class="edge" d="M222 110V128H202V146"/><path class="edge" d="M258 110V128H278V146"/>
+  <rect class="box" x="8" y="148" width="68" height="32" rx="8"/><text class="mono" x="42" y="164" dy=".35em" text-anchor="middle">&lt;h1&gt;</text>
+  <rect class="box" x="84" y="148" width="68" height="32" rx="8"/><text class="mono" x="118" y="164" dy=".35em" text-anchor="middle">&lt;time&gt;</text>
+  <rect class="box" x="168" y="148" width="68" height="32" rx="8"/><text class="mono" x="202" y="164" dy=".35em" text-anchor="middle">&lt;p&gt;</text>
+  <rect class="box" x="244" y="148" width="68" height="32" rx="8"/><text class="mono" x="278" y="164" dy=".35em" text-anchor="middle">&lt;figure&gt;</text>
+</svg><figcaption>DOM nodes branch outward from root to leaves.</figcaption></figure>
+```
+
 ## Interactive visuals
 
-Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body or a quiz `q`. Separate its parts with `---`:
+Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, a quiz `q`, or an indented `terms:` glossary entry. Separate its parts with `---`:
 
 ```text
 ```viz
@@ -182,11 +217,11 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body o
 - **Target elements by `data-id`.** Give any SVG `<rect>`, `<path>`, `<text>`, or `<g>` a `data-id="name"` attribute so `step`, `inspect`, `switch`, `param` (`custom`), `machine`, or `hotspot` can highlight, dim, hide, or update it.
 - **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
 - **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
-- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, or `arithmetic` whenever one fits so `scripts/schema.mjs` validates `data-id` references, expressions, code lines, columns, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
+- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, or `arithmetic` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
 
 ### Step
 
-Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). Put `data-id` on `<g>` groups (box + label + wires), `<rect>`, `<path>`, or standalone `<text>` labels (`hi` highlights `<text data-id>` in the unit accent colour, `done` keeps prior parts softly lit, `dim` softens inactive branches, and `[[Term]]` links work in each step's `note`). Optional `"code"` and `"lang"` show a syntax-highlighted snippet synced via 1-based `"lines"` (each code line must fit 41 columns).
+Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). Put `data-id` on `<g>` groups (box + label + wires), `<rect>`, `<path>`, or standalone `<text>` labels (`hi` colours `<text data-id>` in the unit accent). Optional `"code"` and `"lang"` show a syntax-highlighted snippet synced via 1-based `"lines"` (each line `<= 41` columns).
 
 ````md
 ```viz
@@ -328,29 +363,29 @@ Finite-state simulator (2–5 states, 1–4 events) with auto-laid-out SVG (or c
 
 Auto-rendered vertical stacked paper math on a 320-unit viewBox (no `<svg>` section). Supports single calculations or two side-by-side `"panels"` with aligned horizontal rules and a dashed divider, either static or with interactive step-by-step right-to-left column highlighting (`Prev` / `Next` / `Play` + `←` / `→`).
 
-- **Right-aligned columns (`0` = rightmost / LSB).** Each row (`operands[i]`, `carries`/`borrows`, `partials[i]`, `result`, `places`) is either a string (one character per column; `' '` leaves a cell blank, leading spaces trim, and trailing spaces like `"111  "` or `"23 "` preserve left shifts) or a string array (for multi-character tokens such as `["4", "12"]` or `["-8", "4", "2", "1"]`). Up to `16` columns fit in a single panel (`10` per panel side-by-side).
+- **Right-aligned columns (`0` = rightmost).** Each row (`operands[i]`, `carries`/`borrows`, `partials[i]`, `result`, `places`) is either a string (one character per column; `' '` leaves a cell blank, leading spaces trim, and trailing spaces like `"111  "` or `"23 "` preserve left shifts; for a single-column carry-in on column `0`, omit trailing spaces, using `"1"` rather than `"1 "` so it does not shift off column `0` and trigger a `build` warning) or a string array (for multi-character tokens such as `["4", "12"]` or `["-8", "4", "2", "1"]`). Up to `16` columns fit in a single panel (`10` per panel side-by-side).
 - **Panel fields.** Required: `"op"` (`1–4` chars; `"-"` renders as `"−"`, `"*"` as `"×"`) and `"operands"` (`2–4` rows). Optional: `"title"`, `"places"` (array of column headers), `"carries"` or `"borrows"` (mutually exclusive), `"crossed"` (0-based column indices in `operands[0]` struck through when borrowed), `"partials"` (`1–4` partial product rows) + `"partialOp"` (defaults to `"+"` when 2+ partials), `"result"`, `"drop"` (result column indices styled as discarded overflow), `"hi"` (static highlighted column indices), and right-margin `"rowLabels"`, `"partialLabels"`, `"resultLabel"`. Put `"?"` in any cell to render a neutral dashed blank for quiz cards.
-- **Side-by-side panels.** Put 1–2 panel objects in `"panels": [ ... ]` instead of top-level operand fields.
-- **Stepping (`"steps"`, 2+ entries).** Each step requires `"note"` (HTML + `` `code` `` + `[[Term]]`). Optional fields: `"col"` (active 0-based column index from the right), `"panel"` (`0` or `1` to target one side-by-side panel), `"cols"` (array of per-panel column indices or `null` to advance panels together or freeze a panel once done), `"carry"` (`false` to suppress auto carry-out on a step, or explicit column index/list), `"partial"` (0-based partial row index), and `"row"` (`"operands"`, `"result"`, or `"all"`). Carries draw a right-to-left arc (`col` → `col + 1`); borrows draw a left-to-right arc (`col + 1` → `col`). Omit `"steps"` for a clean static stacked figure.
+- **Side-by-side panels.** Put 1–2 panel objects in `"panels": [ ... ]` instead of top-level operand fields. When comparing a familiar system against an unfamiliar one, choose isomorphic operands so every column, carry/borrow trigger, and overflow steps together via `"cols": [k, k]` (see **Isomorphic analogy** in [`lessons.md`](lessons.md)).
+- **Stepping (`"steps"`, 2+ entries).** Each step requires `"note"`. Optional fields: `"col"` (active 0-based column index from the right), `"panel"` (`0` or `1` to target one side-by-side panel), `"cols"` (array of per-panel column indices or `null` to advance panels together or freeze a panel once done), `"carry"` (`false` to suppress auto carry-out on a step, or explicit column index/list), `"partial"` (0-based partial row index), and `"row"` (`"operands"`, `"result"`, or `"all"`). Carries draw a right-to-left arc (`col` → `col + 1`); borrows draw a left-to-right arc (`col + 1` → `col`). Omit `"steps"` for a clean static stacked figure.
 
-Side-by-side base comparison with synchronized column stepping:
+Side-by-side isomorphic base comparison with synchronized column stepping:
 
 ````md
 ```viz
 {
   "type": "arithmetic",
-  "caption": "Compare carries in base 10 (`27 + 15 = 42`) and base 2 (`1011 + 0110 = 10001`).",
-  "ariaLabel": "Side-by-side stacked addition of 27 plus 15 in base 10 and 1011 plus 0110 in base 2.",
+  "caption": "Isomorphic carries: base 10 (`9091 + 910 = 10001`) rolls over at `9 + 1 = 10` on the exact same columns as base 2 (`1011 + 0110 = 10001`) at `1 + 1 = 10₂`.",
+  "ariaLabel": "Side-by-side stacked addition of 9091 plus 910 equals 10001 in base 10 and 1011 plus 0110 equals 10001 in base 2, with matching carries on columns 1 through 3.",
   "panels": [
-    { "title": "Base 10", "carries": "1 ", "operands": ["27", "15"], "op": "+", "result": "42" },
+    { "title": "Base 10", "carries": "111  ", "operands": ["9091", "910"], "op": "+", "result": "10001" },
     { "title": "Base 2", "carries": "111  ", "operands": ["1011", "0110"], "op": "+", "result": "10001" }
   ],
   "steps": [
-    { "cols": [0, 0], "note": "Ones place: base 10 `7 + 5 = 12` carries `1` ten left; base 2 `1 + 0 = 1` needs no carry." },
-    { "cols": [1, 1], "note": "Next place: base 10 adds `1 + 2 + 1 = 4` (`42`); base 2 `1 + 1 = 2` hits its limit and carries `1` left." },
-    { "panel": 1, "col": 2, "note": "Base 2 fours: `1 + 0 + 1 = 2`, writing `0` and carrying `1` to eights." },
-    { "panel": 1, "col": 3, "note": "Base 2 eights: `1 + 1 + 0 = 2`, writing `0` and carrying `1` to sixteens." },
-    { "panel": 1, "col": 4, "note": "Final carry drops into the sixteens place: `10001`." }
+    { "cols": [0, 0], "note": "Ones place: both bases stay under their limit (`1 + 0 = 1`) with no carry." },
+    { "cols": [1, 1], "note": "Rollover triggers together: base 10 `9 + 1 = 10` and base 2 `1 + 1 = 10₂` both write `0` and carry `1` left." },
+    { "cols": [2, 2], "note": "Carry cascade: base 10 `1 + 0 + 9 = 10` and base 2 `1 + 0 + 1 = 10₂` both roll over to `0` and carry `1`." },
+    { "cols": [3, 3], "note": "Next column mirrors again: base 10 `1 + 9 = 10` and base 2 `1 + 1 + 0 = 10₂` write `0` and carry `1`." },
+    { "cols": [4, 4], "note": "Final overflow carry drops into the 5th column in both bases, producing `10001`." }
   ]
 }
 ```
@@ -415,6 +450,22 @@ Multi-digit multiplication with shifted partial products:
     { "partial": 1, "note": "Multiply `23` by the tens digit `1` (shifted one place left): `10 × 23 = 230`." },
     { "row": "result", "note": "Add the partial products: `92 + 230 = 322`." }
   ]
+}
+```
+````
+
+Single-column quiz prompt with carry-in on column `0` (no trailing space in `"carries"`) and `"?"` target cells:
+
+````md
+```viz
+{
+  "type": "arithmetic",
+  "caption": "Single column with carry-in `1`: find the Carry Out and Sum.",
+  "ariaLabel": "Single-column binary addition of 1 plus 1 with carry-in 1 and two question marks for Carry Out and Sum.",
+  "carries": "1",
+  "operands": ["1", "1"],
+  "op": "+",
+  "result": "??"
 }
 ```
 ````

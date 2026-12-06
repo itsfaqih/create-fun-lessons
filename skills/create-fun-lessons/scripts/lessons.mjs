@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml } from './schema.mjs'
 import { loadPage, checkPage, trackedFiles, summary } from './check.mjs'
-import { selfcheck, resumeMatches, SCREEN, NoBrowser } from './selfcheck.mjs'
+import { selfcheck, resumeMatches, SCREEN, DESKTOP_SCREEN, NoBrowser } from './selfcheck.mjs'
 
 const TEMPLATE = fileURLToPath(new URL('../template.html', import.meta.url))
 const USAGE = `usage:
@@ -295,7 +295,7 @@ function parseCard(head, body, n, fileErr) {
 // A field the parser already reported is left out of the schema's problems,
 // so one mistake gives one message.
 function parseFields(blocks, spec, what, fileErr) {
-  const names = Object.keys(spec).filter(k => spec[k].kind !== 'index')
+  const names = Object.keys(spec).filter(k => spec[k].kind !== 'index' && spec[k].kind !== 'wrong')
   const values = {}, lines = {}, langs = [], failed = new Set()
   let err = fileErr
   let i = 0
@@ -309,7 +309,7 @@ function parseFields(blocks, spec, what, fileErr) {
     err = (line, msg) => { failed.add(key); fileErr(line, msg) }
     const j = nextField(i + 1), own = blocks.slice(i + 1, j)
     i = j
-    if (!f || f.kind === 'index') { fileErr(b.line, `unknown field "${key}" in ${what}; its fields are ${names.join(', ')}`); continue }
+    if (!f || f.kind === 'index' || f.kind === 'wrong') { fileErr(b.line, `unknown field "${key}" in ${what}; its fields are ${names.join(', ')}`); continue }
     if (key in lines) err(b.line, `${key} is given twice`)
     lines[key] = b.line
     const stray = bs => { const s = bs.find(x => !blank(x)); if (s) err(s.line, `unexpected line after ${key}; ${hint(key, f)}`) }
@@ -339,11 +339,29 @@ function parseFields(blocks, spec, what, fileErr) {
     }
     if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'flashcards' || (f.kind === 'names' && rest === '')) {
       if (rest !== '' && f.kind !== 'names') { err(b.line, `${key} takes a list: "${key}:" then one "- " line per item`); continue }
+      const diagOf = x => f.list === 'choices' && !x.fence ? /^[ \t]+>[ \t]*(.*)$/.exec(x.text) : null
       let end = 0
-      while (end < own.length && (listItem(own[end]) || blank(own[end]))) end++
-      const list = own.slice(0, end).filter(listItem)
+      const rawItems = []
+      while (end < own.length) {
+        if (blank(own[end])) { end++; continue }
+        if (!listItem(own[end])) break
+        const head = own[end++]
+        const item = { text: head.text.slice(2), line: head.line }
+        while (end < own.length && blank(own[end])) end++
+        const dm = end < own.length && diagOf(own[end])
+        if (dm) {
+          item.wrongText = dm[1]
+          item.wrongLine = own[end++].line
+          while (end < own.length) {
+            if (blank(own[end])) { end++; continue }
+            if (!diagOf(own[end])) break
+            err(own[end++].line, 'only one ">" diagnostic line is allowed per option')
+          }
+        }
+        rawItems.push(item)
+      }
       stray(own.slice(end))
-      values[key] = listValue(key, f, list.map(x => ({ text: x.text.slice(2), line: x.line })), values, err, fileErr, b.line)
+      values[key] = listValue(key, f, rawItems, values, err, fileErr, b.line)
       continue
     }
     if (f.kind === 'names') { values[key] = rest.split(',').map(s => s.trim()).filter(Boolean); stray(own); continue }
@@ -415,11 +433,19 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
     return s
   }
   if (f.list !== 'choices' && f.list !== 'multi') return items.map(x => item(x.text, x.line))
-  const right = []
+  const right = [], wrongMap = {}
   const out = items.map((x, i) => {
     const m = /^\[([ xX])\] ?(.*)$/.exec(x.text)
     if (!m) { err(x.line, `each ${key} item starts with [x] (the right one) or [ ]`); return item(x.text, x.line) }
     if (m[1] !== ' ') right.push(i)
+    if (f.list === 'choices' && x.wrongText !== undefined) {
+      if (m[1] !== ' ') err(x.wrongLine, 'a ">" diagnostic belongs only on wrong [ ] options; explain the right answer in why:')
+      else if (!x.wrongText.trim()) err(x.wrongLine, '">" diagnostic is empty; write why this wrong option fails or remove the line')
+      else {
+        checkOuterQuotes(x.wrongText, x.wrongLine, shown)
+        wrongMap[i] = renderLine(x.wrongText, x.wrongLine, shown)
+      }
+    }
     return item(m[2], x.line)
   })
   const ok = f.list === 'multi' ? right.length >= 1 : right.length === 1
@@ -427,6 +453,7 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
   else err(items[0]?.line ?? fieldLine, items.length
     ? (f.list === 'multi' ? `mark at least one ${key} item [x]; 0 are marked` : `mark exactly one ${key} item [x]; ${right.length} are marked`)
     : `${key} has no items; ${hint(key, f)}, marking the right one${f.list === 'multi' ? 's' : ''} [x]`)
+  if (f.list === 'choices' && Object.keys(wrongMap).length) values.wrong = wrongMap
   return out
 }
 
@@ -544,7 +571,7 @@ function writeLesson(lesson, covers, terms, level) {
     const langFromFence = c.lang !== undefined && Object.keys(type.fields).some(fenced)
     for (const [name, f] of Object.entries(type.fields)) {
       const v = c[name], fp = `${p}.${name}`
-      if (v === undefined || f.kind === 'index') continue
+      if (v === undefined || f.kind === 'index' || f.kind === 'wrong') continue
       if (f.kind === 'lang') { if (!langFromFence) emit(fp, `lang: ${v}`); continue }
       if (f.kind === 'plain' && !f.list) {
         if (!fenced(name)) { emit(fp, `${name}: ${v}`); continue }
@@ -560,6 +587,7 @@ function writeLesson(lesson, covers, terms, level) {
         if (typeof s !== 'string' || s.includes('\n')) throw new Error(`${where(ip)} must be one line of text to fit a list item`)
         const markBox = f.list === 'choices' ? (k === c.a ? '[x] ' : '[ ] ') : f.list === 'multi' ? (Array.isArray(c.a) && c.a.includes(k) ? '[x] ' : '[ ] ') : ''
         emit(ip, `- ${markBox}${s}`)
+        if (f.list === 'choices' && c.wrong?.[k] !== undefined) emit(`${p}.wrong.${k}`, `  > ${line(`${p}.wrong.${k}`, c.wrong[k])}`)
       })
     }
   })
@@ -574,6 +602,7 @@ function valuesOf(lesson, covers, terms) {
     out.push([`cards.${ci}`, c.t])
     for (const k of Object.keys(CARD_TYPES[c.t]?.fields ?? {})) {
       if (Array.isArray(c[k])) c[k].forEach((x, i) => out.push([`cards.${ci}.${k}.${i}`, x]))
+      else if (c[k] && typeof c[k] === 'object') for (const [sk, sv] of Object.entries(c[k])) out.push([`cards.${ci}.${k}.${sk}`, sv])
       out.push([`cards.${ci}.${k}`, c[k]])
     }
   })
@@ -649,7 +678,7 @@ function locate(p, { course, lessons, unitsData, sylFile }) {
     const L = lessons.get(p.lesson), f = rel(L.file)
     if (p.card === undefined) return `${f}:${L.lines.fields[p.field] ?? L.lines.title}: ${p.msg}`
     const cl = L.lines.cards[p.card]
-    let line = cl.fields[p.field] ?? cl.line
+    let line = cl.fields[p.field === 'wrong' && !cl.fields.wrong ? 'o' : p.field] ?? cl.line
     if (p.find) {
       const src = readFileSync(L.file, 'utf8').split('\n'), end = L.lines.cards[p.card + 1]?.line ?? L.end + 1
       const k = src.slice(line - 1, end - 1).findIndex(s => s.replace(/[«»]/g, '').includes(p.find.trim()))
@@ -878,13 +907,14 @@ function main(argv) {
   if (cmd === 'selfcheck') {
     const page = join(dir, 'index.html')
     if (!existsSync(page)) { console.error(`${rel(page)} does not exist; run build first`); process.exit(1) }
-    selfcheck(page).then(({ report, resume, tall, thrown }) => {
+    selfcheck(page).then(({ report, resume, tall, desktop, thrown }) => {
       const resumed = resumeMatches(report, resume)
       console.log(`${report.trim()}\n\nAfter a reload, the map's resume card reads: ${resume}`)
       console.log(resumed ? 'Resume OK.' : 'Resume FAIL: the resume card does not name the lesson and card the report names.')
       if (tall.length) console.log(`WARN: learn card taller than a ${SCREEN.width}x${SCREEN.height}px phone screen; split it in two: ${tall.map(c => `${c.lesson} card ${c.card} (${c.px}px)`).join('; ')}`)
+      if (desktop?.length) console.log(`FAIL: desktop (${DESKTOP_SCREEN.width}x${DESKTOP_SCREEN.height}) UI issues:\n${desktop.join('\n')}`)
       if (thrown.length) console.log(`FAIL: the page threw while it played:\n${thrown.join('\n')}`)
-      process.exit(report.startsWith('Self-check PASS') && resumed && !thrown.length ? 0 : 1)
+      process.exit(report.startsWith('Self-check PASS') && resumed && !desktop?.length && !thrown.length ? 0 : 1)
     }, e => {
       if (e instanceof NoBrowser) console.error(`selfcheck could not run: ${e.message}. Open ${rel(page)}#selfcheck in a browser 400px wide instead (SKILL.md, Build).`)
       else console.error(`Self-check FAIL: ${e.message}`)

@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
+import { ANIM_PRESETS, validateCourse } from '../skills/create-fun-lessons/scripts/schema.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -1075,8 +1076,11 @@ test('glossary sidebar, fuzzy search, inline term dotted underlines, hover and c
     assert.equal(hoverOpen.inBounds, true)
 
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 })
-    await sleep(250)
-    const hoverClosed = await evalJs("document.getElementById('g-pop').hidden")
+    let hoverClosed = false
+    for (let i = 0; i < 20 && !hoverClosed; i++) {
+      await sleep(50)
+      hoverClosed = await evalJs("document.getElementById('g-pop').hidden")
+    }
     assert.equal(hoverClosed, true)
 
     // 5. Clicking .g-term pins popover; moving away does NOT close it; X button closes it
@@ -1693,7 +1697,7 @@ test('every arithmetic example in references/visuals.md plus static quiz arithme
     if (body.includes('"type": "arithmetic"')) vizBlocks.push(body)
     i = end
   }
-  assert.equal(vizBlocks.length, 4)
+  assert.equal(vizBlocks.length, 5)
 
   const root = tmp(), dir = join(root, 'course')
   mkdirSync(join(dir, 'lessons'), { recursive: true })
@@ -1758,6 +1762,15 @@ test('every arithmetic example in references/visuals.md plus static quiz arithme
     '- [ ] `2`',
     '- [ ] `5`',
     'why: `12` writes `2` and sends `1` ten left.',
+    '',
+    '## mcq',
+    'q: With [[carry]]-in `1`, what are the Carry Out and Sum?',
+    '```viz', vizBlocks[4], '```',
+    'o:',
+    '- [ ] `1` Carry Out, `0` Sum',
+    '- [x] `1` Carry Out, `1` Sum',
+    '- [ ] `0` Carry Out, `1` Sum',
+    'why: `1 + 1 + 1 = 3`, which writes `1` and carries `1` left in base 2.',
     '',
   ].join('\n'))
 
@@ -3504,4 +3517,1160 @@ test('mcq distractor warnings flag meta giveaways, lopsided or self-justifying r
   const cleanCheck = run(root, CHECK, 'course/index.html')
   assert.equal(cleanCheck.code, 0, cleanCheck.out)
   assert.doesNotMatch(cleanCheck.out, /^WARN:/m, cleanCheck.out)
+})
+
+test('mcq and fill wrong option diagnostics parse, validate, audit glossary/acronyms, and round-trip via init --from', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Wrong Diagnostics',
+    logoHtml: 'Wrong <span>Diagnostics</span>',
+    heading: 'Misconception probes',
+    subtitle: 'Per-option diagnostics.',
+    storageKey: 'wrong-diag-v1',
+    homeUrl: '',
+    lang: 'haskell',
+    languages: ['haskell'],
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Routing and types.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Routing | `routes.ts` | |\n')
+
+  const validLesson = [
+    '# Routes and types',
+    'id: u1l1',
+    'recap: A [[Handler]] runs after a [[Route]] matches.',
+    'covers: Routing',
+    'terms:',
+    '- Route: A URL pattern paired with a target function.',
+    '- Handler: The function that turns one request into a response.',
+    '',
+    '## learn: Routes dispatch handlers',
+    '<p>Every [[Route]] in `src/routes.ts` points to one [[Handler]], and Haskell bindings use <code>::</code> for type signatures.</p>',
+    '',
+    '## mcq',
+    'q: Which file maps URL paths to a [[Handler]]?',
+    'o:',
+    '- [ ] `src/server.ts`',
+    '  > `src/server.ts` only starts the port listener, not the [[Route]] table.',
+    '- [x] `src/routes.ts`',
+    '- [ ] `src/db.ts`',
+    '  > `src/db.ts` executes queries after a [[Handler]] runs.',
+    'why: `src/routes.ts` holds every [[Route]] mapping.',
+    '',
+    '## fill',
+    'q: Give `x` a whole-number type annotation.',
+    'code: x ____',
+    'o:',
+    '- [x] :: Int',
+    '- [ ] :: Bool',
+    '  > `Bool` only holds `True` or `False`, not numbers.',
+    '- [ ] :: String',
+    '  > `String` holds characters rather than integers.',
+    'why: `:: Int` declares a fixed-width integer type.',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u1.md'), validLesson)
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  const checked = run(root, CHECK, 'course/index.html')
+  assert.equal(checked.code, 0, checked.out)
+  assert.doesNotMatch(checked.out, /^WARN:/m, checked.out)
+
+  const { UNITS } = pageData(join(dir, 'index.html'))
+  assert.deepEqual(UNITS[0].lessons[0].cards[1].wrong, {
+    0: '<code>src/server.ts</code> only starts the port listener, not the <span class="g-term" data-term="Route">Route</span> table.',
+    2: '<code>src/db.ts</code> executes queries after a <span class="g-term" data-term="Handler">Handler</span> runs.',
+  })
+  assert.deepEqual(UNITS[0].lessons[0].cards[2].wrong, {
+    1: '<code>Bool</code> only holds <code>True</code> or <code>False</code>, not numbers.',
+    2: '<code>String</code> holds characters rather than integers.',
+  })
+
+  const imported = lessons(root, 'init', 'rebuilt', '--from', 'course/index.html')
+  assert.equal(imported.code, 0, imported.out)
+  const importedMd = read(root, 'rebuilt/lessons/u1.md')
+  assert.match(importedMd, /- \[ \] `src\/server\.ts`\n  > `src\/server\.ts` only starts the port listener, not the \[\[Route\]\] table\./)
+  assert.match(importedMd, /- \[ \] :: Bool\n  > `Bool` only holds `True` or `False`, not numbers\./)
+  const rebuilt = lessons(root, 'build', 'rebuilt')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
+  assert.deepEqual(pageData(join(root, 'rebuilt/index.html')).UNITS, UNITS)
+
+  const badCases = [
+    ['[x] `src/routes.ts`', '[x] `src/routes.ts`\n  > Right answer note.', /a ">" diagnostic belongs only on wrong \[ \] options/],
+    ['  > `src/db.ts` executes queries after a [[Handler]] runs.', '  >   ', /">" diagnostic is empty/],
+    ['  > `src/db.ts` executes queries after a [[Handler]] runs.', '  > First line.\n  > Second line.', /only one ">" diagnostic line is allowed per option/],
+    ['  > `src/db.ts` executes queries after a [[Handler]] runs.', '  > "Quoted diagnostic."', /the learner sees the outer "…" quotes/],
+    ['why: `src/routes.ts` holds every [[Route]] mapping.', 'wrong:\n- bad\nwhy: `src/routes.ts` holds every [[Route]] mapping.', /unknown field "wrong"/],
+  ]
+  for (const [from, to, pattern] of badCases) {
+    writeFileSync(join(dir, 'lessons/u1.md'), validLesson.replace(from, to))
+    const r = lessons(root, 'check', 'course')
+    assert.equal(r.code, 1, `expected failure for ${to}`)
+    assert.match(r.out, pattern)
+  }
+
+  writeFileSync(join(dir, 'lessons/u1.md'), validLesson.replace(
+    '  > `src/db.ts` executes queries after a [[Handler]] runs.',
+    '  > `src/db.ts` runs Handler queries via TCP.',
+  ))
+  const warnBuild = lessons(root, 'build', 'course')
+  assert.equal(warnBuild.code, 0, warnBuild.out)
+  assert.match(warnBuild.out, /WARN: .*glossary term "Handler" appears unlinked in wrong/)
+  assert.match(warnBuild.out, /WARN: .*acronym "TCP" appears in quiz without appearing in a prior learn card or terms:/)
+  assert.match(warnBuild.out, /course\/lessons\/u1\.md:\d+: mcq card 2:/)
+
+  writeFileSync(join(dir, 'lessons/u1.md'), validLesson)
+  lessons(root, 'build', 'course')
+  const tampered = read(dir, 'index.html').replace('"0":', '"1":')
+  writeFileSync(join(dir, 'tampered.html'), tampered)
+  copyFileSync(join(dir, 'syllabus.md'), join(dir, 'syllabus.md'))
+  const badBuilt = run(root, CHECK, 'course/tampered.html')
+  assert.equal(badBuilt.code, 1, badBuilt.out)
+  assert.match(badBuilt.out, /targets the right option; diagnostics belong only on wrong options/)
+})
+
+test('capstone_needs_mixed_review warns on 3+ unit courses lacking a closing mixed-assessment capstone and clears when added', () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Three Units',
+    logoHtml: 'Three <span>Units</span>',
+    heading: 'Multi-unit capstone check',
+    subtitle: 'Testing capstone audit.',
+    storageKey: 'capstone-audit-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [
+      { id: 'u1', title: 'Unit 1', blurb: 'Basics.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] },
+      { id: 'u2', title: 'Unit 2', blurb: 'Middle.', color: '#2563eb', dark: '#1d4ed8', lessons: ['u2l1'] },
+      { id: 'u3', title: 'Unit 3', blurb: 'Closing.', color: '#9333ea', dark: '#7e22ce', lessons: ['u3l1'] },
+    ],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Core | `a` | |\n| Flow | `b` | |\n| Review | `c` | |\n')
+  const mkUnit = (id, title, area) => [
+    `# ${title}`,
+    `id: ${id}`,
+    `recap: [[Concept]] recap.`,
+    `covers: ${area}`,
+    ...(id === 'u1l1' ? ['terms:', '- Concept: A core domain idea.'] : []),
+    '',
+    '## learn: Intro',
+    '<p>Meet [[Concept]].</p>',
+    '',
+    '## learn: Detail',
+    '<p>How [[Concept]] behaves.</p>',
+    '',
+    '## mcq',
+    'q: Check [[Concept]].',
+    'o:',
+    '- [x] Matches the taught rule',
+    '- [ ] Breaks the taught rule',
+    '- [ ] Skips the taught rule',
+    'why: [[Concept]] follows the taught rule.',
+    '',
+  ].join('\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), mkUnit('u1l1', 'Start', 'Core'))
+  writeFileSync(join(dir, 'lessons/u2.md'), mkUnit('u2l1', 'Next', 'Flow'))
+  writeFileSync(join(dir, 'lessons/u3.md'), mkUnit('u3l1', 'Not capstone', 'Review'))
+
+  const missingCap = lessons(root, 'build', 'course')
+  assert.equal(missingCap.code, 0, missingCap.out)
+  assert.match(missingCap.out, /WARN: course\/course\.json: unit 3 \(u3\): final unit has no mixed-assessment capstone lesson/)
+  const missingCheck = run(root, CHECK, 'course/index.html')
+  assert.equal(missingCheck.code, 0, missingCheck.out)
+  assert.match(missingCheck.out, /WARN: unit 3: final unit has no mixed-assessment capstone lesson/)
+
+  writeFileSync(join(dir, 'lessons/u3.md'), [
+    '# Mixed capstone',
+    'id: u3l1',
+    'recap: Combined [[Concept]] check.',
+    'covers: Review',
+    '',
+    '## mcq',
+    'q: Predict [[Concept]] in scenario A.',
+    'o:',
+    '- [x] Follows the invariant',
+    '- [ ] Drops the state update',
+    '- [ ] Bypasses the check completely',
+    'why: [[Concept]] preserves its invariant.',
+    '',
+    '## order',
+    'q: Order the end-to-end steps.',
+    'items:',
+    '- Parse input',
+    '- Validate rule',
+    '- Commit output',
+    'why: Validation runs before committing.',
+    '',
+    '## type',
+    'q: Name the core idea.',
+    'accept:',
+    '- Concept',
+    'hint:',
+    '- It starts with C.',
+    '- One word defined in unit 1.',
+    'why: [[Concept]] ties all three units together.',
+    '',
+  ].join('\n'))
+
+  const withCap = lessons(root, 'build', 'course')
+  assert.equal(withCap.code, 0, withCap.out)
+  assert.doesNotMatch(withCap.out, /^WARN:/m, withCap.out)
+  const checkCap = run(root, CHECK, 'course/index.html')
+  assert.equal(checkCap.code, 0, checkCap.out)
+  assert.doesNotMatch(checkCap.out, /^WARN:/m, checkCap.out)
+})
+
+test('Socratic probe-before-reveal, 2nd-try recovery, 2-option guard, type probe, and Weak review work end-to-end in Chrome', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Socratic Probe',
+    logoHtml: 'Socratic <span>Probe</span>',
+    heading: 'Probe before reveal',
+    subtitle: 'Socratic runtime checks.',
+    storageKey: 'socratic-probe-v1',
+    homeUrl: '',
+    lang: 'javascript',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Routing and files.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Routing | `routes.ts` | |\n| Shell | `ls` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Routing probe',
+    'id: u1l1',
+    'recap: [[Routes|Route]] live in `src/routes.ts`; `src/server.ts` starts listening.',
+    'covers: Routing, Shell',
+    'terms:',
+    '- Route: A path pattern mapped to a handler.',
+    '',
+    '## learn: Where routes and files live',
+    '<p>Every [[Route]] sits in `src/routes.ts` to map a URL, while `src/server.ts` opens the port and `src/db.ts` runs SQL queries. Use `ls` with `-l` and `-a` to inspect files.</p>',
+    '',
+    '## mcq',
+    'q: Which file declares the [[Route]] table?',
+    'o:',
+    '- [ ] `src/server.ts`',
+    '  > `src/server.ts` only binds the socket. Which file maps paths?',
+    '- [x] `src/routes.ts`',
+    '- [ ] `src/db.ts`',
+    '  > `src/db.ts` runs queries after routing finishes.',
+    'why: `src/routes.ts` maps every URL pattern to its handler.',
+    '',
+    '## mcq',
+    'q: Does `src/server.ts` define SQL queries?',
+    'o:',
+    '- [ ] Yes, queries live beside `listen()`',
+    '  > Check where storage calls live: `src/db.ts`, not `src/server.ts`.',
+    '- [x] No, database queries live in `src/db.ts`',
+    'hint: Separate listening from storage.',
+    'why: `src/server.ts` stays focused on startup; `src/db.ts` owns SQL.',
+    '',
+    '## type',
+    'q: List all files, including hidden ones, in long format.',
+    'lang: shell',
+    'accept:',
+    '- ls -la',
+    '- ls -al',
+    'expect: One command, flags combined.',
+    'hint:',
+    '- Start with the `ls` command and check both flags.',
+    '- Combine `-l` for long format and `-a` for hidden files.',
+    'why: `ls -la` lists every entry with permissions and sizes.',
+    '',
+    '# Fill probe',
+    'id: u1l2',
+    'recap: `router.get` serves read routes.',
+    'covers: Routing',
+    '',
+    '## learn: GET routes',
+    '<p>Use `router.get` for `GET` [[Route]] paths, not `post` or `delete`.</p>',
+    '',
+    '## fill',
+    'q: Serve `GET` requests on the path.',
+    'code: const x = router.____(\'/p\', fn)',
+    'o:',
+    '- [x] get',
+    '- [ ] post',
+    '  > `post` creates data rather than serving a read.',
+    '- [ ] delete',
+    '  > `delete` removes a resource rather than reading it.',
+    'why: `router.get` registers a `GET` [[Route]].',
+    '',
+    '## mcq',
+    'q: Which method reads a [[Route]] without modifying state?',
+    'o:',
+    '- [x] `router.get`',
+    '- [ ] `router.post`',
+    '- [ ] `router.delete`',
+    'why: `router.get` handles safe read requests.',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/, sc.out)
+  assert.match(sc.out, /Resume OK\./, sc.out)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    // 1. 3-option mcq probe -> 2nd-try recovery; 2-option mcq guard; type authored-hint probe
+    const lessonRun = await evalJs(`(() => {
+      startLesson('u1l1')
+      document.getElementById('cta').click() // -> card 2 (3-opt mcq)
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click()
+      const svgRect = document.querySelector('#fb strong svg')?.getBoundingClientRect()
+      const probeMcq = {
+        phase: L.phase,
+        hasProbeClass: document.getElementById('footer').classList.contains('probe'),
+        fbHtml: document.getElementById('fb').innerHTML,
+        fbText: document.getElementById('fb').textContent,
+        skipLabel: document.getElementById('skipbtn').textContent,
+        opt0Disabled: document.querySelector('.opt[data-i="0"]').disabled,
+        opt0Wrong: document.querySelector('.opt[data-i="0"]').classList.contains('wrong'),
+        ctaDisabled: document.getElementById('cta').disabled,
+        ctaText: document.getElementById('cta').textContent,
+        hasCloseBtn: !!document.getElementById('fb-close'),
+        hasRevealBtn: !!document.getElementById('fb-reveal'),
+        bulbW: svgRect ? Math.round(svgRect.width) : 0,
+        bulbH: svgRect ? Math.round(svgRect.height) : 0,
+      }
+      document.querySelector('.opt[data-i="1"]').click()
+      const ctaPickedText = document.getElementById('cta').textContent
+      document.getElementById('cta').click()
+      const recoverMcq = {
+        phase: L.phase,
+        hasOkClass: document.getElementById('footer').classList.contains('ok'),
+        fbText: document.getElementById('fb').textContent,
+        firstTryHasCard2: L.firstTry.has(1),
+        retryQueued: L.queue.some(x => x._i === 1 && x._retry),
+        opt0StillWrong: document.querySelector('.opt[data-i="0"]').classList.contains('wrong'),
+        opt1Right: document.querySelector('.opt[data-i="1"]').classList.contains('right'),
+      }
+
+      document.getElementById('cta').click() // -> card 3 (2-opt mcq)
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click()
+      const binaryGuard = {
+        phase: L.phase,
+        hasNoClass: document.getElementById('footer').classList.contains('no'),
+        hasProbeClass: document.getElementById('footer').classList.contains('probe'),
+        fbText: document.getElementById('fb').textContent,
+      }
+
+      document.getElementById('cta').click() // -> card 4 (type)
+      const en = document.getElementById('entry')
+      const hintsBefore = document.getElementById('hintleft').textContent
+      en.value = 'ls'
+      en.dispatchEvent(new Event('input', { bubbles: true }))
+      document.getElementById('cta').click()
+      const probeType = {
+        phase: L.phase,
+        hintsAfter: document.getElementById('hintleft').textContent,
+        fbText: document.getElementById('fb').textContent,
+        boxWrong: document.getElementById('entrybox').classList.contains('wrong'),
+        ctaDisabledSame: document.getElementById('cta').disabled,
+        ctaText: document.getElementById('cta').textContent,
+      }
+      en.value = 'ls  '
+      en.dispatchEvent(new Event('input', { bubbles: true }))
+      const ctaStillDisabledNorm = document.getElementById('cta').disabled
+      en.value = 'ls -la'
+      en.dispatchEvent(new Event('input', { bubbles: true }))
+      const boxClearedOnEdit = !document.getElementById('entrybox').classList.contains('wrong')
+      const ctaEnabledEdited = !document.getElementById('cta').disabled
+      const ctaTextEdited = document.getElementById('cta').textContent
+      document.getElementById('cta').click()
+      const recoverType = {
+        phase: L.phase,
+        fbText: document.getElementById('fb').textContent,
+        firstTryHasCard4: L.firstTry.has(3),
+      }
+      document.getElementById('cta').click() // -> retry of card 3 (2-opt mcq)
+      document.querySelector('.opt[data-i="1"]').click()
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // finish u1l1
+      return { probeMcq, ctaPickedText, recoverMcq, binaryGuard, hintsBefore, probeType, ctaStillDisabledNorm, boxClearedOnEdit, ctaEnabledEdited, ctaTextEdited, recoverType }
+    })()`)
+
+    assert.equal(lessonRun.probeMcq.phase, 'probe')
+    assert.equal(lessonRun.probeMcq.hasProbeClass, true)
+    assert.match(lessonRun.probeMcq.fbText, /Think again/)
+    assert.match(lessonRun.probeMcq.fbText, /only binds the socket/)
+    assert.doesNotMatch(lessonRun.probeMcq.fbText, /Answer:/)
+    assert.equal(lessonRun.probeMcq.skipLabel, 'Show answer')
+    assert.equal(lessonRun.probeMcq.opt0Disabled, true)
+    assert.equal(lessonRun.probeMcq.opt0Wrong, true)
+    assert.equal(lessonRun.probeMcq.ctaDisabled, true)
+    assert.equal(lessonRun.probeMcq.ctaText, 'Pick another choice')
+    assert.equal(lessonRun.probeMcq.hasCloseBtn, true)
+    assert.equal(lessonRun.probeMcq.hasRevealBtn, true)
+    assert.ok(lessonRun.probeMcq.bulbW > 0 && lessonRun.probeMcq.bulbW <= 24, `bulbW=${lessonRun.probeMcq.bulbW}`)
+    assert.ok(lessonRun.probeMcq.bulbH > 0 && lessonRun.probeMcq.bulbH <= 24, `bulbH=${lessonRun.probeMcq.bulbH}`)
+    assert.equal(lessonRun.ctaPickedText, 'Check')
+
+    assert.equal(lessonRun.recoverMcq.phase, 'feedback')
+    assert.equal(lessonRun.recoverMcq.hasOkClass, true)
+    assert.match(lessonRun.recoverMcq.fbText, /Right on the second try/)
+    assert.equal(lessonRun.recoverMcq.firstTryHasCard2, false)
+    assert.equal(lessonRun.recoverMcq.retryQueued, false)
+    assert.equal(lessonRun.recoverMcq.opt0StillWrong, true)
+    assert.equal(lessonRun.recoverMcq.opt1Right, true)
+
+    assert.equal(lessonRun.binaryGuard.phase, 'feedback')
+    assert.equal(lessonRun.binaryGuard.hasNoClass, true)
+    assert.equal(lessonRun.binaryGuard.hasProbeClass, false)
+    assert.match(lessonRun.binaryGuard.fbText, /Check where storage calls live/)
+    assert.match(lessonRun.binaryGuard.fbText, /Answer:/)
+
+    assert.equal(lessonRun.hintsBefore, '3')
+    assert.equal(lessonRun.probeType.phase, 'probe')
+    assert.equal(lessonRun.probeType.hintsAfter, '2')
+    assert.match(lessonRun.probeType.fbText, /Start with the ls command/)
+    assert.doesNotMatch(lessonRun.probeType.fbText, /Answer:/)
+    assert.equal(lessonRun.probeType.boxWrong, true)
+    assert.equal(lessonRun.probeType.ctaDisabledSame, true)
+    assert.equal(lessonRun.probeType.ctaText, 'Edit answer to retry')
+    assert.equal(lessonRun.ctaStillDisabledNorm, true)
+    assert.equal(lessonRun.boxClearedOnEdit, true)
+    assert.equal(lessonRun.ctaEnabledEdited, true)
+    assert.equal(lessonRun.ctaTextEdited, 'Check')
+    assert.equal(lessonRun.recoverType.phase, 'feedback')
+    assert.match(lessonRun.recoverType.fbText, /Right on the second try/)
+    assert.equal(lessonRun.recoverType.firstTryHasCard4, false)
+
+    // 2. Two wrong attempts in probe and Show answer escape hatch on u1l2 fill
+    const twoMissAndSkip = await evalJs(`(() => {
+      startLesson('u1l2')
+      document.getElementById('cta').click() // -> fill card 2
+      document.querySelector('.opt[data-i="1"]').click()
+      document.getElementById('cta').click() // probe on post
+      const afterFirstWrong = { phase: L.phase, fbText: document.getElementById('fb').textContent }
+      document.querySelector('.opt[data-i="2"]').click()
+      document.getElementById('cta').click() // 2nd wrong on delete -> full feedback
+      const afterSecondWrong = {
+        phase: L.phase,
+        hasNo: document.getElementById('footer').classList.contains('no'),
+        fbText: document.getElementById('fb').textContent,
+        retryQueued: L.queue.some(x => x._i === 1 && x._retry),
+      }
+      document.getElementById('cta').click() // -> card 3 mcq
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click() // right
+      document.getElementById('cta').click() // -> fill retry
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click()
+      document.getElementById('cta').click() // finish u1l2
+
+      startLesson('u1l1')
+      document.getElementById('cta').click() // -> card 2 mcq
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click() // enter probe
+      document.getElementById('fb-close').click() // dismiss banner
+      const afterDismiss = {
+        phase: L.phase,
+        hasProbe: document.getElementById('footer').classList.contains('probe'),
+        fbEmpty: document.getElementById('fb').textContent === '',
+        ctaText: document.getElementById('cta').textContent,
+      }
+      document.getElementById('skipbtn').click() // Show answer escape
+      const afterShowAnswer = { phase: L.phase, fbText: document.getElementById('fb').textContent }
+
+      startLesson('u1l1', { restart: true })
+      document.getElementById('cta').click()
+      document.querySelector('.opt[data-i="0"]').click()
+      document.getElementById('cta').click() // enter probe
+      document.getElementById('fb-reveal').click() // direct Show answer inside probe banner
+      const afterBannerReveal = { phase: L.phase, fbText: document.getElementById('fb').textContent }
+      return { afterFirstWrong, afterSecondWrong, afterDismiss, afterShowAnswer, afterBannerReveal }
+    })()`)
+
+    assert.equal(twoMissAndSkip.afterFirstWrong.phase, 'probe')
+    assert.match(twoMissAndSkip.afterFirstWrong.fbText, /post creates data/)
+    assert.equal(twoMissAndSkip.afterSecondWrong.phase, 'feedback')
+    assert.equal(twoMissAndSkip.afterSecondWrong.hasNo, true)
+    assert.equal(twoMissAndSkip.afterDismiss.phase, 'probe')
+    assert.equal(twoMissAndSkip.afterDismiss.hasProbe, false)
+    assert.equal(twoMissAndSkip.afterDismiss.fbEmpty, true)
+    assert.equal(twoMissAndSkip.afterDismiss.ctaText, 'Pick another choice')
+    assert.equal(twoMissAndSkip.afterBannerReveal.phase, 'feedback')
+    assert.match(twoMissAndSkip.afterBannerReveal.fbText, /Answer:/)
+    assert.match(twoMissAndSkip.afterSecondWrong.fbText, /delete removes a resource/)
+    assert.match(twoMissAndSkip.afterSecondWrong.fbText, /Answer: get/)
+    assert.equal(twoMissAndSkip.afterSecondWrong.retryQueued, true)
+    assert.equal(twoMissAndSkip.afterShowAnswer.phase, 'feedback')
+    assert.match(twoMissAndSkip.afterShowAnswer.fbText, /Skipped/)
+    assert.match(twoMissAndSkip.afterShowAnswer.fbText, /Answer:/)
+
+    // 3. Review Weak filter lists Box 0 items, fits 360px/400px in light & dark, and clears on clean recall
+    for (const vw of [360, 400]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: vw, height: 860, deviceScaleFactor: 1, mobile: false })
+      for (const dark of [false, true]) {
+        const layout = await evalJs(`(() => {
+          document.documentElement.classList.toggle('dark', ${dark})
+          showHome()
+          startReview('weak')
+          const pill = document.querySelector('[data-sr-scope="weak"]')
+          const rect = pill?.getBoundingClientRect()
+          return {
+            hasPill: !!pill,
+            pillText: pill?.textContent,
+            queueLen: L.queue.length,
+            allBox0: L.queue.every(c => S.sr[c._srId]?.[0] === 0),
+            pillFits: rect ? (rect.left >= 0 && rect.right <= ${vw} + 1) : false,
+            sw: document.documentElement.scrollWidth,
+          }
+        })()`)
+        assert.equal(layout.hasPill, true)
+        assert.match(layout.pillText, /^Weak \(4\)$/)
+        assert.equal(layout.queueLen, 4)
+        assert.equal(layout.allBox0, true)
+        assert.equal(layout.pillFits, true)
+        assert.equal(layout.sw <= vw, true)
+      }
+    }
+    await evalJs('document.documentElement.classList.remove("dark")')
+
+    const reviewOutcome = await evalJs(`(() => {
+      startReview('weak')
+      const first = L.queue[0]
+      let probedRec = null
+      if (first.t === 'mcq' && first.wrong) {
+        document.querySelector('.opt[data-i="0"]').click()
+        document.getElementById('cta').click() // probe
+        document.querySelector('.opt[data-i="1"]').click()
+        document.getElementById('cta').click() // 2nd try recovery stays Box 0
+        probedRec = {
+          srBox: S.sr[first._srId][0],
+          fbText: document.getElementById('fb').textContent,
+          hasRepeat: !!document.getElementById('repeat-lesson'),
+        }
+        document.getElementById('cta').click()
+      }
+      // Cleanly answer all remaining items in weak deck
+      while (L && L.queue[L.pos]) {
+        const cur = L.queue[L.pos]
+        if (cur.t === 'mcq' || cur.t === 'fill') document.querySelector('.opt[data-i="' + cur.a + '"]').click()
+        else if (cur.t === 'type') {
+          const en = document.getElementById('entry')
+          en.value = cur.accept[0]
+          en.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        document.getElementById('cta').click()
+        document.getElementById('cta').click()
+      }
+      // Also promote the probed card cleanly so weak becomes empty
+      startReview('weak')
+      while (L && L.queue[L.pos]) {
+        const cur = L.queue[L.pos]
+        if (cur.t === 'mcq' || cur.t === 'fill') document.querySelector('.opt[data-i="' + cur.a + '"]').click()
+        else if (cur.t === 'type') {
+          const en = document.getElementById('entry')
+          en.value = cur.accept[0]
+          en.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        document.getElementById('cta').click()
+        document.getElementById('cta').click()
+      }
+      startReview('weak')
+      const emptyHead = document.querySelector('.done h2')?.textContent
+      const emptySub = document.querySelector('.done p')?.textContent
+      startReview('due')
+      const weakTabHidden = !document.querySelector('[data-sr-scope="weak"]')
+      return { probedRec, emptyHead, emptySub, weakTabHidden }
+    })()`)
+
+    assert.ok(reviewOutcome.probedRec)
+    assert.equal(reviewOutcome.probedRec.srBox, 0)
+    assert.match(reviewOutcome.probedRec.fbText, /Reset to Box 0 for review/)
+    assert.equal(reviewOutcome.probedRec.hasRepeat, true)
+    assert.equal(reviewOutcome.emptyHead, 'No weak questions left')
+    assert.match(reviewOutcome.emptySub, /above Box 0/)
+    assert.equal(reviewOutcome.weakTabHidden, true)
+  })
+})
+
+test('quiz_needs_arithmetic_viz and arithmetic_carry_off_column warn on plain-text stacked math and shifted carries, and clear when fixed', () => {
+  const root = tmp()
+  const makeCourse = (name, lessonMd) => {
+    const dir = join(root, name)
+    mkdirSync(join(dir, 'lessons'), { recursive: true })
+    writeFileSync(join(dir, 'course.json'), JSON.stringify({
+      title: 'Quiz Visual Audit',
+      logoHtml: 'Quiz <span>Visuals</span>',
+      heading: 'Quiz visuals',
+      subtitle: 'Stacked math.',
+      storageKey: `${name}-v1`,
+      homeUrl: '',
+      lang: 'text',
+      repo: null,
+      units: [{ id: 'u1', title: 'Unit 1', blurb: 'Binary math.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+    }))
+    writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Binary math | `references/visuals.md` | |\n')
+    writeFileSync(join(dir, 'lessons/u1.md'), lessonMd)
+    return dir
+  }
+
+  makeCourse('bad', [
+    '# Stacked addition',
+    'id: u1l1',
+    'recap: Column addition passes any [[carry]] to the column on its left.',
+    'covers: Binary math',
+    'terms:',
+    '- Carry: Extra digit sent left when a column sum reaches the base.',
+    '',
+    '## learn: Adding one column',
+    '<p>When two bits plus an incoming [[carry]] reach `2` or `3`, send `1` left.</p>',
+    '',
+    '## mcq',
+    'q: Pada satu kolom bersusun, `1 + 1` ditambah [[Carry]] In `1` dari kanan. Berapa nilai Sum dan Carry Out-nya?',
+    'o:',
+    '- [ ] Sum `0`, Carry Out `1`',
+    '- [x] Sum `1`, Carry Out `1`',
+    '- [ ] Sum `1`, Carry Out `0`',
+    'why: `1 + 1 + 1 = 3` writes Sum `1` and sends [[Carry]] Out `1` left.',
+    '',
+    '## type',
+    'q: What is `1101 + 0111` in binary?',
+    'accept:',
+    '- 10100',
+    'hint:',
+    '- Start at the rightmost column and pass each [[carry]] left.',
+    '- Remember `1 + 1` in base 2 writes `0` and carries `1`.',
+    'why: Adding from right to left gives `10100` after the final [[carry]].',
+    '',
+    '## mcq',
+    'q: Find Carry Out and Sum with [[carry]] in `1`.',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Shifted single-column carry.',
+      carries: '1 ',
+      operands: ['1', '1'],
+      op: '+',
+      result: '??',
+    }, null, 2),
+    '```',
+    'o:',
+    '- [x] Carry Out `1`, Sum `1`',
+    '- [ ] Carry Out `1`, Sum `0`',
+    '- [ ] Carry Out `0`, Sum `1`',
+    'why: Three ones sum to `1` with [[carry]] `1`.',
+    '',
+    '## mcq',
+    'q: Check the two-digit [[carry]] alignment.',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Over-shifted carry.',
+      carries: '1   ',
+      operands: ['27', '15'],
+      op: '+',
+      result: '42',
+    }, null, 2),
+    '```',
+    'o:',
+    '- [x] `42` is aligned',
+    '- [ ] `32` is aligned',
+    '- [ ] `52` is aligned',
+    'why: Ones add to `12`, sending [[carry]] `1` to tens.',
+    '',
+  ].join('\n'))
+
+  const badBuild = lessons(root, 'build', 'bad')
+  assert.equal(badBuild.code, 0, badBuild.out)
+  assert.match(badBuild.out, /WARN: .*mcq card 2: quiz asks stacked or multi-digit column math in plain text/)
+  assert.match(badBuild.out, /WARN: .*type card 3: quiz asks stacked or multi-digit column math in plain text/)
+  assert.match(badBuild.out, /WARN: .*mcq card 4: arithmetic: single-column carries is shifted off column 0/)
+  assert.match(badBuild.out, /WARN: .*mcq card 5: arithmetic: carries extends more than one column past the operands/)
+
+  const badCheck = run(root, CHECK, 'bad/index.html')
+  assert.equal(badCheck.code, 0, badCheck.out)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 2 \(mcq\): quiz asks stacked or multi-digit column math in plain text/)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 3 \(type\): quiz asks stacked or multi-digit column math in plain text/)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 4 \(mcq\): arithmetic: single-column carries is shifted off column 0/)
+  assert.match(badCheck.out, /WARN: lesson u1l1 card 5 \(mcq\): arithmetic: carries extends more than one column past the operands/)
+
+  makeCourse('clean', [
+    '# Stacked addition',
+    'id: u1l1',
+    'recap: Column addition passes any [[carry]] to the column on its left.',
+    'covers: Binary math',
+    'terms:',
+    '- Carry: Extra digit sent left when a column sum reaches the base.',
+    '',
+    '## learn: Adding one column',
+    '<p>When two bits plus an incoming [[carry]] reach `2` or `3`, send `1` left.</p>',
+    '',
+    '## mcq',
+    'q: Pada satu kolom bersusun, berapakah Carry Out dan Sum jika [[Carry]] In bernilai `1`?',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Satu kolom dengan Carry In `1`: tentukan Carry Out dan Sum.',
+      ariaLabel: 'Penjumlahan bersusun satu kolom 1 ditambah 1 dengan Carry In 1.',
+      carries: '1',
+      operands: ['1', '1'],
+      op: '+',
+      result: '??',
+    }, null, 2),
+    '```',
+    'o:',
+    '- [ ] Sum `0`, Carry Out `1`',
+    '- [x] Sum `1`, Carry Out `1`',
+    '- [ ] Sum `1`, Carry Out `0`',
+    'why: `1 + 1 + 1 = 3` writes Sum `1` and sends [[Carry]] Out `1` left.',
+    '',
+    '## type',
+    'q: Add `1101 + 0111` in binary using each column [[carry]].',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Add column by column from right to left.',
+      ariaLabel: 'Stacked 4-bit binary addition of 1101 plus 0111 with five unknown result digits.',
+      operands: ['1101', '0111'],
+      op: '+',
+      result: '?????',
+    }, null, 2),
+    '```',
+    'accept:',
+    '- 10100',
+    'hint:',
+    '- Start at the rightmost column (`1 + 1 = 10`).',
+    '- Keep passing each [[carry]] `1` to the next column left.',
+    'why: Carries cascade across every column to produce `10100`.',
+    '',
+    '## mcq',
+    'q: What is the [[carry]] from `7 + 5` in base 10?',
+    'o:',
+    '- [x] `1`',
+    '- [ ] `2`',
+    '- [ ] `5`',
+    'why: `12` writes `2` and sends `1` ten left as a [[carry]].',
+    '',
+    '## mcq',
+    'q: An overflow log on `2026-01-15` returned `500`; what caused it?',
+    'o:',
+    '- [x] An unhandled exception on the backend service',
+    '- [ ] A malformed URL path from the client request',
+    '- [ ] A missing row in the lookup table',
+    'why: Status `500` reports an unhandled server failure cleanly separate from [[carry]] math.',
+    '',
+  ].join('\n'))
+
+  const cleanBuild = lessons(root, 'build', 'clean')
+  assert.equal(cleanBuild.code, 0, cleanBuild.out)
+  assert.doesNotMatch(cleanBuild.out, /^WARN:/m, cleanBuild.out)
+
+  const cleanCheck = run(root, CHECK, 'clean/index.html')
+  assert.equal(cleanCheck.code, 0, cleanCheck.out)
+  assert.doesNotMatch(cleanCheck.out, /^WARN:/m, cleanCheck.out)
+
+  const sc = lessons(root, 'selfcheck', 'clean')
+  if (CHROME && !sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+    assert.doesNotMatch(sc.out, /^WARN:/m, sc.out)
+  }
+})
+
+test('desktop (1280px) and mobile (400px/360px) UI passes icon sizing, probe UX, stacking, accent arrows, and layout checks in light and dark mode', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  await withChrome(TEMPLATE, async ({ send, evalJs }) => {
+    const viewports = [
+      { name: 'desktop', width: 1280, height: 860, mobile: false },
+      { name: 'mobile-400', width: 400, height: 860, mobile: true },
+      { name: 'mobile-360', width: 360, height: 640, mobile: true },
+    ]
+    const auditFn = `(lbl) => {
+      const problems = []
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, sw = document.documentElement.scrollWidth
+      if (sw > vw + 1) problems.push(lbl + ': horizontal overflow ' + sw + '>' + vw)
+      document.querySelectorAll('svg').forEach(svg => {
+        if (svg.closest('.viz') || svg.getAttribute('role') === 'img' || (svg.getAttribute('width') === '0' && svg.getAttribute('height') === '0')) return
+        const st = getComputedStyle(svg)
+        if (st.display === 'none' || st.visibility === 'hidden') return
+        const r = svg.getBoundingClientRect()
+        if (r.width > 44 || r.height > 44) problems.push(lbl + ': oversized UI SVG ' + Math.round(r.width) + 'x' + Math.round(r.height))
+      })
+      document.querySelectorAll('.viz svg').forEach((svg, idx) => {
+        const sr = svg.getBoundingClientRect()
+        if (!sr.width || !sr.height) return
+        if (sr.right > vw + 1 || sr.left < -1) problems.push(lbl + ': viz svg overflow')
+        svg.querySelectorAll('text').forEach(t => {
+          if (getComputedStyle(t).display === 'none') return
+          const tr = t.getBoundingClientRect()
+          if (!tr.width) return
+          if (tr.left < sr.left - 2 || tr.right > sr.right + 2 || tr.top < sr.top - 2 || tr.bottom > sr.bottom + 2) {
+            problems.push(lbl + ': svg text clipped (' + t.textContent.trim().slice(0, 20) + ')')
+          }
+        })
+      })
+      const ft = document.getElementById('footer') || document.getElementById('fc-footer')
+      if (ft) {
+        const fr = ft.getBoundingClientRect(), z = Number(getComputedStyle(ft).zIndex)
+        if (!Number.isFinite(z) || z <= 0) problems.push(lbl + ': footer z-index=' + getComputedStyle(ft).zIndex)
+        if (fr.height > vh * 0.45) problems.push(lbl + ': tall footer ' + Math.round(fr.height) + '/' + vh)
+        if (ft.classList.contains('probe')) {
+          const svg = document.querySelector('#fb strong svg')
+          const cta = document.getElementById('cta')
+          if (!svg || svg.getBoundingClientRect().width > 24 || svg.getBoundingClientRect().height > 24) problems.push(lbl + ': bad probe svg size')
+          if (!document.getElementById('fb-close') || !document.getElementById('fb-reveal')) problems.push(lbl + ': missing probe controls')
+          if (cta?.disabled && cta.textContent.trim() === 'Check') problems.push(lbl + ': unclear probe cta text')
+        }
+      }
+      const pop = document.getElementById('g-pop')
+      if (pop && !pop.hidden) {
+        const pr = pop.getBoundingClientRect()
+        if (pr.left < 0 || pr.right > vw + 1 || pr.top < 0 || pr.bottom > vh + 1) problems.push(lbl + ': popover out of bounds')
+      }
+      return problems
+    }`
+
+    const allProblems = []
+    for (const vp of viewports) {
+      for (const scheme of ['light', 'dark']) {
+        await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile })
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] })
+        await sleep(60)
+        const check = lbl => evalJs(`(${auditFn})(${JSON.stringify(`${vp.name}-${scheme}:${lbl}`)})`)
+
+        await evalJs('S = fresh(); save(); renderHome()')
+        allProblems.push(...await check('home'))
+
+        await evalJs('openSidebar()')
+        await sleep(340)
+        allProblems.push(...await check('sidebar'))
+        await evalJs('closeSidebar()')
+
+        // u1l2 mcq probe (after 360ms animation settle) + ok
+        await evalJs('startLesson("u1l2"); L.pos = 4; renderCard(); document.querySelector(\'.opt[data-i="0"]\').click(); document.getElementById("cta").click()')
+        await sleep(360)
+        allProblems.push(...await check('mcq-probe'))
+        await evalJs('document.getElementById("fb-close").click()')
+        allProblems.push(...await check('mcq-probe-dismissed'))
+        await evalJs('document.querySelector(\'.opt[data-i="1"]\').click(); document.getElementById("cta").click()')
+        await sleep(60)
+        allProblems.push(...await check('mcq-ok'))
+
+        // u1l1 learn + popover + type probe
+        await evalJs('startLesson("u1l1"); document.querySelector(".g-term").click()')
+        await sleep(60)
+        allProblems.push(...await check('popover'))
+        await evalJs('closePop(); L.pos = 4; renderCard(); (() => { const en = document.getElementById("entry"); en.value = "dir"; en.dispatchEvent(new Event("input")); })(); document.getElementById("cta").click()')
+        await sleep(360)
+        allProblems.push(...await check('type-probe'))
+
+        // u1l3 all interactive modes & unit-accent arrow
+        await evalJs('startLesson("u1l3")')
+        const arrowColor = await evalJs('getComputedStyle(document.querySelector("#viz-arrow-uc path")).fill')
+        assert.equal(arrowColor, 'rgb(31, 157, 107)', `expected unit accent arrow fill on ${vp.name}-${scheme}, got ${arrowColor}`)
+        const len3 = await evalJs('L.queue.length')
+        for (let k = 0; k < len3; k++) {
+          await evalJs(`L.pos = ${k}; renderCard()`)
+          allProblems.push(...await check(`u1l3-${k + 1}`))
+        }
+
+        // flashcards + review
+        await evalJs('startFlashcards("all")')
+        allProblems.push(...await check('fc-front'))
+        await evalJs('flipCard()')
+        await sleep(360)
+        allProblems.push(...await check('fc-back'))
+
+        await evalJs('startReview("all"); (() => { const c = L.queue[0]; if (c.t === "mcq" || c.t === "fill") { document.querySelector(`.opt:not([data-i="${c.a}"])`).click(); document.getElementById("cta").click(); if (L.phase === "probe") document.getElementById("fb-reveal").click(); } })()')
+        await sleep(360)
+        allProblems.push(...await check('review-fb'))
+      }
+    }
+    assert.deepEqual(allProblems, [])
+  })
+})
+
+test('ANIM_PRESETS and checkAnimViz validate preset names, required SVG primitives, data-beat integers, glossary entries, and hotspot disallow', () => {
+  assert.deepEqual(Object.keys(ANIM_PRESETS).sort(), ['architecture', 'bars', 'cells', 'flow', 'layers', 'line', 'sequence', 'tree'])
+
+  const baseCourse = (cards, glossary = []) => ({
+    COURSE: { title: 'Anim Test', logoHtml: 'Anim <span>Test</span>', heading: 'H', subtitle: 'S', storageKey: 'anim-test-v1', lang: 'text' },
+    UNITS: [{
+      id: 'u1', title: 'Unit', blurb: 'B', color: '#1f9d6b', dark: '#157a52',
+      lessons: [{ id: 'u1l1', title: 'Anim', recap: 'Recap.', cards }],
+    }],
+    GLOSSARY: glossary,
+  })
+  const baseLearn = body => [
+    { t: 'learn', h: 'Visual', body },
+    { t: 'learn', h: 'Extra', body: '<p>Step.</p>' },
+    { t: 'mcq', q: 'Pick 1', o: ['A', 'B', 'C'], a: 0, why: 'Because A.' },
+  ]
+
+  // Valid flow with data-beat in learn + valid layers in glossary
+  assert.deepEqual(validateCourse(baseCourse(
+    baseLearn('<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 80" role="img" aria-label="Flow"><rect class="box" data-beat="1" x="10" y="10" width="80" height="30"/><path class="edge" data-beat="2" d="M90 25H200"/></svg></figure>'),
+    [['Stack', '<figure class="viz" data-anim="layers"><svg viewBox="0 0 320 60" role="img" aria-label="Layers"><rect class="box" x="10" y="10" width="300" height="30"/></svg></figure>']]
+  )), [])
+
+  // Unknown preset
+  const badPreset = validateCourse(baseCourse(baseLearn('<figure class="viz" data-anim="spiral"><svg viewBox="0 0 320 60" role="img" aria-label="X"><rect class="box" x="10" y="10" width="80" height="30"/></svg></figure>')))
+  assert.match(badPreset.map(p => p.msg).join('\n'), /unknown data-anim="spiral"/)
+
+  // Missing class="viz"
+  const noClass = validateCourse(baseCourse(baseLearn('<figure data-anim="flow"><svg viewBox="0 0 320 60" role="img" aria-label="X"><path class="edge" d="M10 20H100"/></svg></figure>')))
+  assert.match(noClass.map(p => p.msg).join('\n'), /requires class="viz"/)
+
+  // Combined data-anim + data-viz
+  const mixed = validateCourse(baseCourse(baseLearn('<figure class="viz viz-ix" data-viz="step" data-anim="flow" data-spec="{&quot;steps&quot;:[{&quot;note&quot;:&quot;a&quot;,&quot;hi&quot;:[&quot;x&quot;]},{&quot;note&quot;:&quot;b&quot;,&quot;hi&quot;:[&quot;x&quot;]}]}"><svg viewBox="0 0 320 60" role="img" aria-label="X"><path class="edge" data-id="x" d="M10 20H100"/></svg></figure>')))
+  assert.match(mixed.map(p => p.msg).join('\n'), /do not combine data-anim="flow" with data-viz/)
+
+  // Missing required SVG primitive (bars without .fill, line without .series, flow without .edge)
+  const missingFill = validateCourse(baseCourse(baseLearn('<figure class="viz" data-anim="bars"><svg viewBox="0 0 320 60" role="img" aria-label="X"><rect class="box" x="10" y="10" width="80" height="20"/></svg></figure>')))
+  assert.match(missingFill.map(p => p.msg).join('\n'), /requires at least one \.fill element/)
+
+  const missingSeries = validateCourse(baseCourse(baseLearn('<figure class="viz" data-anim="line"><svg viewBox="0 0 320 60" role="img" aria-label="X"><path class="axis" d="M10 40H200"/></svg></figure>')))
+  assert.match(missingSeries.map(p => p.msg).join('\n'), /requires at least one \.series element/)
+
+  const missingEdge = validateCourse(baseCourse(baseLearn('<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 60" role="img" aria-label="X"><rect class="box" x="10" y="10" width="80" height="20"/></svg></figure>')))
+  assert.match(missingEdge.map(p => p.msg).join('\n'), /requires at least one \.edge element/)
+
+  // Bad data-beat in learn + in glossary
+  const badBeat = validateCourse(baseCourse(baseLearn('<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 60" role="img" aria-label="X"><path class="edge" data-beat="0" d="M10 20H100"/></svg></figure>')))
+  assert.match(badBeat.map(p => p.msg).join('\n'), /data-beat="0".*positive integer/)
+
+  const badGlossary = validateCourse(baseCourse(baseLearn('<p>Ok.</p>'), [['Node', '<figure class="viz" data-anim="bars"><svg viewBox="0 0 320 60" role="img" aria-label="X"></svg></figure>']]))
+  assert.match(badGlossary.map(p => p.msg).join('\n'), /GLOSSARY|requires at least one \.fill/)
+
+  // Disallowed on hotspot quiz
+  const hot = validateCourse(baseCourse([
+    { t: 'learn', h: 'A', body: '<p>One.</p>' },
+    { t: 'learn', h: 'B', body: '<p>Two.</p>' },
+    { t: 'hotspot', q: 'Tap one.<figure class="viz" data-anim="cells"><svg viewBox="0 0 320 60" role="img" aria-label="Cells"><rect class="box" data-id="a" x="10" y="10" width="40" height="30"/><rect class="box" data-id="b" x="60" y="10" width="40" height="30"/></svg></figure>', targets: ['a: first', 'b: second'], a: [0], hint: 'Pick a.', why: 'a is first.' },
+  ]))
+  assert.match(hot.map(p => p.msg).join('\n'), /hotspot visuals cannot use data-anim/)
+})
+
+test('all 8 animated visual illustration templates in references/visuals.md build, round-trip, selfcheck, replay, trace interactive arrows, and honour reduced motion', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const doc = read(SKILL, 'references/visuals.md')
+  const figs = [...doc.matchAll(/```html\n(<figure class="viz" data-anim="([^"]+)">[\s\S]*?<\/figure>)\n```/g)].map(m => ({ preset: m[2], html: m[1] }))
+  const foundPresets = figs.map(f => f.preset).sort()
+  assert.deepEqual(foundPresets, Object.keys(ANIM_PRESETS).sort(), 'references/visuals.md must contain one animated template per ANIM_PRESETS entry')
+
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Visual Templates',
+    logoHtml: 'Visual <span>Templates</span>',
+    heading: 'All 8 visual templates',
+    subtitle: 'Animated illustrations.',
+    storageKey: 'visual-templates-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Templates.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Templates | `references/visuals.md` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# First four visuals',
+    'id: u1l1',
+    'recap: Flow, sequence, architecture, and bar charts replay cleanly.',
+    'covers: Templates',
+    'terms:',
+    '- Sequence diagram: Ordered message timeline showing arrows flowing left to right and back.',
+    '',
+    '## learn: Template flow',
+    '<p>Follow the [[sequence|Sequence diagram]] and branching flow templates.</p>',
+    figs[0].html,
+    '',
+    ...figs.slice(1, 4).flatMap(f => [`## learn: Template ${f.preset}`, f.html, '']),
+    '## mcq',
+    'q: Which template matches a [[sequence|Sequence diagram]] that animates message arrows between lifelines?',
+    'o:',
+    '- [x] `sequence`',
+    '- [ ] `bars`',
+    '- [ ] `layers`',
+    'why: `sequence` traces messages from sender lifeline to receiver lifeline.',
+    '',
+    '# Next four visuals',
+    'id: u1l2',
+    'recap: Line charts, cells, layers, and trees replay cleanly.',
+    'covers: Templates',
+    '',
+    ...figs.slice(4).flatMap(f => [`## learn: Template ${f.preset}`, f.html, '']),
+    '## learn: Arithmetic carry trace',
+    '```viz',
+    JSON.stringify({
+      type: 'arithmetic',
+      caption: 'Carry arc animates right to left.',
+      ariaLabel: 'Stacked addition 19 plus 4 with carry 1.',
+      carries: '1 ',
+      operands: ['19', '4'],
+      op: '+',
+      result: '23',
+      steps: [
+        { col: 0, note: 'Ones column writes `3` and carries `1`.' },
+        { col: 1, note: 'Tens column adds carry `1` and `1` to get `2`.' },
+      ],
+    }, null, 2),
+    '```',
+    '',
+    '## mcq',
+    'q: Which template draws branches from root to leaves?',
+    'o:',
+    '- [x] `tree`',
+    '- [ ] `cells`',
+    '- [ ] `line`',
+    'why: `tree` traverses nodes wave by wave from root to leaves.',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  // Lossless init --from round-trip keeps every data-anim & data-beat
+  const rtDir = join(root, 'rt')
+  assert.equal(lessons(root, 'init', rtDir, '--from', 'course/index.html').code, 0)
+  const rtMd = read(rtDir, 'lessons/u1.md')
+  for (const p of Object.keys(ANIM_PRESETS)) {
+    assert.ok(rtMd.includes(`data-anim="${p}"`), `round-trip kept data-anim="${p}"`)
+  }
+  assert.ok(rtMd.includes('data-beat="6"'), 'round-trip kept data-beat="6"')
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  if (!sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+    assert.doesNotMatch(sc.out, /^WARN:/m, sc.out)
+  }
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    const combos = [
+      { width: 1280, height: 860, mobile: false, scheme: 'light', fullSettle: true },
+      { width: 1280, height: 860, mobile: false, scheme: 'dark', fullSettle: false },
+      { width: 360, height: 640, mobile: true, scheme: 'light', fullSettle: false },
+      { width: 360, height: 640, mobile: true, scheme: 'dark', fullSettle: true },
+    ]
+    for (const cfg of combos) {
+      await send('Emulation.setDeviceMetricsOverride', { width: cfg.width, height: cfg.height, deviceScaleFactor: 1, mobile: cfg.mobile })
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: cfg.scheme }, { name: 'prefers-reduced-motion', value: 'no-preference' }] })
+      await sleep(40)
+
+      for (const [li, count] of [['u1l1', 4], ['u1l2', 4]]) {
+        for (let ci = 0; ci < count; ci++) {
+          await evalJs(`startLesson(${JSON.stringify(li)}, { restart: true }); L.pos = ${ci}; renderCard()`)
+          await sleep(60)
+          const during = await evalJs(`(() => {
+            const fig = document.querySelector('.panel figure[data-anim]')
+            const btn = fig?.querySelector('.viz-replay'), bsvg = btn?.querySelector('svg')
+            const br = bsvg?.getBoundingClientRect()
+            if (btn) btn.click()
+            if (btn) btn.click()
+            const active = !!fig?.querySelector('.viz-fx > *, .is-anim-dim, .is-anim-on') || (document.getAnimations?.().length > 0)
+            return { preset: fig?.dataset.anim, state: fig?.dataset.animState, hasBtn: !!btn, svgW: br?.width ?? 0, svgH: br?.height ?? 0, active, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth }
+          })()`)
+          assert.equal(during.hasBtn, true, `${during.preset} missing Replay button`)
+          assert.ok(during.svgW > 0 && during.svgW <= 16 && during.svgH <= 16, `${during.preset} bad Replay SVG size ${during.svgW}x${during.svgH}`)
+          assert.equal(during.active, true, `${during.preset} showed no active animation cues`)
+          assert.equal(during.overflow, false, `${during.preset} overflowed viewport ${cfg.width}x${cfg.height}`)
+
+          if (cfg.fullSettle) {
+            let settled = null
+            for (let t = 0; t < 60; t++) {
+              await sleep(80)
+              settled = await evalJs(`(() => {
+                const fig = document.querySelector('.panel figure[data-anim]'), svg = fig?.querySelector('svg')
+                const sr = svg.getBoundingClientRect()
+                const clipped = [...svg.querySelectorAll('text')].filter(el => {
+                  const r = el.getBoundingClientRect()
+                  return r.width > 0 && (r.left < sr.left - 2 || r.right > sr.right + 2 || r.top < sr.top - 2 || r.bottom > sr.bottom + 2)
+                }).map(el => el.textContent.trim())
+                return { state: fig?.dataset.animState, dim: fig?.querySelectorAll('.is-anim-dim').length ?? -1, on: fig?.querySelectorAll('.is-anim-on').length ?? -1, fx: fig?.querySelectorAll('.viz-fx > *').length ?? -1, clipped }
+              })()`)
+              if (settled.state === 'done') break
+            }
+            assert.equal(settled.state, 'done', `${during.preset} did not settle to done`)
+            assert.equal(settled.dim, 0, `${during.preset} left .is-anim-dim elements after settle`)
+            assert.equal(settled.on, 0, `${during.preset} left .is-anim-on elements after settle`)
+            assert.equal(settled.fx, 0, `${during.preset} left .viz-fx overlays after settle`)
+            assert.deepEqual(settled.clipped, [], `${during.preset} clipped SVG text at ${cfg.width}x${cfg.height}`)
+          }
+        }
+      }
+    }
+
+    // Verify interactive arithmetic carry arc tracing & Replay steps button
+    const arith = await evalJs(`(() => {
+      startLesson('u1l2', { restart: true }); L.pos = 4; renderCard()
+      const play = document.querySelector('[data-act="play"]'), next = document.querySelector('[data-act="next"]')
+      next.click()
+      const endLabel = play.getAttribute('aria-label')
+      play.click()
+      const replayActiveLabel = play.getAttribute('aria-label')
+      const restarted = document.querySelector('.viz-scount').textContent
+      const fxCount = document.querySelectorAll('.viz-fx-edge, .viz-fx-dot').length
+      return { endLabel, replayActiveLabel, restarted, fxCount }
+    })()`)
+    assert.equal(arith.endLabel, 'Replay steps')
+    assert.equal(arith.replayActiveLabel, 'Pause steps')
+    assert.equal(arith.restarted, '1 / 2')
+    assert.ok(arith.fxCount > 0, 'arithmetic should trace .arith-arc with .viz-fx')
+
+    // Reduced-motion check: Replay button hidden, full static diagram shown immediately
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
+    await sleep(40)
+    await evalJs('startLesson("u1l1", { restart: true }); L.pos = 0; renderCard()')
+    await sleep(60)
+    const rm = await evalJs(`(() => {
+      const fig = document.querySelector('.panel figure[data-anim]'), btn = fig?.querySelector('.viz-replay')
+      return { state: fig?.dataset.animState, btnDisplay: btn ? getComputedStyle(btn).display : 'missing', dim: fig?.querySelectorAll('.is-anim-dim').length ?? -1, fx: fig?.querySelectorAll('.viz-fx > *').length ?? -1 }
+    })()`)
+    assert.equal(rm.state, 'reduced')
+    assert.equal(rm.btnDisplay, 'none')
+    assert.equal(rm.dim, 0)
+    assert.equal(rm.fx, 0)
+  })
+
+  // Verify directional traceEdge FX & Replay button state on interactive template modes
+  await withChrome(TEMPLATE, async ({ send, evalJs }) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false })
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+    const ix = await evalJs(`(() => {
+      startLesson('u1l3', { restart: true }) // step
+      const next = document.querySelector('[data-act="next"]'), play = document.querySelector('[data-act="play"]')
+      next.click()
+      const stepFx = document.querySelectorAll('.viz-fx-edge, .viz-fx-dot').length
+      next.click() // last step (3/3)
+      const replayLabelAtEnd = play.getAttribute('aria-label')
+      play.click() // restarts from step 0 and plays
+      const playAfterReplayClick = play.getAttribute('aria-label')
+      const restartedStep = document.querySelector('.viz-scount').textContent
+
+      L.pos = 1; renderCard() // inspect
+      document.querySelector('[data-id="handlers"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      const inspectFx = document.querySelectorAll('.viz-fx-edge, .viz-fx-dot').length
+
+      L.pos = 3; renderCard() // machine
+      document.querySelector('[data-ev="fail"]').click()
+      const machineHiEdges = document.querySelectorAll('.panel svg .edge.is-hi').length
+      const machineFxDots = document.querySelectorAll('.viz-fx-dot').length
+      const machineFx = document.querySelectorAll('.viz-fx-edge, .viz-fx-dot').length
+
+      return { stepFx, replayLabelAtEnd, playAfterReplayClick, restartedStep, inspectFx, machineHiEdges, machineFxDots, machineFx }
+    })()`)
+    assert.ok(ix.stepFx > 0, 'step should trace active edge with .viz-fx')
+    assert.equal(ix.replayLabelAtEnd, 'Replay steps')
+    assert.equal(ix.playAfterReplayClick, 'Pause steps')
+    assert.equal(ix.restartedStep, '1 / 3')
+    assert.ok(ix.inspectFx > 0, 'inspect should trace related edge with .viz-fx')
+    assert.equal(ix.machineHiEdges, 1, 'machine should highlight only the single fired transition edge')
+    assert.equal(ix.machineFxDots, 1, 'machine should trace only the single fired transition dot')
+    assert.ok(ix.machineFx > 0, 'machine should trace transition edge with .viz-fx')
+  })
 })

@@ -24,6 +24,7 @@ export const findChrome = () => CANDIDATES.find(p => p && existsSync(p))
 export class NoBrowser extends Error {}
 
 export const SCREEN = { width: 400, height: 860 }
+export const DESKTOP_SCREEN = { width: 1280, height: 860 }
 
 const LEARN_HEIGHTS = `(async () => {
   await document.fonts.ready
@@ -37,6 +38,75 @@ const LEARN_HEIGHTS = `(async () => {
     })
   }
   return out
+})()`
+
+const DESKTOP_AUDIT = `(async () => {
+  await document.fonts.ready
+  const issues = []
+  const checkState = (lbl) => {
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, sw = document.documentElement.scrollWidth
+    if (sw > vw + 1) issues.push(lbl + ': page overflows horizontally (' + sw + 'px in ' + vw + 'px)')
+    document.querySelectorAll('svg').forEach(svg => {
+      if (svg.closest('.viz') || svg.getAttribute('role') === 'img' || (svg.getAttribute('width') === '0' && svg.getAttribute('height') === '0')) return
+      const st = getComputedStyle(svg)
+      if (st.display === 'none' || st.visibility === 'hidden') return
+      const r = svg.getBoundingClientRect()
+      if (r.width > 44 || r.height > 44) issues.push(lbl + ': oversized UI SVG (' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px)')
+    })
+    document.querySelectorAll('.viz-replay').forEach(btn => {
+      const st = getComputedStyle(btn)
+      if (st.display === 'none' || st.visibility === 'hidden') return
+      const r = btn.getBoundingClientRect(), svg = btn.querySelector('svg'), sr = svg?.getBoundingClientRect()
+      if (r.height > 40) issues.push(lbl + ': tall replay button (' + Math.round(r.height) + 'px)')
+      if (!sr || sr.width > 24 || sr.height > 24) issues.push(lbl + ': bad replay svg size')
+    })
+    const ft = document.getElementById('footer') || document.getElementById('fc-footer')
+    if (ft) {
+      const fr = ft.getBoundingClientRect(), z = Number(getComputedStyle(ft).zIndex)
+      if (fr.height > vh * 0.55) issues.push(lbl + ': footer covers ' + Math.round(fr.height) + 'px in ' + vh + 'px')
+      if (!Number.isFinite(z) || z <= 0) issues.push(lbl + ': sticky footer lacks positive z-index')
+      if (ft.classList.contains('probe')) {
+        const cta = document.getElementById('cta')
+        if (!document.getElementById('fb-close') || !document.getElementById('fb-reveal')) issues.push(lbl + ': probe footer missing dismiss/reveal controls')
+        if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push(lbl + ': probe CTA stays Check while disabled')
+      }
+    }
+  }
+  S = fresh(); save(); renderHome()
+  checkState('home')
+  if (GLOSSARY.length) { openSidebar(); checkState('glossary'); closeSidebar() }
+  const first = ALL[0]
+  if (first) {
+    startLesson(first.id)
+    checkState(first.id + ' start')
+    const gt = document.querySelector('.panel .g-term')
+    if (gt) { gt.click(); checkState(first.id + ' popover'); closePop() }
+    let probedOnce = false
+    const nCards = L.queue.length
+    for (let i = 0; i < nCards; i++) {
+      L.pos = i; renderCard()
+      const c = L.queue[L.pos]
+      checkState(first.id + ' card ' + (i + 1))
+      if (!probedOnce && (c.t === 'mcq' || c.t === 'fill') && Array.isArray(c.o) && c.o.length >= 2) {
+        const wrongBtn = document.querySelector('.opt:not([data-i="' + c.a + '"])')
+        if (wrongBtn) {
+          wrongBtn.click(); document.getElementById('cta')?.click()
+          if (L.phase === 'probe') {
+            probedOnce = true
+            checkState(first.id + ' card ' + (i + 1) + ' probe')
+            document.getElementById('fb-reveal')?.click()
+            checkState(first.id + ' card ' + (i + 1) + ' feedback')
+          } else {
+            checkState(first.id + ' card ' + (i + 1) + ' feedback')
+          }
+        }
+      }
+    }
+    L.pos = L.queue.length; renderCard(); checkState(first.id + ' complete')
+  }
+  if (FLASHCARDS.length) { startFlashcards('all'); checkState('flashcards front'); flipCard(); checkState('flashcards back'); F = null }
+  if (QUIZ_ITEMS.length) { startReview('all'); checkState('review'); L = null }
+  return issues
 })()`
 
 // Chrome on Linux refuses to start as root with its sandbox on, as it runs in
@@ -109,8 +179,12 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
     step = 'the learn cards\' heights'
     const measured = await send('Runtime.evaluate', { expression: LEARN_HEIGHTS, awaitPromise: true, returnByValue: true })
     if (measured.exceptionDetails) throw new Error(`measuring learn cards stopped with ${measured.exceptionDetails.exception?.description ?? measured.exceptionDetails.text}`)
+    step = 'the desktop layout audit'
+    await send('Emulation.setDeviceMetricsOverride', { ...DESKTOP_SCREEN, deviceScaleFactor: 1, mobile: false })
+    const desk = await send('Runtime.evaluate', { expression: DESKTOP_AUDIT, awaitPromise: true, returnByValue: true })
+    if (desk.exceptionDetails) throw new Error(`desktop layout audit stopped with ${desk.exceptionDetails.exception?.description ?? desk.exceptionDetails.text}`)
     await settle()
-    return { report, resume: resume.replace(/\s+/g, ' ').trim(), tall: measured.result.value.filter(c => c.px > SCREEN.height), thrown: [...thrown] }
+    return { report, resume: resume.replace(/\s+/g, ' ').trim(), tall: measured.result.value.filter(c => c.px > SCREEN.height), desktop: desk.result.value, thrown: [...thrown] }
   } catch (e) {
     if (thrown.size) e.message += `\nThe page threw:\n${[...thrown].join('\n')}`
     throw e

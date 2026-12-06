@@ -1,11 +1,11 @@
 ---
 name: create-fun-lessons
-description: Build a self-contained HTML course of bite-sized lessons, interactive quizzes, visuals, flashcards, and spaced-repetition review. Use when asked for interactive lessons, quizzes, flashcards, or spaced-repetition exercises to learn any topic, document, library, or codebase.
+description: Build a self-contained HTML course with bite-sized lessons, interactive visuals, quizzes, flashcards, and spaced-repetition review. Use when asked to learn or drill a topic, document, library, or codebase with quizzes, exercises, or study decks.
 ---
 
 # Create fun lessons
 
-Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install). Consult [`references/lessons.md`](references/lessons.md) for the folder format, explanation flow, card/MCQ/flashcard rules, and glossary completeness, and [`references/visuals.md`](references/visuals.md) for interactive and static inline visuals.
+Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install). Consult [`references/lessons.md`](references/lessons.md) for the folder format, explanation flow, card/quiz/hint/distractor rules, flashcards, and glossary completeness, and [`references/visuals.md`](references/visuals.md) for interactive, replayable animated templates, static visuals, and quiz visuals.
 
 ## Steps
 
@@ -13,10 +13,12 @@ Tailor every course to the learner's level, scope, and depth, proving full cover
 
 1. **Level and scope.** Ask the user for any missing choice before inventorying:
    - **Knowledge level**: `Beginner` (teach terms, prerequisites, and basics from scratch), `Intermediate` (skip basics; focus on connections, tradeoffs, and usage), or `Master` (tight and skimmable; lead with architecture, invariants, edge cases, and gotchas).
-   - **Scope**: boundaries—one feature vs surrounding app, or whole codebase vs selected areas.
+   - **Scope**: boundaries (one feature vs surrounding app, or whole codebase vs selected areas).
    - **Depth**: **high-level** (principles, flows, design, behaviour) or **low-level** (code, files, APIs, implementation details).
 
-   Done when level, scope, and depth are confirmed.
+   When the user is unsure of their level, asks for placement, or has uneven background across areas, ask 3 short diagnostic questions one at a time (easy, medium, hard) to calibrate per-unit depth; otherwise use their stated level.
+
+   Done when level (per-unit if diagnosed), scope, and depth are confirmed.
 
 2. **Inventory.** Choose the output folder and run `node <skill-dir>/scripts/lessons.mjs init <course-dir>` (use `--repo <repo-dir>` for a whole-codebase low-level course, or set `"repo": null` in `course.json` for a library, topic, single-feature, or high-level course). Replace the sample `syllabus.md` rows to cover the whole agreed scope:
    - whole codebase: every app, package, top-level directory, entry point, schema/storage, API contract, config/env, auth, external service, shared utility, build/test/CI/deploy tooling, conventions, and docs/ADRs
@@ -33,26 +35,28 @@ Tailor every course to the learner's level, scope, and depth, proving full cover
    Teach actual behaviour from code; teach contributor rule files (`AGENTS.md`, `CONTRIBUTING`, style guides) explicitly as rules contributors follow. For large subjects, dispatch parallel subagents returning per-row notes. Done when every syllabus row has verified sources and depth-matched notes.
 
 4. **Outline.** Sequence units in `course.json`:
-   - foundations (calibrated to level) → spine (one end-to-end request/flow) → remaining major areas → cross-cutting concerns → capstone scenario
+   - foundations (calibrated to level or diagnostic) → spine (one end-to-end request/flow) → remaining major areas → cross-cutting concerns → mixed capstone (3+ unit courses)
    - Keep 3–6 cards per lesson; split larger areas across lessons and give unfamiliar notations/languages their own toy unit first.
-   - Assign each unit one **framing question** and sequence lessons along **earned transitions** with a **checkpoint** before edge-case lessons in units of 4+ lessons ([`references/lessons.md`](references/lessons.md)).
-   - Plan each lesson's `covers`, **toy example**, **naive model**, **falsifiable probes**, interactive visuals ([`references/visuals.md`](references/visuals.md)), recall progression (recognition → assembly → exact recall), and high-signal **flashcards**. Delete the sample `lessons/u1.md`.
+   - Assign each unit a **framing question**, sequence along **earned transitions** with a **checkpoint** before edge-case lessons in 4+ lesson units, and close 3+ unit courses with a **mixed capstone** ([`references/lessons.md`](references/lessons.md)).
+   - Plan each lesson's `covers`, **toy example**, **isomorphic analogies**, **naive model**, **falsifiable probes**, visuals ([`references/visuals.md`](references/visuals.md)), **interleaved callbacks**, **recall progression**, and **flashcards**. Delete the sample `lessons/u1.md`.
 
-   Done when every syllabus row maps to planned lessons or `skip: <reason>`, each unit has a framing question and earned progression, and every lesson relies solely on earlier ones.
+   Done when every syllabus row maps to planned lessons or `skip: <reason>`, each unit has a framing question and earned progression, 3+ unit courses end with a mixed capstone, and every lesson relies solely on earlier ones.
 
-5. **Write.** Author `lessons/<unit id>.md` per [`references/lessons.md`](references/lessons.md) and [`references/visuals.md`](references/visuals.md) (`code width` <= 41 cols, **explanation flow**, **interactive step-by-step visuals**, **plausible distractors**, rich `terms:` with `[[Term]]` links in `learn`/`recap`/quiz prose, and 1–3 `flashcards:` per lesson). Write units sequentially unless >6 units, where parallel writers receive `references/lessons.md`, `references/visuals.md`, the course outline, and row research notes. Validate each unit with `node <skill-dir>/scripts/lessons.mjs check <course-dir> <unit id>`.
+5. **Write.** Author `lessons/<unit id>.md` following every rule in [`references/lessons.md`](references/lessons.md) and [`references/visuals.md`](references/visuals.md). Write units sequentially unless >6 units, where parallel writers receive `references/lessons.md`, `references/visuals.md`, the course outline, and row research notes. Validate each unit with `node <skill-dir>/scripts/lessons.mjs check <course-dir> <unit id>`.
 
-   Done when every unit checks `OK` and satisfies the authoring contract in [`references/lessons.md`](references/lessons.md) and [`references/visuals.md`](references/visuals.md).
+   Done when every unit checks `OK` with every card, visual, and glossary rule satisfied.
 
-6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume). Run the **term & explanation completeness**, **visual**, and **distractor quality** audits in [`references/lessons.md`](references/lessons.md), resolving every `WARN:` from `build` and `selfcheck` before rebuilding.
+6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume). Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), resolving every `WARN:` from `build` and `selfcheck` before rebuilding.
 
    Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines.
 
-7. **Deliver.** Deliver the course at its permanent origin (`index.html` path on desktop; for phones, set `homeUrl` in `course.json`, rebuild, and serve detached on a fixed port and stable hostname/VPN address via `python3 -m http.server <port> --bind 0.0.0.0 --directory <course-dir>`). Share the home URL, restart command after reboot, regular (non-private) browser habit, and any `skip:` rows with reasons.
+7. **Deliver.** Deliver the course at its permanent origin (`index.html` path on desktop; for phones, set `homeUrl` in `course.json`, rebuild, and serve detached on a fixed port and stable hostname/VPN address via `python3 -m http.server <port> --bind 0.0.0.0 --directory <course-dir>`). Share the home URL, restart command after reboot, a normal browser window (see Saved progress), and any `skip:` rows with reasons.
 
    Done when the home URL loads on the target device/address and confirms automatic saving.
 
-**Revising a course.** Edit lesson files or `course.json`, then rebuild. To revise a pre-existing built HTML page, verify page origin first (import runs embedded course JS in `node`), then run `node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html>` with `syllabus.md` beside it.
+## Revising a course
+
+Edit lesson files or `course.json`, then rebuild. To revise a pre-existing built HTML page, verify page origin first (import runs embedded course JS in `node`), then run `node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html>` with `syllabus.md` beside it.
 
 ## Syllabus
 
@@ -69,7 +73,7 @@ Tailor every course to the learner's level, scope, and depth, proving full cover
 
 The engine persists progress after every card, review quiz answer, and flashcard rating to `localStorage` under `storageKey` (mirroring to the URL hash and exporting via the map's progress code), keyed by lesson `id`, quiz prompt hash, and flashcard hash:
 
-- **Persisted**: completed lessons, active mid-lesson position/queue, flashcard Leitner boxes and due days (`S.fc`), and spaced-repetition review quiz boxes and due days (`S.sr`).
+- **Persisted**: completed lessons, active mid-lesson position/queue, flashcard Leitner boxes and due days (`S.fc`), and spaced-repetition review quiz boxes and due days (`S.sr`, with Box 0 weak items surfaced in Review's `Weak` filter).
 - **Kept across visits**: opening the exact same desktop file path or served URL (`scheme`, `host`, `port`) in the same non-private browser tab.
 - **Lost or stranded**: changing port, hostname/IP, or browser; private windows; sandboxed viewers (page warns and links `homeUrl`); Safari clearing inactive site data (~7 days; restore via progress code); opening `#selfcheck` in a non-test browser.
 - **Keep across revisions**: preserve `storageKey`, existing lesson `id:`s, existing quiz prompts, existing flashcard fronts, and `homeUrl`; append new lessons with new `id:`s anywhere in a unit file. Change `storageKey` only for an intentional reset.

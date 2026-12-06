@@ -19,6 +19,7 @@
   --warn-soft: oklch(0.75 0.16 75 / 14%);
   --ok-text: oklch(0.48 0.13 155);
   --bad-text: oklch(0.5 0.2 27);
+  --warn-text: oklch(0.48 0.14 70);
   --ok-fill: oklch(0.52 0.13 155);
   --bad-fill: oklch(0.55 0.22 27);
   --on-fill: #fff;
@@ -40,14 +41,14 @@
     --background: #0a0a0a; --foreground: #fafafa; --card: #171717; --muted: #262626; --muted-foreground: #a1a1a1;
     --border: rgb(255 255 255 / 10%); --input: rgb(255 255 255 / 15%); --primary: #e5e5e5; --primary-foreground: #171717;
     --ok: oklch(0.72 0.16 155); --ok-soft: oklch(0.72 0.16 155 / 14%); --bad: oklch(0.704 0.191 22.216); --bad-soft: oklch(0.704 0.191 22.216 / 14%);
-    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
+    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
   }
 }
 :root[data-theme='dark'] .cfl {
   --background: #0a0a0a; --foreground: #fafafa; --card: #171717; --muted: #262626; --muted-foreground: #a1a1a1;
   --border: rgb(255 255 255 / 10%); --input: rgb(255 255 255 / 15%); --primary: #e5e5e5; --primary-foreground: #171717;
   --ok: oklch(0.72 0.16 155); --ok-soft: oklch(0.72 0.16 155 / 14%); --bad: oklch(0.704 0.191 22.216); --bad-soft: oklch(0.704 0.191 22.216 / 14%);
-    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
+    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
 }
 
 .cfl code, .cfl pre, .cfl .mono { font-family: 'Geist Mono', ui-monospace, monospace; }
@@ -224,9 +225,15 @@
 .cfl .footer.is-ok .cta { background: var(--ok-fill); color: var(--on-fill); }
 .cfl .footer.is-no { background: color-mix(in oklab, var(--bad) 9%, var(--background)); border-color: color-mix(in oklab, var(--bad) 35%, transparent); }
 .cfl .footer.is-no .cta { background: var(--bad-fill); color: var(--on-fill); }
+.cfl .footer.is-probe { background: color-mix(in oklab, var(--warn) 12%, var(--background)); border-color: color-mix(in oklab, var(--warn) 40%, transparent); }
+.cfl .fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .cfl .fb strong { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+.cfl .fb strong svg { width: 22px; height: 22px; flex: none; }
+.cfl .fb-close { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; color: var(--muted-foreground); }
+.cfl .fb-close svg { width: 14px; height: 14px; }
 .cfl .is-ok .fb strong { color: var(--ok-text); }
 .cfl .is-no .fb strong { color: var(--bad-text); }
+.cfl .is-probe .fb strong { color: var(--warn-text); }
 .cfl .fb p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .cfl .fb svg { width: 22px; height: 22px; }
 
@@ -243,6 +250,11 @@
 .cfl .viz .edge.is-hi { stroke: var(--uc); stroke-width: 2; }
 .cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
 .cfl .viz .box.is-right { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+.cfl .viz .fill { fill: var(--uc); transition: width 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), fill 0.2s, opacity 0.2s; }
+.cfl .viz-animbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.cfl .viz-animbar figcaption { margin: 0; flex: 1; min-width: 0; font-size: 12px; color: var(--muted-foreground); text-align: left; }
+.cfl .viz-replay { flex: none; height: 26px; padding: 0 9px; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); border-radius: 7px; }
+.cfl .viz-replay svg { width: 13px; height: 13px; flex: none; }
 .cfl .viz-ix { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
 .cfl .viz-stage { padding: 10px 10px 8px; }
 .cfl .viz-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: color-mix(in oklab, var(--muted) 45%, var(--card)); border-bottom: 1px solid var(--border); }
@@ -275,6 +287,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cfl *, .cfl *::before, .cfl *::after { transition: none !important; animation: none !important; }
+  .cfl .viz-replay { display: none !important; }
+  .cfl .viz-animbar figcaption { text-align: center; }
 }
 
 /* A reset or poster jumps straight to its state */

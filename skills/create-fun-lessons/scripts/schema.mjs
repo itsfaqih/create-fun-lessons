@@ -34,6 +34,7 @@ const hint = html({ list: 'maybe' })
 const hints = html({ list: 'maybe', min: 2, about: 'hints as a list, gentle to specific: the idea first, then where to look or how the answer is built' })
 const lang = { kind: 'lang' }
 const a = { kind: 'index' }
+const wrong = { kind: 'wrong' }
 const fewOptions = c => Array.isArray(c.o) && c.o.length < 3
 const str = v => typeof v === 'string' && v.trim().length > 0
 
@@ -43,11 +44,11 @@ export const CARD_TYPES = {
     fields: { h: html({ required: true }), body: html({ required: true }) },
   },
   mcq: {
-    fields: { q, o: html({ list: 'choices', min: 2, about: 'options' }), a, hint, why },
+    fields: { q, o: html({ list: 'choices', min: 2, about: 'options' }), a, wrong, hint, why },
     needsHint: fewOptions,
   },
   fill: {
-    fields: { q, lang, code: plain({ required: true, about: 'with exactly one ____', shows: () => 'pre' }), o: plain({ list: 'choices', min: 2, about: 'options' }), a, hint, why },
+    fields: { q, lang, code: plain({ required: true, about: 'with exactly one ____', shows: () => 'pre' }), o: plain({ list: 'choices', min: 2, about: 'options' }), a, wrong, hint, why },
     needsHint: fewOptions,
     check(c, err) { if (str(c.code) && c.code.split('____').length !== 2) err('code must contain exactly one ____', 'code') },
   },
@@ -86,6 +87,7 @@ export const CARD_TYPES = {
     needsHint: c => Array.isArray(c.targets) && Array.isArray(c.a) && (c.targets.length - c.a.length) < 2,
     check(c, err) {
       if (!str(c.q) || !Array.isArray(c.targets)) return
+      if (/<figure\b[^>]*\bdata-anim\b/i.test(c.q)) err('hotspot visuals cannot use data-anim; targets must stay immediately clickable and neutral', 'q')
       const svg = c.q.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]
       if (!svg) return err('q must contain an <svg> diagram with data-id targets', 'q')
       const ids = extractSvgIds(svg), seen = new Set()
@@ -132,6 +134,7 @@ export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } =
     }
     const def = g[1]
     checkSvg(def, msg => scope(`GLOSSARY[${i}]`, msg))
+    checkAnimViz(def, msg => scope(`GLOSSARY[${i}]`, msg))
     checkViz(def, (msg, find, shown) => problems.push({ scope: `GLOSSARY[${i}]`, find, msg, ...(shown && { shown }) }), languages, null, { forbidTermLinks: 'a glossary entry' })
     for (const m of def.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) {
       const l = m[1]
@@ -212,9 +215,31 @@ function validateCard(c, err, languages, glossary) {
     if (l === undefined || ['text', 'code', 'shell'].includes(l)) return
     if (typeof l !== 'string' || !loaded(l, languages)) err(`lang "${l}" is not a highlight.js language this page loads; use text, code, shell, a bundled name, or add it to course.json's languages`, field)
   }
+  const checkHtmlField = (item, name, forbidden) => {
+    for (const p of shownProblems(item, 'html')) err(p.msg, name, undefined, true)
+    checkTermLinks(item, { glossary, forbidden, err: (msg, find) => err(msg, name, find) })
+    checkSvg(item, msg => err(msg, name))
+    checkAnimViz(item, msg => err(msg, name))
+    checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages, glossary)
+    for (const m of item.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) checkLang(m[1], name)
+    for (const m of item.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
+      checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, name, find))
+  }
   for (const [name, f] of Object.entries(type.fields)) {
     const v = c[name]
     if (f.kind === 'lang') checkLang(v, name)
+    if (f.kind === 'wrong') {
+      if (v === undefined) continue
+      if (!isObj(v) || !Object.keys(v).length) { err(`${name} must be a non-empty object mapping wrong option index to HTML`, name); continue }
+      const optLen = Array.isArray(c.o) ? c.o.length : 0
+      for (const [k, msg] of Object.entries(v)) {
+        if (!/^(?:0|[1-9]\d*)$/.test(k) || Number(k) >= optLen) err(`wrong option index "${k}" is not an index into o`, name)
+        else if (Number(k) === c.a) err(`wrong["${k}"] targets the right option; diagnostics belong only on wrong options`, name)
+        if (!str(msg)) err(`wrong["${k}"] must be a non-empty HTML string`, name)
+        else checkHtmlField(msg, name)
+      }
+      continue
+    }
     if (f.kind !== 'html' && f.kind !== 'plain') continue
     const count = f.max ? `${f.min}–${f.max}` : `${f.min}+`
     if (f.list === 'list' || f.list === 'choices' || f.list === 'multi') {
@@ -235,20 +260,11 @@ function validateCard(c, err, languages, glossary) {
     }
     for (const item of [].concat(v ?? [])) {
       if (typeof item !== 'string') continue
-      for (const p of shownProblems(item, f.kind)) err(p.msg, name, undefined, true)
       if (f.kind === 'html') {
-        checkTermLinks(item, {
-          glossary,
-          forbidden: c.t === 'mcq' && name === 'o' ? 'an mcq option (options are buttons)' : undefined,
-          err: (msg, find) => err(msg, name, find),
-        })
-        checkSvg(item, msg => err(msg, name))
-        checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages, glossary)
-        for (const m of item.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) checkLang(m[1], name)
-        for (const m of item.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
-          checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, name, find))
-      } else if (f.shows?.(c)) {
-        checkWidth(item, f.shows(c), blankColumns(c, name), (msg, find) => err(msg, name, find))
+        checkHtmlField(item, name, c.t === 'mcq' && name === 'o' ? 'an mcq option (options are buttons)' : undefined)
+      } else {
+        for (const p of shownProblems(item, f.kind)) err(p.msg, name, undefined, true)
+        if (f.shows?.(c)) checkWidth(item, f.shows(c), blankColumns(c, name), (msg, find) => err(msg, name, find))
       }
     }
   }
@@ -322,6 +338,54 @@ const IDENT = /^[A-Za-z_]\w*$/
 const STATE_ID = /^[A-Za-z_][\w-]*$/
 const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'arithmetic', 'widget'])
 const PARAM_KINDS = new Set(['cells', 'bars', 'line', 'custom'])
+export const ANIM_PRESETS = {
+  flow:         { needs: 'edge',   desc: 'step-by-step control flow along edges' },
+  sequence:     { needs: 'edge',   desc: 'chronological message travel between lifelines' },
+  architecture: { needs: 'edge',   desc: 'tier-by-tier request propagation across services' },
+  bars:         { needs: 'fill',   desc: 'staggered bar growth from the axis' },
+  line:         { needs: 'series', desc: 'left-to-right series draw with focal marker' },
+  cells:        { needs: 'box',    desc: 'pointer drop and highlighted slice sweep' },
+  layers:       { needs: 'box',    desc: 'top-to-bottom layer stack cascade' },
+  tree:         { needs: 'edge',   desc: 'root-to-leaf branch traversal' },
+}
+
+function checkAnimViz(html, err) {
+  if (typeof html !== 'string' || !/\bdata-anim\b/i.test(html)) return
+  for (const m of html.matchAll(/<figure\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/figure>/gi)) {
+    const attrs = m[1], inner = m[2]
+    const animM = /\bdata-anim\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    if (!animM) continue
+    const preset = (animM[1] ?? animM[2] ?? '').trim()
+    const clsM = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
+    const classes = (clsM?.[1] ?? clsM?.[2] ?? '').split(/\s+/).filter(Boolean)
+    if (!classes.includes('viz')) {
+      err(`animated visual figure requires class="viz" alongside data-anim="${preset}"`)
+    }
+    if (/\bdata-viz\s*=/i.test(attrs)) {
+      err(`do not combine data-anim="${preset}" with data-viz; interactive visuals manage their own playback`)
+    }
+    const meta = ANIM_PRESETS[preset]
+    if (!meta) {
+      err(`unknown data-anim="${preset}"; use one of ${Object.keys(ANIM_PRESETS).join(', ')}`)
+      continue
+    }
+    const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]
+    if (!svg) {
+      err(`animated visual (${preset}) requires an inline <svg>`)
+      continue
+    }
+    const hasClassRe = new RegExp(`\\bclass\\s*=\\s*(?:"[^"]*\\b${meta.needs}\\b[^"]*"|'[^']*\\b${meta.needs}\\b[^']*')`, 'i')
+    if (!hasClassRe.test(svg)) {
+      err(`animated visual (${preset}) requires at least one .${meta.needs} element inside <svg>`)
+    }
+    for (const bm of svg.matchAll(/\bdata-beat\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+      const beat = (bm[1] ?? bm[2] ?? '').trim()
+      if (!/^[1-9]\d*$/.test(beat)) {
+        err(`data-beat="${beat}" in animated visual (${preset}) must be a positive integer ("1", "2", ...)`)
+      }
+    }
+  }
+}
 
 // Parse an arithmetic row into right-aligned column cells (index 0 = rightmost / LSB),
 // stripping only leading spaces/empty cells so trailing shifts stay intact.
@@ -1322,6 +1386,56 @@ function checkMcqDistractors(c) {
   return out
 }
 
+const QUIZ_MEDIA_RE = /<(?:figure|svg|table|pre|img|video|audio)\b/i
+const ARITH_OP_SEP = String.raw`(?:\s*(?:\+|−|×|\*)\s*|\s+-\s+)`
+const MULTI_BIT_BIN_MATH_RE = new RegExp(`\\b(?:0b)?[01]{3,}${ARITH_OP_SEP}(?:0b)?[01]{3,}\\b`, 'i')
+const ANY_NUM_MATH_RE = new RegExp(`\\b\\d+${ARITH_OP_SEP}\\d+\\b`)
+const MULTI_DIGIT_MATH_RE = new RegExp(`\\b\\d{2,}${ARITH_OP_SEP}\\d{2,}\\b`)
+const STACKED_MATH_CUE_RE = /\b(?:stacked|column-by-column|carry[\s-]?in|borrow[\s-]?in|(?:2's|two's)\s+complement|bersusun|kolom|komplemen\s+dua)\b/i
+const CARRY_BORROW_CUE_RE = /\b(?:carr(?:y|ies|ying)|borrow(?:s|ing)?|overflow|pinjam|simpan)\b/i
+
+function quizNeedsArithmeticViz(c) {
+  if (!c || c.t === 'learn' || typeof c.q !== 'string') return false
+  if (QUIZ_MEDIA_RE.test(c.q)) return false
+  if (typeof c.code === 'string' && c.code.trim()) return false
+  const qPlain = plainHtml(c.q)
+  if (MULTI_BIT_BIN_MATH_RE.test(qPlain)) return true
+  if (ANY_NUM_MATH_RE.test(qPlain) && STACKED_MATH_CUE_RE.test(qPlain)) return true
+  if (MULTI_DIGIT_MATH_RE.test(qPlain) && CARRY_BORROW_CUE_RE.test(qPlain)) return true
+  return false
+}
+
+function checkArithmeticCarryAlignment(html) {
+  const out = []
+  for (const fig of extractVizFigures(html)) {
+    if (fig.type !== 'arithmetic' || !fig.specAttr) continue
+    let spec
+    try { spec = decodeSpec(fig.specAttr) } catch { continue }
+    if (!isObj(spec)) continue
+    const panels = Array.isArray(spec.panels) ? spec.panels : [spec]
+    panels.forEach((p, pi) => {
+      if (!isObj(p) || p.carries === undefined || !Array.isArray(p.operands)) return
+      const opRows = p.operands.map(parseArithRow).filter(Boolean)
+      const opCols = opRows.length ? Math.max(...opRows.map(r => r.length)) : 0
+      const carryRow = parseArithRow(p.carries)
+      if (!opCols || !carryRow) return
+      const pfx = Array.isArray(spec.panels) ? `arithmetic panel ${pi + 1}: ` : 'arithmetic: '
+      if (opCols === 1 && !carryRow[0] && carryRow.some(Boolean)) {
+        out.push({
+          kind: 'arithmetic_carry_off_column',
+          msg: `${pfx}single-column carries is shifted off column 0; omit trailing spaces (use "1", not "1 ") to place Carry In on column 0`,
+        })
+      } else if (carryRow.some((ch, idx) => ch && idx > opCols)) {
+        out.push({
+          kind: 'arithmetic_carry_off_column',
+          msg: `${pfx}carries extends more than one column past the operands; check trailing spaces in carries`,
+        })
+      }
+    })
+  }
+  return out
+}
+
 function extractTermLinks(html) {
   const out = []
   const scan = s => {
@@ -1390,6 +1504,14 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
   const taughtAcronyms = new Set()
   let taughtLearnCorpus = '', pos = 0, flashcards = 0, lessonCount = 0, unlinkedQuizMentions = 0
 
+  if (Array.isArray(GLOSSARY)) {
+    for (const g of GLOSSARY) {
+      if (Array.isArray(g) && typeof g[1] === 'string') {
+        for (const w of checkArithmeticCarryAlignment(g[1])) warnings.push({ scope: 'GLOSSARY', ...w })
+      }
+    }
+  }
+
   const countLinks = html => {
     for (const low of extractTermLinks(html)) {
       const e = byLow.get(low)
@@ -1455,14 +1577,29 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
               msg: 'learn card pairs long prose with a static diagram; convert it to an interactive ```viz (step, inspect, switch, or arithmetic) with a 1-sentence lead-in so learners follow step by step instead of reading back and forth',
             })
           }
+          for (const w of checkArithmeticCarryAlignment(body)) warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'body', ...w })
           continue
         }
 
         if (c.t === 'mcq') {
           for (const w of checkMcqDistractors(c)) warnings.push({ lesson: l.id, card: ci, t: c.t, ...w })
         }
+        if (quizNeedsArithmeticViz(c)) {
+          warnings.push({
+            lesson: l.id,
+            card: ci,
+            t: c.t,
+            field: 'q',
+            kind: 'quiz_needs_arithmetic_viz',
+            msg: 'quiz asks stacked or multi-digit column math in plain text; attach a ```viz arithmetic block (using "?" cells for the target output) so learners see aligned columns directly',
+          })
+        }
+        if (typeof c.q === 'string') {
+          for (const w of checkArithmeticCarryAlignment(c.q)) warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'q', ...w })
+        }
 
-        const htmlFields = [c.q, c.why, c.expect, ...(Array.isArray(c.hint) ? c.hint : c.hint ? [c.hint] : [])].filter(s => typeof s === 'string')
+        const wrongVals = isObj(c.wrong) ? Object.values(c.wrong).filter(s => typeof s === 'string') : []
+        const htmlFields = [c.q, c.why, c.expect, ...wrongVals, ...(Array.isArray(c.hint) ? c.hint : c.hint ? [c.hint] : [])].filter(s => typeof s === 'string')
         for (const f of htmlFields) countLinks(f)
         if (c.t !== 'mcq' && Array.isArray(c.o)) for (const o of c.o) if (typeof o === 'string') countLinks(o)
 
@@ -1470,6 +1607,7 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
           ['q', typeof c.q === 'string' ? [c.q] : []],
           ['expect', typeof c.expect === 'string' ? [c.expect] : []],
           ['hint', (Array.isArray(c.hint) ? c.hint : typeof c.hint === 'string' ? [c.hint] : []).filter(s => typeof s === 'string')],
+          ['wrong', wrongVals],
           ['why', typeof c.why === 'string' ? [c.why] : []],
         ]
         for (const [field, list] of quizFields) {
@@ -1492,6 +1630,7 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
           ['q', typeof c.q === 'string' ? [c.q] : [], qVisualAndTargets],
           ['expect', typeof c.expect === 'string' ? [c.expect] : [], ''],
           ['hint', (Array.isArray(c.hint) ? c.hint : typeof c.hint === 'string' ? [c.hint] : []).filter(s => typeof s === 'string'), ''],
+          ['wrong', wrongVals, ''],
           ['why', typeof c.why === 'string' ? [c.why] : [], ''],
         ]) {
           if (!list.length && !extra) continue
@@ -1536,6 +1675,23 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
 
   if (entries.length === 0 && lessonCount > 0) {
     warnings.push({ scope: 'GLOSSARY', kind: 'no_glossary_terms', msg: 'no glossary terms defined; add terms: to lessons and link key concepts with [[Term]]' })
+  }
+  if (Array.isArray(UNITS) && UNITS.length >= 3) {
+    const last = UNITS.at(-1)
+    const lastLessons = Array.isArray(last?.lessons) ? last.lessons : []
+    const hasCapstone = lastLessons.some(l => {
+      const cards = Array.isArray(l?.cards) ? l.cards : []
+      const quizCards = cards.filter(c => c && c.t !== 'learn').length
+      const learnCards = cards.filter(c => c?.t === 'learn').length
+      return quizCards >= 3 && learnCards <= 1
+    })
+    if (!hasCapstone) {
+      warnings.push({
+        unit: UNITS.length - 1,
+        kind: 'capstone_needs_mixed_review',
+        msg: 'final unit has no mixed-assessment capstone lesson (at least 3 quiz cards and at most 1 learn card); add a closing mastery check testing earlier units and an integrative scenario',
+      })
+    }
   }
   let linked = 0, introducedInLearn = 0, linkedInLearn = 0
   const unlinkedTerms = [], unlinkedInLearnTerms = []

@@ -1,6 +1,6 @@
 # Writing lessons
 
-A course is a folder of Markdown and JSON files compiled into one HTML page by [`scripts/lessons.mjs`](scripts/lessons.mjs). This file is the complete authoring contract.
+A course is a folder of Markdown and JSON files compiled into one HTML page by [`scripts/lessons.mjs`](../scripts/lessons.mjs). This file is the complete authoring contract.
 
 ## The course folder
 
@@ -18,7 +18,7 @@ node <skill-dir>/scripts/lessons.mjs check <course-dir> u2                # chec
 node <skill-dir>/scripts/lessons.mjs build <course-dir>                   # validate whole course + build
 ```
 
-`check` with unit or lesson ids validates only those lessons; `build` validates the full course (including `syllabus.md` and `repo` top-level directories + contributing guide when `repo` is set), writes `index.html` deterministically, fills `syllabus.md`, and prints `Glossary:` coverage stats plus any `WARN:` gaps. Override `"repo"` for one run with `--repo <repo-dir>`.
+`build` validates the full course (including `syllabus.md` and `repo` top-level directories + contributing guide when `repo` is set), writes `index.html` deterministically, updates `syllabus.md`, and prints `Glossary:` stats plus any `WARN:` gaps. Override `"repo"` for one run with `--repo <repo-dir>`.
 
 ## course.json
 
@@ -41,7 +41,7 @@ node <skill-dir>/scripts/lessons.mjs build <course-dir>                   # vali
 ```
 
 - `title`: 2–4 words for the browser tab; `logoHtml`: top bar title (`<span>` takes muted styling).
-- `storageKey`: stable progress key kept for the course's lifetime (`SKILL.md`, Saved progress).
+- `storageKey`: stable progress key kept for the course's lifetime ([`SKILL.md`](../SKILL.md), Saved progress).
 - `homeUrl`: served URL when hosted over HTTP (optional).
 - `lang`: primary highlight.js language, or `text` for non-code courses; `languages` (optional) loads extra highlight.js grammars from CDN.
 - `repo`: git repo path relative to the course folder for whole-codebase low-level courses, or `null` for topic, library, single-feature, or high-level courses.
@@ -74,6 +74,7 @@ router.get('/orders/:id', «getOrder»)
 q: Which file declares the routes?
 o:
 - [ ] `src/server.ts`
+  > `src/server.ts` only opens the port, not the [[route]] table.
 - [x] `src/routes.ts`
 - [ ] `src/db.ts`
 why: `src/routes.ts` maps each path to its [[handler]]; the server only starts listening.
@@ -93,15 +94,15 @@ recap: A [[handler]] turns one request into one response.
 covers: Request lifecycle
 
 ## learn: One handler per route
-<p>The `getOrder` [[handler]] reads the order and sends it back as JSON.</p>
+<p>The `getOrder` [[handler]] looks up the order by id and returns `200` JSON when found or `404` when missing.</p>
 
 ## mcq
-q: What does `getOrder` send back?
+q: What does `getOrder` return for `GET /orders/999` when order `999` is missing?
 o:
-- [ ] The database row as it is stored
-- [x] The order as JSON
-- [ ] A redirect to the order page
-why: `getOrder` reads the order and sends it back as JSON.
+- [ ] `200` with an empty object
+- [x] `404` with a missing-order status
+- [ ] `500` with a lookup error status
+why: `getOrder` returns `404` when an id has no matching row; `500` is for unexpected server failures.
 
 ## type
 q: Name the [[handler]] that serves `GET /orders/:id`.
@@ -109,36 +110,34 @@ accept:
 - getOrder
 hint:
 - [[Handlers|Handler]] are named after what they do to an order.
-- Open `src/routes.ts` and find the `/orders/:id` line.
+- Combine the verb for reading with the singular resource name in camelCase.
 why: `src/routes.ts` maps that path to `getOrder`.
 ````
 
-- A lesson starts at a `# <lesson title>` line outside a fence and runs to the next one, so a `# ` line inside a learn body starts a new lesson; put a heading there as HTML.
-- `id:` under the title is the lesson's id, the one `course.json` lists. Saved progress is kept by id, so an id never changes and is never reused, and a new lesson takes a new id wherever it goes in the file. Two lessons with one id, a listed id that no lesson has, and a lesson no unit lists are errors. A file that holds one lesson may leave out `id:`; its file name is then the id, so `lessons/u1l1.md` is lesson `u1l1`.
+- A lesson runs from one `# <lesson title>` line outside a fence to the next; write headings inside a `learn` body as HTML (`<h3>`).
+- `id:` matches the lesson id listed in `course.json`. Keep each `id:` permanent and unique (progress keys on it; see [`SKILL.md`](../SKILL.md), Saved progress). A single-lesson file may omit `id:` to use its filename (`lessons/u1l1.md` -> `u1l1`).
 - The header under the title takes:
   - `recap:` one line shown when the lesson is done.
   - `covers:` the syllabus Areas this lesson teaches, comma-separated, matched without regard to case. Build lists the lesson in those rows. An Area whose name holds a comma still matches on one line; the list form (`covers:` then one `- ` line per Area) also works.
-  - `terms:` one `- Term: meaning` line (or `- Term:` with 2-space indented continuation blocks) per term introduced (split at the first `: `). First definition wins across course order; continuation blocks support rich HTML, `<figure class="viz">`, ```` ```viz ````, `<table class="tbl">`, `<div class="flow">`, `<div class="tip">`, fenced code (`<= 41` cols), and `<img>`/`<video>`/`<audio>` media (keep `[[Term]]` links out of `terms:`).
-  - `flashcards:` (optional) one `- <front> :: <back>` line per review card (split at the first ` :: `; single-line HTML with `` `code` ``, keeping `[[Term]]` links out). When omitted across all lessons, Flashcards falls back to `terms:`.
+  - `terms:` one `- Term: meaning` line (or `- Term:` with 2-space indented continuation blocks) per term introduced (split at the first `: `). First definition wins across course order; continuation blocks support rich HTML, `<figure class="viz">`, ```` ```viz ````, `<table class="tbl">`, `<div class="flow">`, `<div class="tip">`, fenced code (`<= 41` cols), and `<img>`/`<video>`/`<audio>` media.
+  - `flashcards:` (optional) one `- <front> :: <back>` line per review card (split at the first ` :: `; single-line HTML with `` `code` ``). When omitted across all lessons, Flashcards falls back to `terms:`.
 - `## learn: <heading>` starts a learn card. Its body is everything up to the next `## ` line.
 - `## mcq`, `## fill`, `## blanks`, `## order`, `## type`, `## hotspot` and `## challenge` start quiz cards made of fields.
-- A field is `name: value` at the start of a line. A field the card type does not take is an error that lists the fields it does take.
-- A list field is `name:` followed by one `- ` line per item. In `mcq` and `fill` options, mark the right one `- [x]` and every other `- [ ]`; in `hotspot` `targets`, mark one or more right ones `- [x]`.
-- `hint:` is one hint, or a list of hints revealed one at a time.
+- A field is `name: value` at the start of a line; a list field is `name:` followed by `- ` lines (mark right `mcq`/`fill`/`hotspot` choices `- [x]` and wrong ones `- [ ]`).
 - Inside a ``` fence nothing is structure: `## `, `name:` and `- ` lines there are content.
 
 ### HTML fields
 
-`recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint` and `mcq` options are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
+`recap`, terms, learn headings and bodies, `q`, `why`, `expect`, `hint`, `mcq` options, and wrong-option `>` diagnostics are HTML. A value continues onto the following lines until the next field line, `- ` line, or `## ` line. Inside them:
 
 - `` `x` `` becomes `<code>x</code>`, escaped for you, so `` `a<b` `` is safe. As in Markdown, a span ends at the next run of the same number of backticks on its line: `` `/` or `?` `` is two spans, and ``` ``x`y`` ``` is code that holds a backtick. An entity in a span stands for its character, so `` `a &lt; b` `` and `` `a < b` `` both show `a < b`. Backticks inside tags, `<pre>` and `<code>` stay as written. A backtick that no run closes is an error; write a literal one as `&#96;`.
-- `[[Term]]` or `[[display|Term]]` turns a phrase in prose into an inline glossary popover (matched to `terms:` case-insensitively; `[[display|Term]]` shows `display` while opening `Term`, which handles plurals and disambiguated entries such as `[[HEAD|Git HEAD]]`). Link intended terms explicitly in `learn` cards, quiz fields (`q`, `why`, `hint`, `expect`), `recap`, and ```` ```viz ```` notes/captions so terms stay inspectable everywhere without underlining unrelated homographs. Inside HTML attributes, `<pre>`, `<code>`, `<svg>`, and backticks `[[…]]` stays literal; build rejects unknown terms, malformed brackets, and glossary links inside `mcq` buttons, `terms:`, or `flashcards:`. Write literal double brackets in prose as `&#91;&#91;`.
+- `[[Term]]` or `[[display|Term]]` links a prose phrase to its `terms:` glossary popover (case-insensitive; `[[display|Term]]` handles plurals and disambiguated entries such as `[[HEAD|Git HEAD]]`). Place links in `learn` bodies, quiz fields (`q`, `why`, `hint`, `expect`, `>` diagnostics), `recap`, and ```` ```viz ```` notes/captions so terms stay inspectable without underlining unrelated homographs. Inside HTML attributes, `<pre>`, `<code>`, `<svg>`, and backticks `[[…]]` stays literal; escape literal double brackets in prose as `&#91;&#91;`. Keep glossary links out of `mcq` buttons, `terms:`, and `flashcards:` (`build` rejects them, malformed brackets, and unknown terms).
 - A ``` fence becomes a code box, `<pre><code class="language-ts">` for ```` ```ts ````, escaped for you. It shows its text exactly, entities included, so write `<` itself; build rejects an entity in a fence named for a language that is not markup (such as ```` ```ts ````). Wrap the part that matters in `«…»` to highlight it. A highlight may run over line breaks, so a highlighted line stays highlighted when you break it to fit the code width. A `«` or `»` without its partner is an error. A fence with no language uses `lang` from course.json.
 - A ```` ```raw ```` fence goes into the page exactly as written, for HTML the rules above would change.
 - A ```` ```viz ```` fence compiles a JSON spec (plus optional `---` `<svg>` and `---` widget script sections) into an interactive `<figure class="viz viz-ix">`; see [`visuals.md`](visuals.md).
 - Everywhere else write HTML: a literal `<` is `&lt;` and `&` is `&amp;`. An entity escaped twice, such as `&amp;lt;`, is an error, because the learner would see `&lt;`. To show that text on purpose, write `&#38;lt;`. For a guillemet in text, write `&laquo;` or `&raquo;`.
 - A continuation line that starts with a lowercase `word:` starts a new field. Begin it with a tag, or put the value in a ```` ```raw ```` fence.
-- Lesson files are not YAML: write HTML field values bare, without surrounding `'…'` or `"…"`. Build rejects a value wrapped in matching outer quotes so the learner never sees stray quote marks; wrap a literal string in backticks instead.
+- Write HTML field values bare (lesson files are not YAML); wrap literal strings in backticks instead of outer quotes (`build` rejects values wrapped in matching `'…'` or `"…"`).
 
 ### Plain fields
 
@@ -200,7 +199,7 @@ Helpers for the body:
 - ``<div class="where">📄 `path`</div>``, for a source file
 - `<div class="tip">`
 - a ``` fence, with `«…»` around the part that matters
-- `<figure class="viz">`, an inline SVG diagram, chart, or illustration, in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `widget`); see [`visuals.md`](visuals.md)
+- `<figure class="viz">`, an inline SVG diagram, chart, or illustration (add `data-anim="flow|sequence|architecture|bars|line|cells|layers|tree"` for replayable motion), in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `widget`); see [`visuals.md`](visuals.md)
 
 ### mcq
 
@@ -209,12 +208,14 @@ Helpers for the body:
 q: Which status code means the order was not found?
 o:
 - [ ] `400`
+  > `400` blames malformed input syntax, not a missing record. Which code means not found?
 - [x] `404`
 - [ ] `500`
+  > `500` reports an unhandled server crash. Here the lookup ran cleanly and found no row.
 why: `404` says the resource does not exist; `400` blames the request and `500` the server.
 ```
 
-`q`, `o`, and `why` are HTML. Aim for 3–4 plausible choices (reserve two-option prompts for true binary contrasts, paired with an authored `hint`), matching length, specificity, code styling, and grammar across options so only real understanding picks the winner. Keep rationales inside `why:` rather than inline justification clauses on the right choice; `build` emits `WARN:` for meta giveaways (`All/None of the above`) and noticeably longer or self-justifying right options.
+`q`, `o`, and `why` are HTML. Any wrong `[ ]` choice may carry one indented `> <diagnostic>` HTML line directly below it (forbidden on `[x]`) that exposes why that choice fails without spoiling the answer. Aim for 3–4 choices (or 2 for binary contrasts), following `Plausible distractors` below.
 
 ### fill
 
@@ -225,11 +226,13 @@ code: const order = await db.____(id)
 o:
 - [x] findOrder
 - [ ] saveOrder
+  > `saveOrder` writes changes back to storage rather than reading an existing row.
 - [ ] deleteOrder
+  > `deleteOrder` removes the order instead of fetching it.
 why: `findOrder` reads; the other two change data.
 ```
 
-`code` holds exactly one `____`. Options are plain text. With only two options, also give a `hint`.
+`code` holds exactly one `____`. Options are plain text; wrong `[ ]` options accept the same indented `> <diagnostic>` HTML line.
 
 ### blanks
 
@@ -246,7 +249,7 @@ extra:
 why: `filter` keeps the items its test passes; `===` compares, where `=` would assign.
 ```
 
-A line of code or a sentence with 2 or more blanks; tapping a chip from the bank puts it in the next empty blank, and tapping a filled blank sends its chip back. `answers` lists the chip for each `____` in order, and `extra` adds spare chips, as plausible as the wrong options of an `mcq`. A blank passes when its chip's text equals its answer, so repeated chip texts are interchangeable. `lang: text` sets a sentence in prose. Above the bank the page states how many blanks there are and how many chips are spare. Feedback marks each blank right or wrong and, on a miss, shows the correct fill.
+A line of code or a sentence with 2 or more blanks; tapping a chip from the bank puts it in the next empty blank, and tapping a filled blank sends its chip back. `answers` lists the chip for each `____` in order, and `extra` adds plausible spare chips (see `Plausible distractors` below). A blank passes when its chip's text equals its answer, so repeated chip texts are interchangeable. `lang: text` sets a sentence in prose. Above the bank the page states how many blanks there are and how many chips are spare. Feedback marks each blank right or wrong and, on a miss, shows the correct fill.
 
 ### order
 
@@ -280,7 +283,7 @@ hint:
 why: `-l` is long format and `-a` includes dotfiles; flags combine in any order.
 ```
 
-A one-line answer, checked automatically. It passes when, with whitespace trimmed and collapsed (and a leading `$` dropped for `shell`), it equals any literal in `accept` or matches any entry written as `/regex/flags`. `accept[0]` must be a literal shown on a miss; list real variants (reordered flags, `--long` forms, optional quotes) and anchor regexes with `^…$`. Give at least two hints. `code` is optional plain-text context above the field. Above the field the page states the expected form and matching rule ("One command. Spacing and a leading `$` are ignored; capitals count."); `expect` (HTML) overrides the expected form, describing shape and ignored syntax (e.g. "One command, flags in any order.") while keeping every accepted answer out of `expect` (`build` rejects leaked answers).
+A one-line answer, checked automatically. It passes when, with whitespace trimmed and collapsed (and a leading `$` dropped for `shell`), it equals any literal in `accept` or matches any entry written as `/regex/flags`. `accept[0]` must be a literal shown on a miss; list real variants (reordered flags, `--long` forms, optional quotes) and anchor regexes with `^…$`. `code` is optional plain-text context above the field. Above the field the page states the expected form and matching rule ("One command. Spacing and a leading `$` are ignored; capitals count."); `expect` (HTML) overrides the expected form, describing shape and ignored syntax (such as "One command, flags in any order.") and omitting accepted answer text (`build` rejects leaked answers).
 
 ### hotspot
 
@@ -301,7 +304,7 @@ targets:
 why: Only `Handlers` has an outgoing arrow into `Redis`.
 ```
 
-`q` is HTML containing an `<svg>` where each candidate element carries `data-id`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. With fewer than two wrong targets, also give a `hint`. Above the card or below the question the page states how many parts to tap (or `expect`).
+`q` is HTML containing an `<svg>` where each candidate element carries `data-id`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. Above the card or below the question the page states how many parts to tap (or `expect`).
 
 ### challenge
 
@@ -332,11 +335,13 @@ solution: start=2, end=4
 why: Index `2` is `'c'` and stopping before index `4` keeps `'c'` and `'d'`.
 ````
 
-`q` embeds a `param` or `machine` interactive visual (in a ```` ```viz ```` fence). `goal` is a pure expression checked on Check (`state`, `steps`, `lastEvent` for `machine`; control IDs for `param`) that must start `false` and become `true` after applying `solution` (`id=val, ...` for `param`; `ev1 -> ev2` for `machine`). With fewer than two changed controls or transition steps in `solution`, also give a `hint`.
+`q` embeds a `param` or `machine` interactive visual (in a ```` ```viz ```` fence). `goal` is a pure expression checked on Check (`state`, `steps`, `lastEvent` for `machine`; control IDs for `param`) that must start `false` and become `true` after applying `solution` (`id=val, ...` for `param`; `ev1 -> ev2` for `machine`).
 
 ## Hints
 
-Every quiz card has a Hint button. Each tap reveals the next step: the card's own `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `hotspot` dims wrong targets until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `challenge` applies the next control change or transition up to the last step, `type` reveals how the answer starts. A right answer after a hint passes without the first-try bonus. Order hints from gentle to specific, each narrowing the search: the concept, then the file, then the part to change. Build names the cards that need an authored `hint`, and rejects a `type` card with fewer than two hints, because its automatic help adds no idea.
+Every quiz card has a Hint button. Author `hint:` as one line or a `- ` list, ordered gentle to specific. Each tap reveals the next authored `hint` first, then automatic help: `mcq` and `fill` strike out wrong options until one remains, `hotspot` dims wrong targets until one remains, `order` places the next item, `blanks` fills the next blank with its right chip, `challenge` applies the next control change or transition up to the last step, and `type` reveals how the answer starts. Write authored hints as Socratic narrowing questions that expose a contradiction or test a constraint ("If `start` moves past `end`, how many cells stay highlighted?"); avoid file pointers ("Check line 3"). Build requires 2+ authored hints on `type`, and 1+ on cards with fewer than 2 wrong choices or steps (2-option `mcq`/`fill`, `hotspot` with `<2` wrong targets, `challenge` with `<2` solution steps). A right answer after a hint passes without first-try credit.
+
+**Probe before Reveal.** On a first wrong check (`Skip` reveals immediately), if a `3+` option `mcq`/`fill` card has a matching `>` diagnostic or any card has an unshown authored `hint` (leaving at least two choices on `mcq`/`fill`/`hotspot`), the engine probes in place without revealing `Answer:`. A probed card loses first-try credit, schedules Box `0` for spaced review, relabels `Skip` to `Show answer`, and reveals the full answer if the learner misses a second time or clicks `Show answer`.
 
 ## Syntax highlighting
 
@@ -352,30 +357,34 @@ Give every shell fence the language `shell`, and every fence in another language
 
 Shape each unit and lesson as a causal progression rather than an inventory of facts, paced to the learner's level (`Master` compresses the naive model to one clause and moves rapidly to invariants and edge cases; `Beginner` and `Intermediate` let each step breathe).
 
-- **Framing question.** Open each unit—and each lesson introducing a core mechanism—with one concrete question about something developers take for granted. Answer that exact question in the closing card and `recap`, flipping naive intuition where reality breaks it.
+- **Framing question.** Open each unit, and each lesson introducing a core mechanism, with one concrete question about something developers take for granted. Answer that exact question in the closing card and `recap`, flipping naive intuition where reality breaks it.
 - **Naive model first.** State the obvious naive approach and the concrete way it breaks (slowness, clobbered shared state, mass rewrites, rigidity) so the real design lands as an inevitable solution rather than an arbitrary rule.
 - **Toy before real.** Introduce every new mechanism, notation, or structure on the smallest toy keeping the same shape (a two-state lamp for a state machine, a 4-line list for a file format, a 3-call job for fault injection) using a visual (`machine`, `step`, or `param` `viz`) before opening real files or real code. Map each real part back to its toy counterpart with a table or sentence (`Master` compresses the toy to one line).
+- **Isomorphic analogy.** When teaching an unfamiliar system by analogy to a familiar one, state the familiar model's boundary or rollover rule first (such as Base 10 hitting `9 + 1 = 10` to reset the column to `0` and carry `1` left), then pair structurally isomorphic examples where every step, trigger, and overflow maps 1-to-1 (such as Base 10 `9091 + 910 = 10001` beside Base 2 `1011 + 0110 = 10001`, mirroring every `9 + 1 → 10` carry with `1 + 1 → 10₂`).
 - **Job before fields.** Define a structure or mechanism by the problem it solves before naming its fields or flags, and call out misleading names directly whenever the everyday label hides true behaviour.
-- **Falsifiable probes.** Ground abstractions in tiny, concrete commands, inputs, or failing scenarios, turning them into quiz cards that ask learners to predict the outcome or failure mode and explain the underlying cause in `why`.
+- **Falsifiable probes.** Ground abstractions in tiny, concrete commands, inputs, or breaking edge cases that the learner can test against reality rather than accept on faith.
+- **Derivable before lecture.** Keep `Teach first` strict for vocabulary, symbol names, and arbitrary facts. Once a core rule or toy model is taught, place a prediction or flaw-spotting quiz before the `learn` card that summarizes the consequence, so `why` and the next card confirm what the learner derived.
 - **Earned transitions.** Order cards and lessons so each answer exposes the puzzle or constraint motivating the next; park out-of-scope details explicitly in one clause.
 - **Checkpoint before stretching.** In units of 4+ lessons, place a tight causal recap beat once the core mental model is built and right before edge-case lessons.
+- **Mixed capstone.** In courses with 3 or more units, end the final unit with a mixed-assessment capstone lesson (at least 3 quiz cards and at most 1 framing `learn` card) combining cold recall across earlier units with one integrative scenario (`build` emits `WARN:` if omitted).
 
 ## Writing the cards
 
 - **Bite.** One idea per card; keep every learn card shorter than a 400x860px phone screen (`lessons.mjs selfcheck` flags `WARN:` on taller learn cards).
-- **Level.** `Beginner` teaches prerequisites and vocabulary from scratch; `Intermediate` focuses on connections and tradeoffs; `Master` keeps `learn` cards tight and quizzes edge cases and judgement.
-- **Goal and depth.** Teach and quiz what serves the confirmed goal and depth; quiz behaviour, flows, decisions, and tradeoffs for high-level courses, and real file paths, symbols, arguments, return values, callers, and breakage modes for low-level courses.
-- **Explain why.** State the underlying mechanism, architectural constraint, or tradeoff behind every limitation, gotcha, or design choice—grounded in code or authoritative docs. Keep quiz `why` to 1–2 causal sentences.
-- **Teach first.** Ensure every quiz answer is derivable solely from earlier `learn` cards, earlier lessons, or `q` itself; introduce every domain fact, rule, acronym, and edge case before quizzing it, and quiz new concepts within 1–2 cards.
-- **Self-contained.** Carry any referenced scenario, sample input, state, snippet, or diagram onto the card itself (since missed cards return out of sequence and standalone Spaced Repetition Review Quizzes replay quiz cards outside their original lesson with a `Repeat lesson` shortcut on misses), relying on earlier cards only for taught concepts and names.
+- **Level and depth.** Match the confirmed knowledge level ([`SKILL.md`](../SKILL.md)) and depth (`Master` keeps `learn` cards tight and quizzes edge cases and judgement; high-level quizzes behaviour, flows, decisions, and tradeoffs; low-level quizzes real file paths, symbols, arguments, return values, callers, and breakage modes).
+- **Explain why.** State the underlying mechanism, architectural constraint, tradeoff, or contradiction in 1–2 direct causal sentences across `why`, `hint`, and `>` diagnostics, grounded in code or authoritative docs.
+- **Teach first.** Introduce every vocabulary term, symbol, acronym, and underlying rule before quizzing it so every quiz answer is derivable solely from earlier `learn` cards, earlier lessons, or `q` itself; quiz new concepts within 1–2 cards.
+- **Self-contained.** Carry any referenced scenario, sample input, state, snippet, or diagram onto the card itself (missed cards return out of sequence and standalone Review replays quiz cards outside their lesson), relying on earlier cards only for taught concepts and names.
 - **Test behaviour and relationships.** Quiz causal order, handoffs, branch behaviour, and failure modes (`order` for whole sequences) rather than step numbers, list positions, or presentation trivia.
-- **Term & explanation completeness.** Before finishing a course, audit every domain term, acronym, signal/pin name, and prerequisite concept across sources, card prose, diagrams, and quizzes:
-  - Explain each concept cleanly in a `learn` card where first needed (full scaffolding for `Beginner`; concise for `Intermediate`/`Master`), expanding acronyms on first use.
-  - Register domain vocabulary broadly in `terms:` (disambiguating overloaded names such as `[[HEAD|Git HEAD]]`), enriching definitions beyond plain text with inline SVGs (`<figure class="viz">`), interactive ```` ```viz ````, comparison/truth tables (`<table class="tbl">`), concrete scenario blocks (`<div class="tip">` / `<div class="flow">`), highlighted code snippets (`<= 41` cols), or `<img>`/`<video>`/`<audio>` whenever a visual or example speeds intuition.
-  - Link `[[Term]]` / `[[display|Term]]` inline on first use in `learn` cards and across `q`, `why`, `hint`, `expect`, and `recap` (for intended senses) so terms remain hoverable during quizzes.
-  - Run `build` and resolve every `WARN:` (unused `terms:`, terms missing from `learn` cards, unlinked terms in quiz fields/`recap`, quizzed-before-taught terms, unexplained acronyms, and unexplained `<code>` tokens in quizzes).
+- **Full words over abbreviations.** Spell out words in prose and diagrams (`elementary school` / `sekolah dasar`, `for example` / `misalnya`, `through` / `sampai`, `Register`) instead of casual, regional, or shorthand abbreviations (`SD`, `mis.`, `s.d.`, `Reg`, `XFR`). Use an abbreviation only when it is both widely standard in the target language or field and part of what the course actually teaches, expanding it on first use (such as `LSB (Least Significant Bit)`).
+- **Term & explanation completeness.** Before finishing a course, audit every domain term, acronym, signal/pin name, and prerequisite concept across sources, prose, diagrams, and quizzes:
+  - Explain each concept in a `learn` card where first needed (scaffolding matched to level), spelling out terms per **Full words over abbreviations**.
+  - Register domain vocabulary broadly in `terms:` (disambiguating overloaded names such as `[[HEAD|Git HEAD]]`), adding rich visuals, tables, scenario blocks, code, or media (`terms:` above) whenever intuition benefits.
+  - Link `[[Term]]` / `[[display|Term]]` across `learn` and quiz fields per **HTML fields** above so terms remain hoverable during quizzes.
+  - Run `build` and resolve every `WARN:` (`build` checks unused `terms:`, missing `learn` coverage, unlinked terms in quizzes/`recap`, quizzed-before-taught terms, unexplained acronyms, and unexplained `<code>` tokens).
 - **Flashcards.** Author 1–3 high-signal `flashcards:` per lesson (`- <front> :: <back>`) targeting key rules, commands, tradeoffs, or failure modes alongside glossary `terms:`.
-- **Picture** spatial, flow, comparison, or numeric concepts using [`visuals.md`](visuals.md). Default to interactive step-by-step walkthroughs (`step`, `inspect`, `switch`, stepped `arithmetic`) paired with a 1-sentence lead-in whenever a `learn` card teaches a multi-part diagram, reserving static `<figure class="viz">` SVGs for single-glance visuals and quiz prompts (`build` emits `WARN:` on static diagrams paired with long prose).
+- **Visuals.** Picture spatial, flow, comparison, or numeric concepts in both `learn` and quiz cards using the copy-ready templates in [`visuals.md`](visuals.md): default `learn` walkthroughs to interactive step-by-step `viz` blocks over prose-heavy static SVGs, add `data-anim="..."` on single-glance illustrations when showing movement, sequence, or growth helps (avoiding `data-anim` on `hotspot` prompts), and attach an inline visual or media aid (`viz`, `<svg>`, `<table>`, or `<pre><code>`) inside `q` whenever a quiz tests spatial layout, vertical column math, circuits/pins, waveforms, bit positions, or state structure (attach a stacked `"type": "arithmetic"` block with `"?"` cells rather than writing column math as horizontal prose; `build` warns on prose-heavy static `learn` diagrams, plain-text stacked math quizzes, and shifted single-column carries).
 - **Recall over recognition.** Progress from recognition (`mcq`, `fill`, `hotspot`) to assembly (`order`, `blanks`, `challenge`) and exact recall (`type`).
-- **Plausible distractors.** Craft wrong choices (`mcq` `o`, `fill` `o`, `blanks` `extra`) from real misconceptions, neighbouring files/APIs/steps, swapped roles, off-by-one/boundary slips, or credible failure modes so luck and elimination fail. Match length, technical specificity, code styling, and grammar across every option; put rationales in `why:` rather than inline justification clauses on the right choice, use concrete domain alternatives instead of meta fillers (`All/None of the above`), and keep distinctive prompt keywords from echoing solely in the right option.
-- **Lesson length.** Keep 3–6 cards per lesson; split larger areas across multiple lessons.
+- **Socratic quiz archetypes.** Test reasoning on fresh inputs, scenarios, or claims across five moves: predict an outcome on concrete code or inputs, explain the causal mechanism in `why`, find the flaw in a plausible claim or broken snippet, apply an invariant to a novel scenario, and probe a boundary edge case right after a core check.
+- **Second angle and callbacks.** Re-test important invariants from a second card type later in the unit (`mcq` prediction → `challenge`/`blanks`/`type`), and weave brief interleaved callback questions from earlier units into later lessons without preceding recap cards.
+- **Plausible distractors.** Craft wrong choices (`mcq` `o`, `fill` `o`, `blanks` `extra`) from real misconceptions, neighbouring files/APIs/steps, swapped roles, off-by-one/boundary slips, or credible failure modes so luck and elimination fail, pairing wrong `mcq`/`fill` choices with `>` misconception diagnostics whenever a distractor reflects a concrete wrong model. Match length, technical specificity, code styling, and grammar across every option; put rationales in `why:` rather than inline justification clauses on the right choice, use concrete domain alternatives instead of meta fillers (`All/None of the above`), and keep distinctive prompt keywords from echoing solely in the right option.
