@@ -4,9 +4,30 @@
 import copy from '@phosphor-icons/core/assets/fill/copy-fill.svg?raw'
 import check from '@phosphor-icons/core/assets/fill/check-fill.svg?raw'
 import arrowRight from '@phosphor-icons/core/assets/fill/arrow-right-fill.svg?raw'
+import sun from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw'
+import moon from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw'
+import monitor from '@phosphor-icons/core/assets/fill/monitor-fill.svg?raw'
+import list from '@phosphor-icons/core/assets/fill/list-fill.svg?raw'
+import x from '@phosphor-icons/core/assets/fill/x-fill.svg?raw'
+import pause from '@phosphor-icons/core/assets/fill/pause-fill.svg?raw'
+import play from '@phosphor-icons/core/assets/fill/play-fill.svg?raw'
+import replay from '@phosphor-icons/core/assets/fill/arrow-counter-clockwise-fill.svg?raw'
 import github from 'simple-icons/icons/github.svg?raw'
 
-const icons = { copy, check, 'arrow-right': arrowRight, github } as const
+const icons = {
+  copy,
+  check,
+  'arrow-right': arrowRight,
+  sun,
+  moon,
+  monitor,
+  list,
+  x,
+  pause,
+  play,
+  replay,
+  github,
+} as const
 interface Props { name: keyof typeof icons; size?: number; class?: string }
 const { name, size = 16, class: cls } = Astro.props
 const svg = icons[name]
