@@ -3,6 +3,7 @@
 // 6 / 12 to 7 / 12 as its bar travels, then the recap and Next lesson. Plays once in view; the poster is the finished screen.
 // Real strings: the done screen's labels, the lesson title, the recap.
 import BrowserWindow from './BrowserWindow.astro'
+import Icon from './Icon.astro'
 import P from './ProductIcon.astro'
 ---
 <div class="well done-well">
@@ -26,6 +27,10 @@ import P from './ProductIcon.astro'
       </div>
     </BrowserWindow>
   </div>
+  <button type="button" class="stage-ctl done-replay" data-done-replay aria-label="Replay lesson completion animation">
+    <Icon name="replay" size={13} />
+    <span>Replay</span>
+  </button>
 </div>
 
 <style is:global>
@@ -60,12 +65,27 @@ import P from './ProductIcon.astro'
   .done-stage .next { width: 100%; max-width: 440px; height: 40px; }
 
   /* Arrival: each group rises in place; nothing moves its neighbours */
-  .done-stage .titles, .done-stage .tile, .done-stage .recap, .done-stage .next { will-change: transform; transition: opacity 0.35s, transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1); }
-  .done-stage .tile:nth-child(2) { transition-delay: 0.08s; }
-  .done-stage .next { transition-delay: 0.1s; }
+  .done-stage .titles, .done-stage .tile, .done-stage .recap, .done-stage .next { transition: opacity 0.3s, transform 0.38s cubic-bezier(0.25, 0.8, 0.25, 1); }
+  .done-stage .tile:nth-child(2) { transition-delay: 0.06s; }
+  .done-stage .next { transition-delay: 0.08s; }
   .done-stage:not([data-step]) .trophy, .done-stage[data-step='0'] .trophy { opacity: 0; transform: scale(0.8); }
   .done-stage .is-hidden { opacity: 0; transform: translateY(8px); }
   .done-stage .roll > span { transform: translateY(calc(var(--i, 0) * -1lh)); }
+
+  .stage-ctl {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 28px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+    font: 500 12px/1 var(--sans); cursor: pointer;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease, border-color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+  }
+  .stage-ctl:active { transform: scale(0.96); }
+  .stage-ctl[aria-pressed='true'] { border-color: var(--ink); background: var(--well); color: var(--ink); font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) { .stage-ctl:hover { color: var(--ink); border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); } }
+  @media (pointer: coarse) { .stage-ctl { min-height: 36px; padding: 0 12px; } }
+  .done-replay { position: absolute; top: 12px; right: 14px; z-index: 4; }
+  @media (prefers-reduced-motion: reduce) { .done-replay { display: none; } }
 
   @media (max-width: 560px) {
     .done-well { height: 600px; border-radius: 20px; }
@@ -83,7 +103,7 @@ import P from './ProductIcon.astro'
     r.style.setProperty('--i', String(i))
     r.querySelectorAll(':scope > span > span').forEach((d, k) => d.classList.toggle('is-on', k === i))
   })
-  stage(root, {
+  const ctrl = stage(root, {
     initial: { step: 0, up: null },
     poster: { step: 3, up: true },
     render(_, d) {
@@ -95,19 +115,19 @@ import P from './ProductIcon.astro'
       root.querySelector('.t-course')!.classList.toggle('is-up', up)
     },
     async script(a) {
-      await a.wait(500)
+      await a.wait(180)
       a.mark('trophy')
       a.set({ step: 1 })
-      await a.wait(450)
+      await a.wait(220)
       a.mark('tiles')
       a.set({ step: 2 })
-      await a.wait(1100)
+      await a.wait(420)
       a.mark('course')
       a.set({ up: true })
-      await a.wait(1300)
+      await a.wait(520)
       a.mark('recap')
       a.set({ step: 3 })
-      await a.wait(1200)
     },
   })
+  document.querySelector('[data-done-replay]')?.addEventListener('click', () => ctrl.replay())
 </script>

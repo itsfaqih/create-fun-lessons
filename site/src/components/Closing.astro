@@ -2,30 +2,172 @@
 import Install from './Install.astro'
 import Icon from './Icon.astro'
 const repo = 'https://github.com/itsfaqih/create-fun-lessons'
+const prompts = [
+  { id: 'codebase', label: 'Codebase', text: 'Make me a course on this codebase so I know where features live and how requests flow.' },
+  { id: 'book', label: 'Book / PDF', text: 'Turn this PDF textbook into a course covering every chapter with practice drills.' },
+  { id: 'field', label: 'New field', text: 'Make me a course on behavioral economics so I can spot everyday biases.' },
+] as const
+const navLinks = [
+  { href: '#how', label: 'How it works' },
+  { href: '#cards', label: 'Cards' },
+  { href: '#progress', label: 'Progress' },
+  { href: '#coverage', label: 'Coverage' },
+] as const
 ---
 <section class="wrap cta">
   <div class="cta-box">
     <h2>Finish the next thing you want to learn.</h2>
     <p class="lede">Install the free skill in one command, open your AI agent, and ask for your first course.</p>
     <Install />
-    <p class="ask">"Make me a course on behavioral economics so I can spot everyday biases."</p>
+    <div class="closing-prompts">
+      <div class="closing-tabs" role="tablist" aria-label="Example prompts by source" data-closing-tablist>
+        {prompts.map((p, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`closing-tab-${p.id}`}
+            aria-controls="closing-prompt-panel"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            class:list={['closing-tab', i === 0 && 'is-on']}
+            data-closing-tab={p.id}
+            data-prompt={p.text}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div class="closing-panel" id="closing-prompt-panel" role="tabpanel" aria-labelledby={`closing-tab-${prompts[0].id}`}>
+        <q data-closing-prompt>{prompts[0].text}</q>
+        <button type="button" class="closing-copy" data-closing-copy aria-label="Copy example prompt">
+          <span class="ico-c"><Icon name="copy" size={14} /></span>
+          <span class="ico-d"><Icon name="check" size={14} /></span>
+          <span>Copy</span>
+        </button>
+      </div>
+      <span class="sr-only" role="status" aria-live="polite" data-closing-status></span>
+    </div>
   </div>
 </section>
 <footer class="wrap foot">
-  <span class="mark">create-fun-lessons</span>
-  <span class="muted">A skill for AI agents</span>
-  <a href={repo}><Icon name="github" size={16} />itsfaqih/create-fun-lessons</a>
+  <div class="foot-brand">
+    <span class="mark">create-fun-lessons</span>
+    <span class="muted">A skill for AI agents</span>
+  </div>
+  <nav class="foot-nav" aria-label="Footer">
+    {navLinks.map((l) => <a href={l.href}>{l.label}</a>)}
+    <a href={repo} class="foot-repo"><Icon name="github" size={16} />itsfaqih/create-fun-lessons</a>
+  </nav>
 </footer>
 
 <style>
   .cta-box { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; text-align: center; padding: clamp(48px, 7vw, 88px) clamp(20px, 5vw, 64px); background: var(--well); border-radius: 28px; box-shadow: inset 0 0 0 1px var(--well-edge); }
   .cta-box .lede { max-width: 30em; }
   .cta-box :global(.install) { width: min(520px, 100%); text-align: left; }
-  .ask { color: var(--ink-2); font-size: 16px; }
-  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 48px; padding-bottom: 48px; font-size: 15px; }
+
+  .closing-prompts { width: min(560px, 100%); display: grid; gap: 8px; text-align: left; margin-top: 4px; }
+  .closing-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .closing-tab {
+    min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer;
+    transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease, color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+  }
+  .closing-tab:active { transform: scale(0.96); }
+  .closing-tab.is-on { border-color: var(--ink); background: var(--ink); color: var(--surface); font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) {
+    .closing-tab:not(.is-on):hover { border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); color: var(--ink); }
+  }
+  @media (pointer: coarse) { .closing-tab { min-height: 36px; padding: 0 14px; } }
+
+  .closing-panel {
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px;
+    border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
+  }
+  .closing-panel q {
+    flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2);
+    quotes: '\201C' '\201D';
+  }
+  .closing-copy {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--rule); background: var(--well); color: var(--ink);
+    font: 500 12.5px/1 var(--sans); cursor: pointer;
+    transition: background-color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+  }
+  .closing-copy:active { transform: scale(0.96); }
+  .closing-copy .ico-d { display: none; color: var(--dot-text); }
+  .closing-copy[data-done] .ico-c { display: none; }
+  .closing-copy[data-done] .ico-d { display: inline-flex; }
+  .closing-copy[data-done] { border-color: color-mix(in oklab, var(--dot) 45%, var(--rule)); }
+  @media (hover: hover) and (pointer: fine) { .closing-copy:hover { background: var(--rule); } }
+
+  .foot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px 24px; padding-top: 48px; padding-bottom: 48px; font-size: 14.5px;
+  }
+  .foot-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .mark { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; }
   .muted { color: var(--ink-3); }
-  .foot a { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); text-decoration: none; }
-  .foot a:hover { color: var(--ink); }
-  @media (max-width: 560px) { .foot a { margin-left: 0; width: 100%; } }
+  .foot-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+  .foot-nav a {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 32px;
+    color: var(--ink-2); text-decoration: none;
+    transition: color var(--duration-quick) ease;
+  }
+  .foot-nav a:hover { color: var(--ink); }
+  @media (max-width: 560px) {
+    .closing-panel { flex-direction: column; align-items: stretch; gap: 8px; }
+    .closing-copy { justify-content: center; height: 36px; }
+    .foot-repo { width: 100%; }
+  }
 </style>
+
+<script>
+  const tablist = document.querySelector<HTMLElement>('[data-closing-tablist]')
+  const panel = document.getElementById('closing-prompt-panel')
+  const promptEl = document.querySelector<HTMLElement>('[data-closing-prompt]')
+  const copyBtn = document.querySelector<HTMLButtonElement>('[data-closing-copy]')
+  const statusEl = document.querySelector<HTMLElement>('[data-closing-status]')
+  let currentPrompt = promptEl?.textContent ?? ''
+  let copyTimer: number | undefined
+
+  if (tablist) {
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    const activate = (tab: HTMLButtonElement, moveFocus = false) => {
+      tabs.forEach((t) => {
+        const on = t === tab
+        t.classList.toggle('is-on', on)
+        t.setAttribute('aria-selected', String(on))
+        t.tabIndex = on ? 0 : -1
+      })
+      if (moveFocus) tab.focus()
+      currentPrompt = tab.dataset.prompt ?? ''
+      if (promptEl) promptEl.textContent = currentPrompt
+      panel?.setAttribute('aria-labelledby', tab.id)
+    }
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => activate(tab))
+      tab.addEventListener('keydown', (e) => {
+        let next = -1
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length
+        else if (e.key === 'Home') next = 0
+        else if (e.key === 'End') next = tabs.length - 1
+        if (next < 0) return
+        e.preventDefault()
+        activate(tabs[next], true)
+      })
+    })
+  }
+
+  copyBtn?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(currentPrompt) } catch {}
+    copyBtn.dataset.done = ''
+    if (statusEl) statusEl.textContent = 'Example prompt copied to clipboard.'
+    clearTimeout(copyTimer)
+    copyTimer = window.setTimeout(() => {
+      delete copyBtn.dataset.done
+      if (statusEl) statusEl.textContent = ''
+    }, 1600)
+  })
+</script>

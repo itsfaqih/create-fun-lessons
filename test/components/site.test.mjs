@@ -207,4 +207,173 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     }
     expect(s.errors).toEqual([])
   })
+
+  test('theme toggle cycles Auto, Light, Dark and persists preference', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    s.win.localStorage.removeItem('cfl-site-theme')
+    const btn = s.q('[data-theme-toggle]')
+    const label = s.q('[data-theme-label]')
+
+    s.click(btn)
+    expect(['Light', 'Dark']).toContain(label.textContent)
+    const afterFirst = s.doc.documentElement.dataset.theme
+    expect(['light', 'dark']).toContain(afterFirst)
+    expect(s.win.localStorage.getItem('cfl-site-theme')).toBe(afterFirst)
+
+    s.click(btn)
+    const afterSecond = s.doc.documentElement.dataset.theme
+    expect(afterSecond).not.toBe(afterFirst)
+
+    s.click(btn)
+    expect(label.textContent).toBe('Auto')
+    expect(s.doc.documentElement.dataset.theme).toBeUndefined()
+    expect(s.win.localStorage.getItem('cfl-site-theme')).toBeNull()
+    expect(s.errors).toEqual([])
+  })
+
+  test('hero mini-lesson shows Socratic probe on first miss, supports keyboard, and hides top reset on completion', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    const player = s.q('#pg-hero-player')
+    const wrongOpt = s.q('[data-val="highlight"]')
+    const checkBtn = s.q('[data-check-btn]')
+
+    s.click(wrongOpt)
+    s.click(checkBtn)
+    expect(s.q('[data-player-footer]').classList.contains('is-probe')).toBe(true)
+    expect(s.q('[data-fb-body]').textContent).toContain('Think again')
+    expect(s.q('[data-fb-reveal]')).not.toBeNull()
+    expect(wrongOpt.disabled).toBe(true)
+    expect(checkBtn.disabled).toBe(true)
+
+    s.click('[data-fb-close]')
+    expect(s.q('[data-player-footer]').classList.contains('is-probe')).toBe(false)
+
+    s.q('[data-val="forget"]').focus()
+    s.press('1', { target: player })
+    expect(s.q('[data-h1-blank]').classList.contains('is-filled')).toBe(true)
+    s.press('Enter', { target: player })
+    expect(player.classList.contains('is-graded')).toBe(true)
+    expect(s.q('[data-player-footer]').classList.contains('is-ok')).toBe(true)
+    expect(s.q('[data-fb-body]').textContent).toContain('Right')
+
+    s.click(checkBtn)
+    s.clickCenter('.pg-cell[data-cell="1"]')
+    s.clickCenter('.pg-cell[data-cell="2"]')
+    s.click(checkBtn)
+    s.click(checkBtn)
+
+    expect(checkBtn.disabled).toBe(true)
+    s.click('[data-step-btn="reviews:1"]')
+    s.click('[data-step-btn="reviews:1"]')
+    s.click('[data-step-btn="gap:1"]')
+    s.click('[data-step-btn="gap:1"]')
+    s.click('[data-step-btn="gap:1"]')
+    expect(checkBtn.disabled).toBe(false)
+    s.click(checkBtn)
+    s.click(checkBtn)
+
+    expect(s.q('[data-slide="3"]').classList.contains('is-active')).toBe(true)
+    expect(s.q('.pg-reset-mini').hidden).toBe(true)
+    expect(s.q('[data-done-acc]').textContent).toBe('67%')
+    expect(s.q('.pg-explore-btn').getAttribute('href')).toBe('#cards')
+    expect(s.errors).toEqual([])
+  })
+
+  test('workbench supports ARIA tablists, persistent glossary Escape, order/blanks undo, code typing, and clickable logic pins', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    const mcqTab = s.q('[data-wb-tab="mcq"]')
+    mcqTab.focus()
+    s.press('ArrowRight', { target: mcqTab })
+    expect(s.doc.activeElement?.getAttribute('data-wb-tab')).toBe('order')
+    expect(s.q('[data-wb-tab="order"]').tabIndex).toBe(0)
+    expect(mcqTab.tabIndex).toBe(-1)
+    s.press('Home', { target: s.doc.activeElement })
+    expect(s.doc.activeElement).toBe(mcqTab)
+
+    s.click('[data-wb-mcq="right"]')
+    expect(s.q('[data-wb-mcq-msg]').classList.contains('is-ok')).toBe(true)
+    const gToggle = s.q('[data-g-toggle]')
+    s.click(gToggle)
+    expect(s.q('[data-g-pop]').hidden).toBe(false)
+    s.press('Escape', { target: s.doc })
+    expect(s.q('[data-g-pop]').hidden).toBe(true)
+    expect(s.doc.activeElement).toBe(gToggle)
+
+    s.click('[data-wb-tab="order"]')
+    s.click('[data-chip="Learn one concept"]')
+    s.click('[data-chip="Review again before forgetting"]')
+    s.click('[data-placed-idx="1"]')
+    expect(s.q('[data-chip="Review again before forgetting"]').classList.contains('is-used')).toBe(false)
+    s.click('[data-chip="Test yourself without notes"]')
+    s.click('[data-chip="Review again before forgetting"]')
+    expect(s.q('[data-order-slots]').classList.contains('is-right')).toBe(true)
+
+    s.click('[data-wb-tab="blanks"]')
+    s.click('[data-bchip="increases"]')
+    s.click('[data-bchip="rises"]')
+    expect(s.q('[data-blanks-msg]').classList.contains('is-ok')).toBe(true)
+    s.click('[data-wb-b="0"]')
+    expect(s.q('[data-bchip="increases"]').classList.contains('is-used')).toBe(false)
+    expect(s.q('[data-blanks-msg]').classList.contains('is-ok')).toBe(false)
+
+    s.click('[data-wb-tab="type"]')
+    s.click('[data-type-mode="code"]')
+    s.type('[data-wb-type]', '  $ git status  ')
+    s.click('[data-wb-type-check]')
+    expect(s.q('[data-wb-entry]').classList.contains('is-right')).toBe(true)
+    expect(s.q('[data-wb-type-msg]').classList.contains('is-ok')).toBe(true)
+
+    s.click('[data-wb-tab="flashcards"]')
+    expect(s.q('[data-fc-actions]').classList.contains('is-pre-flip')).toBe(true)
+    s.click('[data-fc-card]')
+    expect(s.q('[data-fc-actions]').classList.contains('is-pre-flip')).toBe(false)
+    s.press('2', { target: s.q('#wb-panel-flashcards') })
+    expect(s.q('[data-fc-box]').textContent).toContain('Box 3 · 7 days')
+
+    s.click('[data-wb-tab="playground"]')
+    s.click('[data-pg-tab="logic"]')
+    s.q('#wb-pg-logic').scrollIntoView({ block: 'center', behavior: 'instant' })
+    await s.waitForFrame(2)
+    s.clickCenter('[data-pg-lg-pin="A"]')
+    expect(s.q('[data-pg-lg-out]').textContent).toBe('OUT = (A XOR B) = 1')
+    expect(s.q('[data-tt-row="10"]').classList.contains('is-now')).toBe(true)
+    expect(s.errors).toEqual([])
+  })
+
+  test('narrow 320px/390px viewports have zero overflow, zero chrome or terminal overlap, working mobile walkthrough pills, and >=16px inputs', async () => {
+    for (const [vp, theme] of [
+      [{ width: 320, height: 740 }, 'light'],
+      [VIEWPORTS.siteMobile, 'dark'],
+    ]) {
+      const s = await mountSite({ viewport: vp, theme })
+      expect(s.auditLayout()).toEqual([])
+
+      s.click('[data-how-pill="3"]')
+      expect(s.q('#how-scrolly').dataset.step).toBe('3')
+      expect(s.q('[data-how-mobile-title]').textContent).toContain('Open it in your browser')
+
+      const bw = s.q('.how-browser-layer .bw')
+      const lightsBox = bw.querySelector('.lights').getBoundingClientRect()
+      const addrBox = bw.querySelector('.addr').getBoundingClientRect()
+      expect(lightsBox.right).toBeLessThanOrEqual(addrBox.left + 1)
+
+      s.click('[data-cov-jump="fail"]')
+      expect(s.q('#coverage-demo').dataset.step).toBe('2')
+      const covWinBox = s.q('.cov-win').getBoundingClientRect()
+      const termBox = s.q('.cov-stage .term').getBoundingClientRect()
+      expect(covWinBox.bottom).toBeLessThanOrEqual(termBox.top + 1)
+
+      s.click('[data-wb-tab="playground"]')
+      for (const inp of s.qa('#cards input, #cards select')) {
+        const st = s.win.getComputedStyle(inp)
+        if (st.display === 'none') continue
+        expect(parseFloat(st.fontSize)).toBeGreaterThanOrEqual(16)
+      }
+
+      s.click('[data-closing-tab="book"]')
+      expect(s.q('[data-closing-prompt]').textContent).toContain('PDF textbook')
+      expect(s.errors).toEqual([])
+      await s.unmount()
+    }
+  })
 })

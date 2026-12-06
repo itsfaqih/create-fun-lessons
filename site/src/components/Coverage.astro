@@ -3,7 +3,6 @@ import CoverageDemo from './CoverageDemo.astro'
 ---
 <section id="coverage" class="wrap">
   <div class="split">
-    <CoverageDemo />
     <div class="side">
       <div class="section-head">
         <h2>The check fails until the course covers the whole subject.</h2>
@@ -15,11 +14,16 @@ import CoverageDemo from './CoverageDemo.astro'
         <li><b>The page runs</b><span>The course page must load with zero errors before anyone opens it.</span></li>
       </ul>
     </div>
+    <CoverageDemo />
   </div>
 </section>
 
 <style>
   .split { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: clamp(40px, 6vw, 88px); align-items: center; }
+  @media (min-width: 961px) {
+    .side { grid-column: 2; grid-row: 1; }
+    .split > :global(.cov-well) { grid-column: 1; grid-row: 1; }
+  }
   .section-head { margin-bottom: 28px; }
   .lede { font-size: 17px; }
   .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
@@ -28,6 +32,5 @@ import CoverageDemo from './CoverageDemo.astro'
   .facts span { color: var(--ink-2); font-size: 15.5px; }
   @media (max-width: 960px) {
     .split { grid-template-columns: minmax(0, 1fr); }
-    .side { order: -1; }
   }
 </style>

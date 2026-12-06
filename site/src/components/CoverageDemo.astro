@@ -4,14 +4,24 @@
 // prints OK. Loops in view; the poster is the green run.
 // Real strings: the syllabus header and rows, both build outputs.
 import BrowserWindow from './BrowserWindow.astro'
+import Icon from './Icon.astro'
 const cmd = 'node lessons.mjs build .'
 const rows = [
-  ['Heuristics & biases', ['ch1-heuristics.pdf'], 'u1l1, u1l2'],
+  ['Heuristics & biases', ['ch1-biases.pdf'], 'u1l1, u1l2'],
   ['Prospect theory', ['ch2-prospect.pdf'], 'u2l1, u2l2'],
   ['Raw survey tables', ['appendix.pdf'], 'skip: reference data only'],
 ] as const
 ---
 <div class="well cov-well">
+  <div class="cov-controls" role="group" aria-label="Coverage animation controls">
+    <button type="button" class="stage-ctl" data-cov-jump="fail">Fail</button>
+    <button type="button" class="stage-ctl" data-cov-jump="fixed">Fixed</button>
+    <button type="button" class="stage-ctl cov-toggle" data-cov-toggle aria-pressed="false" aria-label="Pause coverage animation">
+      <span class="cov-ic-pause"><Icon name="pause" size={12} /></span>
+      <span class="cov-ic-play"><Icon name="play" size={12} /></span>
+      <span>Pause</span>
+    </button>
+  </div>
   <div class="ss-stage cfl cov-stage" id="coverage-demo" role="img" aria-label="The build reports that Choice architecture has no lessons; a lesson row is added to syllabus.md; the build then prints OK.">
     <BrowserWindow url="syllabus.md" class="cov-win">
       <div class="md">
@@ -19,9 +29,13 @@ const rows = [
         <div class="tbl">
           <div class="tr th"><span>Area</span><span>Sources</span><span>Lessons</span></div>
           {rows.map(([area, src, lessons]) => (
-            <div class="tr"><span>{area}</span><span>{src.map((s) => <code>{s}</code>)}</span><span class:list={[lessons.startsWith('skip') && 'skip']}>{lessons}</span></div>
+            <div class="tr">
+              <span>{area}</span>
+              <span>{src.map((s) => <code>{s}</code>)}</span>
+              <span><span class:list={['cov-pill', lessons.startsWith('skip') ? 'skip' : 'lessons']}>{lessons}</span></span>
+            </div>
           ))}
-          <div class="collapse c-row"><div><div class="tr new"><span>Choice architecture</span><span><code>ch3-nudges.pdf</code></span><span>u3l1, u3l2</span></div></div></div>
+          <div class="collapse c-row"><div><div class="tr new"><span>Choice architecture</span><span><code>ch3-nudges.pdf</code></span><span><span class="cov-pill lessons">u3l1, u3l2</span></span></div></div></div>
         </div>
       </div>
     </BrowserWindow>
@@ -39,32 +53,48 @@ const rows = [
 </div>
 
 <style is:global>
-  .cov-well { height: 520px; }
-  .cov-stage { position: absolute; inset: 0; overflow: hidden; }
-  .cov-stage .cov-win { position: absolute; left: 40px; right: 40px; top: 40px; height: 600px; }
-  .cov-stage .md { padding: 20px; }
-  .cov-stage .md-h { font: 600 16px 'Geist Mono', monospace; margin-bottom: 14px; }
-  .cov-stage .tbl { font-size: 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .cov-stage .tr { display: grid; grid-template-columns: 0.9fr 0.8fr 1fr; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border); align-items: center; }
+  .cov-well { height: auto; }
+  .cov-controls {
+    position: relative; z-index: 4; display: flex; justify-content: flex-end; gap: 6px;
+    padding: 12px 16px 0;
+  }
+  .cov-ic-play { display: none; }
+  .cov-toggle[aria-pressed='true'] .cov-ic-pause { display: none; }
+  .cov-toggle[aria-pressed='true'] .cov-ic-play { display: inline-flex; }
+  .cov-ic-pause, .cov-ic-play { align-items: center; }
+  .cov-stage {
+    position: relative; display: flex; flex-direction: column; gap: 12px;
+    padding: 10px 18px 18px; overflow: hidden;
+  }
+  .cov-stage .cov-win { position: relative; left: auto; right: auto; top: auto; flex: 0 0 auto; min-height: 316px; height: auto; }
+  .cov-stage .md { padding: 16px 18px; }
+  .cov-stage .md-h { font: 600 15px 'Geist Mono', monospace; margin-bottom: 12px; }
+  .cov-stage .tbl { font-size: 13.5px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .cov-stage .tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) auto; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); align-items: center; }
   .cov-stage .tbl > .tr:first-child { border-top: 0; }
-  .cov-stage .th { background: var(--muted); font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
+  .cov-stage .th { background: var(--muted); font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
   .cov-stage .tr > span:first-child { font-weight: 500; }
   .cov-stage .tr > span:nth-child(2) { display: flex; flex-wrap: wrap; gap: 4px; }
-  .cov-stage .tr > span:nth-child(3) { font: 13px 'Geist Mono', monospace; }
-  .cov-stage .tr code { font-size: 12px !important; }
-  .cov-stage .skip { color: var(--muted-foreground); }
+  .cov-stage .tr > span:nth-child(3) { text-align: right; }
+  .cov-stage .tr code { font-size: 11.5px !important; white-space: nowrap; }
+  .cov-stage .cov-pill {
+    display: inline-block; padding: 2px 7px; border-radius: 6px;
+    font: 500 12px 'Geist Mono', monospace; white-space: nowrap;
+  }
+  .cov-stage .cov-pill.lessons { background: color-mix(in oklab, var(--uc) 12%, var(--card)); color: var(--foreground); border: 1px solid color-mix(in oklab, var(--uc) 30%, var(--border)); }
+  .cov-stage .cov-pill.skip { background: var(--muted); color: var(--muted-foreground); border: 1px solid var(--border); white-space: normal; text-align: right; font-size: 11.5px; }
   .cov-stage .new { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
   .cov-stage .c-row > div > .tr { border-top: 1px solid var(--border); }
 
   .cov-stage .term {
-    position: absolute; left: 24px; bottom: 24px; width: min(480px, 100% - 48px); z-index: 2;
+    position: relative; left: auto; bottom: auto; width: 100%; min-height: 112px; flex: 0 0 auto; z-index: 1;
     background: #141412; color: #e8e4da; border-radius: 12px; box-shadow: var(--shadow-hero), inset 0 0 0 1px rgb(255 255 255 / 8%);
-    font: 13px/1.55 'Geist Mono', monospace;
+    font: 12.5px/1.5 'Geist Mono', monospace;
   }
-  .cov-stage .term-bar { height: 30px; display: flex; align-items: center; padding: 0 12px; }
+  .cov-stage .term-bar { height: 28px; display: flex; align-items: center; padding: 0 12px; }
   .cov-stage .term-bar .lights { display: flex; gap: 7px; }
   .cov-stage .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgb(255 255 255 / 18%); }
-  .cov-stage .term-body { padding: 2px 16px 16px; }
+  .cov-stage .term-body { padding: 2px 14px 14px; }
   .cov-stage .ln { min-height: 1lh; transition: opacity 0.2s; }
   .cov-stage .ln + .ln { margin-top: 6px; }
   .cov-stage .p { color: rgb(255 255 255 / 45%); margin-right: 1ch; }
@@ -78,18 +108,20 @@ const rows = [
   .cov-stage .is-off { opacity: 0; }
 
   @media (max-width: 560px) {
-    .cov-well { height: 560px; border-radius: 20px; }
-    .cov-stage .cov-win { left: 16px; right: 16px; top: 16px; }
-    .cov-stage .md { padding: 16px; }
-    .cov-stage .md-h { font-size: 14px; }
+    .cov-well { border-radius: 20px; }
+    .cov-controls { padding: 12px 14px 0; }
+    .cov-stage { padding: 10px 14px 14px; gap: 10px; }
+    .cov-stage .cov-win { min-height: 416px; height: auto; }
+    .cov-stage .md { padding: 14px; }
+    .cov-stage .md-h { font-size: 13.5px; }
     /* Compact: sources sit under their area; two columns instead of three */
-    .cov-stage .tr { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; font-size: 14px; }
+    .cov-stage .tr { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 9px 10px; font-size: 13.5px; }
     .cov-stage .tr > span:nth-child(2) { grid-row: 2; grid-column: 1; }
-    .cov-stage .tr > span:nth-child(3) { grid-row: 1 / span 2; grid-column: 2; max-width: 9.5em; text-align: right; font-size: 12px; }
+    .cov-stage .tr > span:nth-child(3) { grid-row: 1 / span 2; grid-column: 2; max-width: 10em; text-align: right; }
     .cov-stage .th > span:nth-child(2) { display: none; }
     .cov-stage .th > span:nth-child(3) { grid-row: 1; }
-    .cov-stage .term { left: 16px; bottom: 16px; width: calc(100% - 32px); font-size: 11.5px; }
-    .cov-stage .term-body { padding: 2px 14px 14px; }
+    .cov-stage .term { font-size: 11.5px; min-height: 118px; }
+    .cov-stage .term-body { padding: 2px 12px 12px; }
   }
 </style>
 
@@ -97,7 +129,8 @@ const rows = [
   import { stage } from '../scripts/stage'
   const root = document.getElementById('coverage-demo')!
   const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!
-  stage(root, {
+  const cmdLen = 24
+  const ctrl = stage(root, {
     initial: { step: 0 },
     poster: { step: 5 },
     loop: true,
@@ -106,6 +139,7 @@ const rows = [
       // 0 empty prompt, 1 typing, 2 problem, 3 row added, 4 run again, 5 OK
       const step = Number(d.step ?? 5)
       if (step === 0) $('[data-type="cmd1"]').style.setProperty('--n', '0')
+      else if (step >= 2) $('[data-type="cmd1"]').style.setProperty('--n', String(cmdLen))
       $('.c1').classList.toggle('is-on', step <= 1 || step === 4)
       $('.o-bad').classList.toggle('is-off', step < 2 || step >= 4)
       $('.c-row').classList.toggle('is-open', step >= 3)
@@ -130,5 +164,30 @@ const rows = [
       a.set({ step: 5 })
       await a.wait(1200)
     },
+  })
+
+  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-cov-toggle]')
+  const jumpBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-cov-jump]')]
+  const syncToggleLabel = (paused: boolean) => {
+    if (!toggleBtn) return
+    toggleBtn.setAttribute('aria-pressed', String(paused))
+    toggleBtn.setAttribute('aria-label', paused ? 'Play coverage animation' : 'Pause coverage animation')
+    const lbl = toggleBtn.querySelector('span')
+    if (lbl) lbl.textContent = paused ? 'Play' : 'Pause'
+  }
+  jumpBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.covJump
+      jumpBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+      if (target === 'fail') ctrl.jumpTo({ step: 2 }, 'problem')
+      else ctrl.jumpTo({ step: 5 }, 'ok')
+      syncToggleLabel(true)
+    })
+  })
+  toggleBtn?.addEventListener('click', () => {
+    jumpBtns.forEach((b) => b.removeAttribute('aria-pressed'))
+    if (ctrl.isPaused()) ctrl.resume()
+    else ctrl.pause()
+    syncToggleLabel(ctrl.isPaused())
   })
 </script>

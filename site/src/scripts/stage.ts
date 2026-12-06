@@ -90,8 +90,18 @@ type Options = {
   loopPauseMs?: number
 }
 
-export function stage(root: HTMLElement, opts: Options) {
+export type StageController = {
+  pause: () => void
+  resume: () => void
+  isPaused: () => boolean
+  jumpTo: (attrs: Attrs, mark?: string) => void
+  replay: () => void
+}
+
+export function stage(root: HTMLElement, opts: Options): StageController {
   let state: 'idle' | 'playing' | 'done' = 'idle'
+  let paused = false
+  let inView = false
   let ctl: AbortController | null = null
   const keys = new Set([...Object.keys(opts.initial), ...Object.keys(opts.poster)])
   const clear = () => { for (const k of keys) delete root.dataset[k]; delete root.dataset.mark }
@@ -114,7 +124,7 @@ export function stage(root: HTMLElement, opts: Options) {
 
   async function play() {
     if (reducedQuery.matches) return toPoster()
-    if (state !== 'playing') return
+    if (state !== 'playing' || paused) return
     ctl = new AbortController()
     const act = new Act(root, ctl.signal, render)
     try {
@@ -143,21 +153,75 @@ export function stage(root: HTMLElement, opts: Options) {
 
   reducedQuery.addEventListener('change', () => {
     stop()
+    paused = false
     if (reducedQuery.matches) toPoster()
     else toInitial()
   })
 
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
-      if (e.intersectionRatio >= 0.55 && state === 'idle') {
-        // Hold the opening frame for a moment so it reads before it changes.
-        state = 'playing'
-        void document.fonts.ready.then(play)
-      } else if (!e.isIntersecting && state !== 'idle' && !reducedQuery.matches) {
-        stop()
-        toInitial()
+      if (e.intersectionRatio >= 0.55) {
+        inView = true
+        if (!paused && state === 'idle') {
+          // Hold the opening frame for a moment so it reads before it changes.
+          state = 'playing'
+          void document.fonts.ready.then(play)
+        }
+      } else if (!e.isIntersecting) {
+        inView = false
+        if (!paused && state !== 'idle' && !reducedQuery.matches) {
+          stop()
+          toInitial()
+        }
       }
     }
   }, { threshold: [0, 0.55] })
   io.observe(root)
+
+  const pause = () => {
+    paused = true
+    stop()
+  }
+
+  const replay = () => {
+    paused = false
+    stop()
+    if (reducedQuery.matches) {
+      toPoster()
+      return
+    }
+    reset(opts.initial)
+    state = 'playing'
+    void document.fonts.ready.then(play)
+  }
+
+  const resume = () => {
+    paused = false
+    if (reducedQuery.matches) return
+    if (state === 'done' && !opts.loop) {
+      replay()
+      return
+    }
+    if (inView || state === 'idle' || opts.loop) {
+      reset(opts.initial)
+      state = 'playing'
+      void document.fonts.ready.then(play)
+    }
+  }
+
+  const jumpTo = (attrs: Attrs, mark?: string) => {
+    paused = true
+    stop()
+    reset(attrs)
+    if (mark) root.dataset.mark = mark
+    state = 'done'
+  }
+
+  return {
+    pause,
+    resume,
+    isPaused: () => paused,
+    jumpTo,
+    replay,
+  }
 }
