@@ -107,7 +107,6 @@ const steps = [
             <BrowserWindow url="how-memory-works/index.html" class="how-bw">
               <div class="topbar">
                 <div class="logo">How Memory Works <span>course</span></div>
-                <span class="btn" data-variant="outline" data-size="sm">Flashcards <span class="fc-due">4</span></span>
                 <span class="btn" data-variant="outline" data-size="sm">Glossary</span>
               </div>
               <div class="scroll">
@@ -132,6 +131,12 @@ const steps = [
                     <div class="h">Applying it to real study</div>
                   </div>
                 </div>
+              </div>
+              <div class="bnav">
+                <span class="bnav-tab is-active"><span class="bnav-ic"><P name="learn" size={17} /></span><span>Learn</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="review" size={17} /><span class="bnav-badge">2</span></span><span>Review Quiz</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="cards" size={17} /><span class="bnav-badge">4</span></span><span>Flashcards</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="playground" size={17} /></span><span>Playground</span></span>
               </div>
             </BrowserWindow>
           </div>
@@ -287,7 +292,7 @@ const steps = [
   .how-browser-layer {
     opacity: 0; transform: translateY(18px) scale(0.98); pointer-events: none;
   }
-  .how-browser-layer :global(.how-bw) { position: absolute; left: 32px; right: 32px; top: 32px; height: 560px; }
+  .how-browser-layer :global(.how-bw) { position: absolute; left: 32px; right: 32px; top: 28px; height: 484px; }
   .how-browser-layer .topbar {
     position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 50px;
     display: flex; align-items: center; gap: 8px; padding: 0 18px;
@@ -351,7 +356,7 @@ const steps = [
     .how-sticky { position: static; order: -1; }
     .how-well { height: 480px; }
     .how-agent-layer { padding: 16px; }
-    .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; }
+    .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; height: 448px; }
     .how-rail-wrap { padding-left: 0; }
     .how-rail { display: none; }
     .how-steps { gap: 8px; padding-bottom: 0; }

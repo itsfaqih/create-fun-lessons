@@ -336,3 +336,25 @@
   background: color-mix(in oklab, var(--uc) 14%, var(--card));
   color: var(--foreground); border-color: var(--uc);
 }
+
+/* Bottom navigation bar miniature, matching template.html */
+.cfl .bnav {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 54px; padding: 0 6px;
+  background: color-mix(in oklab, var(--background) 90%, transparent); backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+}
+.cfl .bnav-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--muted-foreground); font-size: 10.5px; font-weight: 500; line-height: 1.15;
+}
+.cfl .bnav-tab.is-active { color: var(--foreground); font-weight: 600; }
+.cfl .bnav-ic {
+  position: relative; display: grid; place-items: center; width: 38px; height: 24px; border-radius: 99px;
+}
+.cfl .bnav-tab.is-active .bnav-ic { background: color-mix(in oklab, var(--primary) 12%, transparent); }
+.cfl .bnav-badge {
+  position: absolute; top: -2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 99px;
+  background: var(--primary); color: var(--primary-foreground); font-size: 9.5px; font-weight: 600; line-height: 15px;
+  text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--background);
+}

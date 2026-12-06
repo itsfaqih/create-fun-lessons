@@ -41,9 +41,19 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
 
     expect(c.q('.overall > span').textContent).toBe('0 / 3 lessons')
     expect(c.app.textContent).not.toMatch(/\bXP\b|\bstreak\b/i)
-    expect(c.q('#pg-open')).not.toBeNull()
+    expect(c.qa('#bnav .bnav-tab').map(b => b.textContent.trim())).toEqual([
+      'Learn',
+      'Review Quiz',
+      'Flashcards',
+      'Playground',
+    ])
+    expect(c.q('#bnav [data-nav="learn"]').getAttribute('aria-current')).toBe('page')
+    expect(c.q('.topbar #fc-open')).toBeNull()
+    expect(c.q('#review-open')).toBeNull()
+    expect(c.q('#pg-open')).toBeNull()
 
     c.click('[data-lesson="u1l1"]')
+    expect(c.q('#bnav').hidden).toBe(true)
     c.click('#cta')
     expect(c.q('.panel h3').textContent).toBe('A2')
 
@@ -69,6 +79,7 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     c.cfl.leaveLesson()
     await onPop
     await c.waitForFrame()
+    expect(c.q('#bnav').hidden).toBe(false)
     expect(c.q('.overall > span').textContent).toBe('2 / 3 lessons')
 
     c.win.confirm = () => true
@@ -194,5 +205,165 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     expect(weakOnly.state().L.queue.length).toBe(1)
     expect(weakOnly.q('.panel h3').textContent).toBe('Weak question')
     expect(weakOnly.errors).toEqual([])
+  })
+
+  test('4-tab bottom bar switches views with single-entry history, keyboard support, empty states, and zero overlap across viewports and themes', async () => {
+    const c = await mountCourse({
+      glossary: [['Route', 'Maps an HTTP path to a handler.']],
+      units: [{
+        id: 'u1',
+        title: 'Unit 1',
+        blurb: 'Routing',
+        color: '#1f9d6b',
+        dark: '#157a52',
+        lessons: [{
+          id: 'u1l1',
+          title: 'Routes',
+          recap: 'Done.',
+          flashcards: [
+            ['What maps a path?', 'A router entry.'],
+            ['Second card', 'Second back.'],
+          ],
+          cards: [
+            { t: 'learn', h: 'Intro', body: '<p>See <span class="g-term" data-term="Route">route</span>.</p>' },
+            {
+              t: 'mcq',
+              q: 'Which checks the <span class="g-term" data-term="Route">route</span>?',
+              o: ['Router', 'Logger', 'Cache'],
+              a: 0,
+              wrong: { 1: 'Logger only records requests.' },
+              why: 'Router matches the path.',
+            },
+          ],
+        }],
+      }],
+      playgrounds: [{
+        id: 'pg-1',
+        title: 'Addition lab',
+        unit: 'u1',
+        summary: 'Practice sums.',
+        spec: { kind: 'arithmetic', ops: ['+'], bases: [10], defaultBase: 10, maxDigits: 3, initial: { a: '12', b: '34', op: '+', base: 10 } },
+      }],
+    })
+
+    // Seed 1 completed lesson with 1 due quiz in Box 0 so both Review Quiz and Flashcards show live due badges
+    const qId = c.cfl.QUIZ_ITEMS[0].id
+    c.cfl.setS({ done: { u1l1: true }, cur: null, sr: { [qId]: [0, 0] } })
+    c.cfl.renderHome()
+
+    expect(c.q('#bnav').hidden).toBe(false)
+    expect(c.q('[data-nav="review"] .bnav-badge').textContent).toBe('1')
+    expect(c.q('[data-nav="flashcards"] .bnav-badge').textContent).toBe('2')
+    expect(c.q('[data-nav="playground"] .bnav-badge').hidden).toBe(true)
+
+    // Switch across all 4 tabs; single-entry browser history returns to Learn in one Back step
+    c.click('[data-nav="review"]')
+    expect(c.state().L.mode).toBe('review')
+    expect(c.q('[data-nav="review"]').getAttribute('aria-current')).toBe('page')
+    expect(c.q('[data-nav="learn"]').hasAttribute('aria-current')).toBe(false)
+
+    c.click('.opt[data-i="1"]')
+    c.click('#cta')
+    expect(c.state().L.phase).toBe('probe')
+    for (const [vp, theme] of [
+      [VIEWPORTS.narrow, 'light'],
+      [VIEWPORTS.mobile, 'dark'],
+      [VIEWPORTS.desktop, 'dark'],
+    ]) {
+      c.setViewport(vp)
+      c.setTheme(theme)
+      expect(c.auditLayout()).toEqual([])
+    }
+
+    // Open glossary popover inside Review and confirm it avoids #bnav
+    c.click('.panel h3 .g-term')
+    const popRect = c.q('#g-pop').getBoundingClientRect()
+    const bnavRect = c.q('#bnav').getBoundingClientRect()
+    expect(popRect.bottom).toBeLessThanOrEqual(bnavRect.top + 1)
+
+    // Keyboard navigation on #bnav (arrows move focus without triggering Review or Flashcard actions)
+    const revTab = c.q('[data-nav="review"]')
+    revTab.focus()
+    c.press('ArrowRight', { target: revTab })
+    expect(c.doc.activeElement).toBe(c.q('[data-nav="flashcards"]'))
+    c.click('[data-nav="flashcards"]')
+    expect(c.state().F).not.toBeNull()
+    expect(c.q('[data-nav="flashcards"]').getAttribute('aria-current')).toBe('page')
+
+    // Flip flashcard and check #fc-footer never overlaps #bnav; ArrowLeft inside #bnav does not rate card
+    c.click('#fc-flip')
+    expect(c.q('#fc-card').classList.contains('is-flipped')).toBe(true)
+    const fcTab = c.q('[data-nav="flashcards"]')
+    fcTab.focus()
+    c.press('ArrowLeft', { target: fcTab })
+    expect(c.doc.activeElement).toBe(c.q('[data-nav="review"]'))
+    expect(c.state().F.pos).toBe(0)
+    for (const [vp, theme] of [
+      [VIEWPORTS.narrow, 'light'],
+      [VIEWPORTS.mobile, 'dark'],
+      [VIEWPORTS.desktop, 'light'],
+    ]) {
+      c.setViewport(vp)
+      c.setTheme(theme)
+      expect(c.auditLayout()).toEqual([])
+    }
+
+    c.click('[data-nav="playground"]')
+    expect(c.state().P).not.toBeNull()
+    expect(c.q('[data-nav="playground"]').getAttribute('aria-current')).toBe('page')
+    expect(c.auditLayout()).toEqual([])
+
+    // Open glossary sidebar above #bnav
+    c.click('#g-open')
+    expect(c.q('#g-sidebar').hidden).toBe(false)
+    c.click('#g-close')
+
+    // Single browser Back pops back to Learn regardless of how many tabs were visited
+    const onPop = new Promise(resolve => c.win.addEventListener('popstate', resolve, { once: true }))
+    c.win.history.back()
+    await onPop
+    await c.waitForFrame()
+    expect(c.state().L).toBeNull()
+    expect(c.state().F).toBeNull()
+    expect(c.state().P).toBeNull()
+    expect(c.q('[data-nav="learn"]').getAttribute('aria-current')).toBe('page')
+    expect(c.auditLayout()).toEqual([])
+    expect(c.errors).toEqual([])
+    await c.unmount()
+
+    // Course with no quizzes, no flashcards, and no playgrounds shows helpful empty states instead of dead buttons
+    const bare = await mountCourse({
+      units: [{
+        id: 'u1',
+        title: 'Unit 1',
+        blurb: 'Reading only',
+        color: '#1f9d6b',
+        dark: '#157a52',
+        lessons: [{
+          id: 'u1l1',
+          title: 'Notes',
+          recap: 'Done.',
+          cards: [{ t: 'learn', h: 'Only reading', body: '<p>Plain text.</p>' }],
+        }],
+      }],
+    })
+    for (const [tab, heading] of [
+      ['review', 'No review quizzes in this course'],
+      ['flashcards', 'No flashcards in this course'],
+      ['playground', 'No playgrounds in this course'],
+    ]) {
+      const btn = bare.q(`[data-nav="${tab}"]`)
+      expect(btn.dataset.empty).toBe('true')
+      btn.click()
+      expect(bare.q('.done h2').textContent).toBe(heading)
+      expect(bare.q(`[data-nav="${tab}"]`).getAttribute('aria-current')).toBe('page')
+      expect(bare.auditLayout()).toEqual([])
+      const backPop = new Promise(resolve => bare.win.addEventListener('popstate', resolve, { once: true }))
+      bare.click('#empty-learn')
+      await backPop
+      await bare.waitForFrame()
+      expect(bare.q('[data-nav="learn"]').getAttribute('aria-current')).toBe('page')
+    }
+    expect(bare.errors).toEqual([])
   })
 })

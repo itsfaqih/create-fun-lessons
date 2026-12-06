@@ -223,6 +223,15 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
           if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push('probe CTA stays Check while disabled')
         }
       }
+      const bn = doc.getElementById('bnav')
+      if (root === doc.body && bn && !bn.hidden) {
+        const br = bn.getBoundingClientRect()
+        if (br.left < -1 || br.right > vw + 1) issues.push(`bottom bar overflows horizontally (${Math.round(br.left)}..${Math.round(br.right)} in ${vw})`)
+        if (br.bottom > vh + 1) issues.push(`bottom bar extends past viewport bottom (${Math.round(br.bottom)} > ${vh})`)
+        if (ft && ft.getBoundingClientRect().bottom > br.top + 1) {
+          issues.push(`sticky footer overlaps bottom bar (${Math.round(ft.getBoundingClientRect().bottom)} > ${Math.round(br.top)})`)
+        }
+      }
       return issues
     },
     async unmount() {

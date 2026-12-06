@@ -74,6 +74,13 @@ const DESKTOP_AUDIT = `(async () => {
         if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push(lbl + ': probe CTA stays Check while disabled')
       }
     }
+    const bn = document.getElementById('bnav')
+    if (root === document.body && bn && !bn.hidden) {
+      const br = bn.getBoundingClientRect()
+      if (br.left < -1 || br.right > vw + 1) issues.push(lbl + ': bottom bar overflows horizontally')
+      if (br.bottom > vh + 1) issues.push(lbl + ': bottom bar extends past viewport bottom')
+      if (ft && ft.getBoundingClientRect().bottom > br.top + 1) issues.push(lbl + ': sticky footer overlaps bottom bar')
+    }
   }
   S = fresh(); save(); renderHome()
   checkState('home')
@@ -89,6 +96,8 @@ const DESKTOP_AUDIT = `(async () => {
   let checkedPop = false, probedOnce = false
   for (const lesson of ALL) {
     startLesson(lesson.id)
+    const bnDuring = document.getElementById('bnav')
+    if (bnDuring && !bnDuring.hidden) issues.push(lesson.id + ': bottom bar visible inside active lesson')
     checkState(lesson.id + ' start')
     if (!checkedPop) {
       const gt = document.querySelector('.panel .g-term')

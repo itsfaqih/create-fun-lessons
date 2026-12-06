@@ -26,12 +26,12 @@ const jsVal = v => JSON.stringify(v, null, 1).replace(/<(\/script|!--)/gi, '\\u0
 
 const CFL_BRIDGE = `
 window.__CFL__ = {
-  get state() { return { S, L, F, P, SIDEBAR, POP }; },
+  get state() { return { S, L, F, P, EMPTY_TAB, SIDEBAR, POP }; },
   setS(v) { S = v; save(); },
-  I, GLOSSARY, FLASHCARDS, AUTHORED_FC, GLOSSARY_FC, QUIZ_ITEMS, PLAYGROUNDS_LIST, ANIM_RUNNERS, ALL,
+  I, NAV_TABS, GLOSSARY, FLASHCARDS, AUTHORED_FC, GLOSSARY_FC, QUIZ_ITEMS, PLAYGROUNDS_LIST, ANIM_RUNNERS, ALL,
   fresh, encode, decode, restoreFrom, evalLogic, evalLogicTable, canWireGate,
   computeArithWork, diagnoseArithAnswer, buildMachineSvg, wireTerms, renderHome, renderCard,
-  showHome, leaveLesson, leaveFlashcards, leavePlayground, openSidebar, closeSidebar, closePop,
+  showHome, openTab, syncBottomNav, leaveLesson, leaveFlashcards, leavePlayground, openSidebar, closeSidebar, closePop,
   startLesson, startReview, startFlashcards, startPlayground, flipCard, rateCard, auditSvgs,
 };
 `

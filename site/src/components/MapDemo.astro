@@ -10,6 +10,7 @@ import P from './ProductIcon.astro'
     <BrowserWindow url="how-memory-works/index.html" class="map-win">
       <div class="topbar">
         <div class="logo">How Memory Works <span>course</span></div>
+        <span class="btn" data-variant="outline" data-size="sm">Glossary</span>
       </div>
       <div class="scroll">
         <div class="unit">
@@ -34,6 +35,12 @@ import P from './ProductIcon.astro'
           </div>
         </div>
       </div>
+      <div class="bnav">
+        <span class="bnav-tab is-active"><span class="bnav-ic"><P name="learn" size={17} /></span><span>Learn</span></span>
+        <span class="bnav-tab"><span class="bnav-ic"><P name="review" size={17} /><span class="bnav-badge">2</span></span><span>Review Quiz</span></span>
+        <span class="bnav-tab"><span class="bnav-ic"><P name="cards" size={17} /></span><span>Flashcards</span></span>
+        <span class="bnav-tab"><span class="bnav-ic"><P name="playground" size={17} /></span><span>Playground</span></span>
+      </div>
     </BrowserWindow>
   </div>
 </div>
@@ -41,7 +48,7 @@ import P from './ProductIcon.astro'
 <style is:global>
   .map-well { height: 540px; }
   .map-stage { position: absolute; inset: 0; overflow: hidden; }
-  .map-stage .map-win { position: absolute; left: 48px; right: 48px; top: 48px; height: 640px; }
+  .map-stage .map-win { position: absolute; left: 48px; right: 48px; top: 36px; height: 472px; }
 
   .map-stage .topbar {
     position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 20px;
@@ -76,7 +83,7 @@ import P from './ProductIcon.astro'
 
   @media (max-width: 560px) {
     .map-well { height: 500px; border-radius: 20px; }
-    .map-stage .map-win { left: 20px; right: 20px; top: 24px; }
+    .map-stage .map-win { left: 20px; right: 20px; top: 24px; height: 452px; }
     .map-stage .topbar { padding: 0 14px; }
     .map-stage .scroll { left: 14px; right: 14px; }
   }

@@ -2142,14 +2142,14 @@ test('flashcards review deck flips, reschedules with Leitner boxes, falls back t
   assert.equal(lessons(root, 'build', 'course').code, 0)
 
   await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
-    // 1. Check 360px and 400px topbar fit and initial due count (8)
+    // 1. Check 360px and 400px bottom bar fit and initial due count (8)
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 860, deviceScaleFactor: 1, mobile: false })
     const home360 = await evalJs(`(() => {
       const w = document.documentElement.clientWidth
       const sw = document.documentElement.scrollWidth
-      const btn = document.getElementById('fc-open')
-      const due = document.querySelector('#fc-open .fc-due')?.textContent
-      const topOut = [...document.querySelectorAll('.topbar *')].filter(el => {
+      const btn = document.querySelector('[data-nav="flashcards"]')
+      const due = document.querySelector('[data-nav="flashcards"] .bnav-badge')?.textContent
+      const topOut = [...document.querySelectorAll('.topbar *, #bnav *')].filter(el => {
         const r = el.getBoundingClientRect()
         return r.width > 0 && (r.left < -1 || r.right > w + 1)
       }).length
@@ -2163,7 +2163,7 @@ test('flashcards review deck flips, reschedules with Leitner boxes, falls back t
 
     // 2. Open Flashcards -> pushes history -> Space flips -> Again requeues -> Got it schedules -> reload persists
     const flow = await evalJs(`(() => {
-      document.getElementById('fc-open').click()
+      document.querySelector('[data-nav="flashcards"]').click()
       const hasHist = !!history.state?.flash
       const frontBefore = document.getElementById('fc-card').classList.contains('is-flipped')
       document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
@@ -2219,12 +2219,12 @@ test('flashcards review deck flips, reschedules with Leitner boxes, falls back t
     // Reload persists due count (7) in localStorage, then finish due deck + reset
     await send('Page.reload')
     for (let i = 0; i < 100; i++) {
-      if (await evalJs("document.readyState === 'complete' && !!document.getElementById('fc-open')")) break
+      if (await evalJs("document.readyState === 'complete' && !!document.querySelector('[data-nav=\"flashcards\"]')")) break
       await sleep(50)
     }
     const afterReload = await evalJs(`(() => {
-      const dueReload = document.querySelector('#fc-open .fc-due')?.textContent
-      document.getElementById('fc-open').click()
+      const dueReload = document.querySelector('[data-nav="flashcards"] .bnav-badge')?.textContent
+      document.querySelector('[data-nav="flashcards"]').click()
       while (F && F.pos < F.queue.length) {
         flipCard()
         rateCard(true)
@@ -2288,8 +2288,8 @@ test('flashcards review deck flips, reschedules with Leitner boxes, falls back t
   assert.equal(lessons(fbRoot, 'build', 'course').code, 0)
   await withChrome(join(fbDir, 'index.html'), async ({ evalJs }) => {
     const res = await evalJs(`(() => {
-      const due = document.querySelector('#fc-open .fc-due')?.textContent
-      document.getElementById('fc-open').click()
+      const due = document.querySelector('[data-nav="flashcards"] .bnav-badge')?.textContent
+      document.querySelector('[data-nav="flashcards"]').click()
       const fronts = F.queue.map(c => c.front)
       return { due, fronts }
     })()`)
@@ -3235,8 +3235,8 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
         const home = await evalJs(`(() => {
           document.documentElement.classList.toggle('dark', ${dark})
           showHome()
-          const rv = document.getElementById('review-open')
-          const topOut = [...document.querySelectorAll('.topbar *')].filter(el => {
+          const rv = document.querySelector('[data-nav="review"]')
+          const topOut = [...document.querySelectorAll('.topbar *, #bnav *')].filter(el => {
             const r = el.getBoundingClientRect()
             return r.width && (r.right > ${vw} + 1 || r.left < -1)
           }).length
@@ -3250,7 +3250,7 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
           }
         })()`)
         assert.equal(home.hasReview, true)
-        assert.match(home.text, /Review quiz/)
+        assert.match(home.text, /Review Quiz/)
         assert.equal(home.topOut, 0)
         assert.equal(home.rvOk, true)
         assert.equal(home.sw <= vw, true)
@@ -3287,13 +3287,13 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
         srTotal: srKeys.length,
         dueCount,
         box1Count,
-        badge: document.querySelector('#review-open .review-due')?.textContent,
+        badge: document.querySelector('[data-nav="review"] .bnav-badge')?.textContent,
       }
     })()`)
     assert.equal(afterU1L1.srTotal, 4)
     assert.equal(afterU1L1.dueCount, 1)
     assert.equal(afterU1L1.box1Count, 3)
-    assert.equal(afterU1L1.badge, '1 due')
+    assert.equal(afterU1L1.badge, '1')
 
     // 3. Start u1l2 partially so S.cur exists, then open Review -> S.cur preserved, wrong shows Repeat lesson
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 860, deviceScaleFactor: 1, mobile: false })
@@ -3301,7 +3301,7 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
       startLesson('u1l2')
       document.getElementById('cta').click() // now S.cur = { id: 'u1l2', pos: 1 }
       showHome()
-      document.getElementById('review-open').click()
+      document.querySelector('[data-nav="review"]').click()
       const inReview = L.mode === 'review' && L.scope === 'due'
       const curPreserved = S.cur?.id === 'u1l2' && S.cur?.pos === 1
       const kicker = document.querySelector('.kicker')?.textContent
@@ -3363,18 +3363,18 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
 
     await send('Page.reload')
     for (let i = 0; i < 40; i++) {
-      if (await evalJs("document.readyState === 'complete' && !!document.getElementById('review-open')")) break
+      if (await evalJs("document.readyState === 'complete' && !!document.querySelector('[data-nav=\"review\"]')")) break
       await sleep(50)
     }
     const afterReload = await evalJs(`(() => {
-      const cardText = document.getElementById('review-open').textContent
-      document.getElementById('review-open').click()
+      const badgeAfterReload = document.querySelector('[data-nav="review"] .bnav-badge')?.textContent || null
+      document.querySelector('[data-nav="review"]').click()
       const emptyHead = document.querySelector('.done h2')?.textContent
       const emptySub = document.querySelector('.done p')?.textContent
       const altText = document.getElementById('sr-alt')?.textContent
-      return { cardText, emptyHead, emptySub, altText, boxAfterReload: S.sr[${JSON.stringify(passReview.srId)}]?.[0] }
+      return { badgeAfterReload, emptyHead, emptySub, altText, boxAfterReload: S.sr[${JSON.stringify(passReview.srId)}]?.[0] }
     })()`)
-    assert.match(afterReload.cardText, /All caught up/)
+    assert.equal(afterReload.badgeAfterReload, null)
     assert.equal(afterReload.emptyHead, 'All caught up')
     assert.match(afterReload.emptySub, /Next review in 1 day/)
     assert.equal(afterReload.altText, 'Practice learned quizzes')
@@ -5352,7 +5352,15 @@ test('playgrounds: build, check, init --from round-trip for all 4 kinds and inli
   assert.deepEqual(pageData(join(bareDir, 'index.html')).PLAYGROUNDS ?? [], [])
   if (CHROME) {
     await withChrome(join(bareDir, 'index.html'), async ({ evalJs }) => {
-      assert.equal(await evalJs("!!document.getElementById('pg-open')"), false)
+      const emptyPg = await evalJs(`(() => {
+        const btn = document.querySelector('[data-nav="playground"]')
+        const emptyAttr = btn?.dataset.empty
+        btn?.click()
+        return { emptyAttr, heading: document.querySelector('.done h2')?.textContent, hasFig: !!document.getElementById('pg-fig') }
+      })()`)
+      assert.equal(emptyPg.emptyAttr, 'true')
+      assert.equal(emptyPg.heading, 'No playgrounds in this course')
+      assert.equal(emptyPg.hasFig, false)
     })
   }
 
@@ -5467,7 +5475,7 @@ test('arithmetic playground in Chrome: custom problem, carry diagnostic, solutio
 
   await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
     const out = await evalJs(`(() => {
-      document.getElementById('pg-open').click()
+      document.querySelector('[data-nav="playground"]').click()
       const openedState = !!history.state?.playground && !!document.getElementById('pg-fig')
       document.getElementById('pg-quit').click()
       return { openedState }
@@ -5475,13 +5483,13 @@ test('arithmetic playground in Chrome: custom problem, carry diagnostic, solutio
     assert.equal(out.openedState, true)
     await sleep(80)
     const homeAfterQuit = await evalJs(`({
-      backHome: !!document.getElementById('pg-open'),
+      backHome: document.querySelector('[data-nav="learn"]')?.getAttribute('aria-current') === 'page',
       hasDone: Object.keys(S.done).length === 0,
     })`)
     assert.equal(homeAfterQuit.backHome, true)
     assert.equal(homeAfterQuit.hasDone, true)
 
-    await evalJs("document.getElementById('pg-open').click()")
+    await evalJs("document.querySelector('[data-nav=\"playground\"]').click()")
 
     const setInput = (sel, val) => `(() => {
       const el = document.querySelector(${JSON.stringify(sel)})

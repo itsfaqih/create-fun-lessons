@@ -20,6 +20,7 @@
 :root{ --ok:oklch(.6 .15 155); --ok-soft:oklch(.6 .15 155 / 12%); --bad:var(--destructive); --bad-soft:oklch(.577 .245 27.325 / 10%);
   --warn:oklch(.75 .16 75); --warn-soft:oklch(.75 .16 75 / 14%); --code-bg:#0a0a0b; --code-text:#e6e9f2; --code-line:oklch(1 0 0 / 10%);
   --ok-text:oklch(.48 .13 155); --bad-text:oklch(.5 .2 27); --warn-text:oklch(.48 .14 70); --ok-fill:oklch(.52 .13 155); --bad-fill:oklch(.55 .22 27); --on-fill:#fff;
+  --bnav-h:60px; --bnav-offset:calc(var(--bnav-h) + env(safe-area-inset-bottom));
   --travel:cubic-bezier(.45,0,.1,1); --arrive:cubic-bezier(.25,.8,.25,1); interpolate-size:allow-keywords; }
 .dark{ --ok:oklch(.72 .16 155); --ok-soft:oklch(.72 .16 155 / 14%); --bad-soft:oklch(.704 .191 22.216 / 14%); --code-bg:#0a0a0b;
   --ok-text:oklch(.8 .15 155); --bad-text:oklch(.75 .16 22); --warn-text:oklch(.82 .14 75); --ok-fill:oklch(.78 .15 155); --bad-fill:oklch(.72 .17 22); --on-fill:oklch(.18 .02 155); }
@@ -44,7 +45,7 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .logo span{color:var(--muted-foreground)}
 
 /* home */
-.hero{padding:32px 0 8px}
+.hero{padding:24px 0 4px}
 .hero h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
 .hero p{margin:0;color:var(--muted-foreground)}
 .overall{display:flex;align-items:center;gap:12px;margin:20px 0 4px}
@@ -59,8 +60,6 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .resume b{display:block;font-weight:600}
 .resume>span:first-child{flex:1;min-width:0}
 .resume .hint{margin:0}
-.resume+.review-card{margin-top:10px}
-.review-due{flex:none;background:color-mix(in oklab,var(--primary) 12%,transparent);color:var(--primary);border:1px solid color-mix(in oklab,var(--primary) 28%,transparent);font-variant-numeric:tabular-nums}
 .kicker .sr-box{margin-left:auto;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .unit{margin:24px 0 0;background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);overflow:hidden;box-shadow:0 1px 2px oklch(0 0 0 / 5%)}
 .unit-head{padding:16px 16px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start}
@@ -101,11 +100,11 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .codebox{width:100%;font:13px/1.4 "Geist Mono",ui-monospace,monospace;background:var(--muted);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius);padding:10px;resize:vertical;word-break:break-all}
 .row{display:flex;align-items:center;gap:12px;margin:8px 0 16px}
 .row .hint{margin:0}
-.reset{display:block;margin:24px auto 64px}
+.reset{display:block;margin:20px auto 8px}
 
 /* lesson */
 .lesson{min-height:100dvh;display:flex;flex-direction:column}
-.lesson-top{display:flex;align-items:center;gap:12px;height:60px}
+.lesson-top{display:flex;align-items:center;gap:12px;height:56px}
 .lesson-top .progress,.lesson-top .spacer{flex:1}
 .lesson-top .progress>span{transition:width .45s var(--travel)}
 .panel{flex:1;padding:8px 0 24px;animation:in .24s var(--arrive)}
@@ -490,10 +489,8 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .g-list dd figcaption,.g-pop-def figcaption,.fc-body figcaption{font-size:12px;color:var(--muted-foreground);text-align:center;margin-top:4px}
 
 /* flashcards */
-.fc-trigger{gap:6px;flex:none}
-.fc-trigger svg,#fc-shuffle svg{width:16px;height:16px}
-.fc-due{background:var(--muted);color:var(--muted-foreground);border-radius:99px;min-width:18px;height:18px;padding:0 5px;font-size:11px;font-weight:600;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-@media (max-width:400px){.topbar .wrap{gap:6px}.fc-trigger,.g-trigger{padding:0 7px;gap:4px;font-size:12.5px}.fc-trigger svg,.g-trigger svg{width:14px;height:14px}.fc-due{min-width:16px;height:16px;font-size:10.5px;padding:0 4px}}
+#fc-shuffle svg{width:16px;height:16px}
+@media (max-width:400px){.topbar .wrap{gap:6px}.g-trigger{padding:0 7px;gap:4px;font-size:12.5px}.g-trigger svg{width:14px;height:14px}}
 .fc-filters{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 14px}
 .fc-filter{height:28px;padding:0 11px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font:500 12.5px/1 InterVariable,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
 .fc-filter:hover{color:var(--foreground);background:var(--accent)}
@@ -521,7 +518,6 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .fc-good,.fc-good:hover{background:var(--ok-fill);color:var(--on-fill)}
 .fc-done-actions{display:flex;flex-direction:column;gap:8px;width:100%;max-width:440px;margin-top:16px}
 /* Playground labs */
-.review-card+.pg-home-card,.resume+.pg-home-card{margin-top:10px}
 .pg-top-title{font-weight:600;font-size:15px;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-summary{color:var(--muted-foreground);font-size:15px;margin:0 0 14px}
 .pg-shell{margin:4px 0 16px}
@@ -578,11 +574,32 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .lg-bub{fill:var(--card);stroke:var(--border);stroke-width:1.25}
 .viz .is-hi .lg-bub{stroke:var(--uc,var(--primary));stroke-width:1.5}
 .viz .lg-id{font-family:"Geist Mono",ui-monospace,monospace;font-size:9.5px;fill:var(--muted-foreground);font-weight:500}
+/* bottom navigation */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;box-sizing:border-box;background:color-mix(in oklab,var(--background) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.bnav[hidden]{display:none !important}
+.bnav-inner{max-width:672px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(var(--bnav-h) - 1px);padding:0 6px}
+.bnav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;min-width:0;padding:4px 2px;border:0;background:none;color:var(--muted-foreground);cursor:pointer;font:500 11.5px/1.15 InterVariable,Inter,system-ui,sans-serif;transition:color .2s var(--arrive),scale .12s}
+.bnav-tab:hover{color:var(--foreground)}
+.bnav-tab:active{scale:.97}
+.bnav-tab:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:10px}
+.bnav-ic{position:relative;display:grid;place-items:center;width:44px;height:28px;border-radius:99px;transition:background-color .2s var(--arrive)}
+.bnav-ic svg{width:19px;height:19px;flex:none}
+.bnav-lbl{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bnav-tab.is-active{color:var(--foreground);font-weight:600}
+.bnav-tab.is-active .bnav-ic{background:color-mix(in oklab,var(--primary) 12%,transparent)}
+.bnav-tab[data-empty="true"]:not(.is-active) .bnav-ic{opacity:.58}
+.bnav-badge{position:absolute;top:-2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font-size:10px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--background)}
+.bnav-badge[hidden]{display:none !important}
+body.has-bnav main.wrap{padding-bottom:calc(var(--bnav-offset) + 28px)}
+body.has-bnav .lesson{padding-bottom:var(--bnav-offset);box-sizing:border-box}
+body.has-bnav .footer{bottom:var(--bnav-offset);padding:12px 0}
+body.has-bnav .fb{max-height:calc(44dvh - 56px);overflow-y:auto}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.fc-card.is-flipped .fc-front,.fc-card:not(.is-flipped) .fc-back{visibility:hidden}.fc-card.is-flipped .fc-inner,.fc-back{transform:none !important}.viz-replay{display:none !important}.viz .viz-animbar figcaption{text-align:center}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<nav id="bnav" class="bnav" aria-label="Course navigation" hidden></nav>
 <div id="g-backdrop" class="g-backdrop" hidden></div>
 <aside id="g-sidebar" class="g-sidebar" aria-label="Glossary" hidden>
   <div class="g-head">
@@ -823,6 +840,9 @@ const I={
   x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   book:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
   cards:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>',
+  learn:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2z"/><path d="M22 5a2 2 0 0 0-2-2h-5a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>',
+  review:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><path d="M9 12l2 2 4-4"/></svg>',
+  playground:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31L4.6 18.4A2 2 0 0 0 6.32 21.5h11.36a2 2 0 0 0 1.72-3.1L14 9.31V2"/><path d="M8.5 2h7"/><path d="M7.5 15h9"/></svg>',
   shuffle:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
   trophy:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>',
   ok:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M7 12.5 10.5 16 17 9"/></svg>',
@@ -835,6 +855,7 @@ const accepts=(c,v)=>{ const n=norm(v,c.lang); return c.accept.some(a=>{ const m
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const escAttr=s=>esc(String(s)).replace(/"/g,'&quot;');
 const app=document.getElementById('app');
+const bnav=document.getElementById('bnav');
 
 /* ---------- Glossary sidebar & inline term popovers ---------- */
 const plainText=s=>{ const t=document.createElement('template'); t.innerHTML=s; return (t.content.textContent||'').trim(); };
@@ -865,10 +886,10 @@ function srMeta(id){
 }
 function srRate(id,ok,hinted=false){
   S.sr=S.sr||{};
-  if(!ok){ S.sr[id]=[0,todayDay()]; save(); return {box:0,days:0}; }
-  if(hinted){ const cur=srMeta(id).box, box=Math.max(1,cur); S.sr[id]=[box,todayDay()+1]; save(); return {box,days:1}; }
+  if(!ok){ S.sr[id]=[0,todayDay()]; save(); syncBottomNav(); return {box:0,days:0}; }
+  if(hinted){ const cur=srMeta(id).box, box=Math.max(1,cur); S.sr[id]=[box,todayDay()+1]; save(); syncBottomNav(); return {box,days:1}; }
   const box=Math.min(FC_DAYS.length-1,srMeta(id).box+1), days=FC_DAYS[box];
-  S.sr[id]=[box,todayDay()+days]; save(); return {box,days};
+  S.sr[id]=[box,todayDay()+days]; save(); syncBottomNav(); return {box,days};
 }
 const srLearnedDue=()=>QUIZ_ITEMS.filter(q=>S.done[q.lessonId]&&srMeta(q.id).due);
 const srWeak=()=>QUIZ_ITEMS.filter(q=>S.done[q.lessonId]&&S.sr?.[q.id]?.[0]===0);
@@ -978,12 +999,15 @@ function scheduleHidePop(){
   POP.timer=setTimeout(()=>{ if(POP.mode==='hover') closePop(); },140);
 }
 function positionPop(anchor){
-  const r=anchor.getBoundingClientRect(), pw=gPop.offsetWidth, ph=gPop.offsetHeight;
+  const r=anchor.getBoundingClientRect();
   const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, pad=12, gap=8;
+  const bnavH=bnav&&!bnav.hidden?bnav.getBoundingClientRect().height:0, padBot=pad+bnavH;
+  gPop.style.maxHeight=bnavH?`min(72vh,${Math.max(120,Math.round(vh-pad-padBot))}px)`:'';
+  const pw=gPop.offsetWidth, ph=gPop.offsetHeight;
   const left=Math.max(pad,Math.min(r.left+r.width/2-pw/2,Math.max(pad,vw-pw-pad)));
   let top=r.bottom+gap;
-  if(top+ph>vh-pad && r.top-gap-ph>=pad) top=r.top-gap-ph;
-  top=Math.max(pad,Math.min(top,Math.max(pad,vh-ph-pad)));
+  if(top+ph>vh-padBot && r.top-gap-ph>=pad) top=r.top-gap-ph;
+  top=Math.max(pad,Math.min(top,Math.max(pad,vh-ph-padBot)));
   gPop.style.left=Math.round(left)+'px';
   gPop.style.top=Math.round(top)+'px';
 }
@@ -1080,12 +1104,12 @@ function renderHome(){
   closePop(); setAccent(null);
   const doneCount=ALL.filter(l=>S.done[l.id]).length;
   const nx=nextLesson();
-  let h=`<header class="topbar"><div class="wrap"><div class="logo">${COURSE.logoHtml}</div>${flashBtn()}${glossaryBtn('bar')}</div></header>
+  let h=`<header class="topbar"><div class="wrap"><div class="logo">${COURSE.logoHtml}</div>${glossaryBtn('bar')}</div></header>
   <main class="wrap"><section class="hero"><h1>${COURSE.heading}</h1>
     <p>${UNITS.length} unit${UNITS.length===1?'':'s'} · ${ALL.length} lesson${ALL.length===1?'':'s'} · ${COURSE.subtitle}</p>
     <div class="overall"><div class="progress" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="${ALL.length}" aria-valuenow="${doneCount}"><span style="width:${doneCount/ALL.length*100}%"></span></div><span>${doneCount} / ${ALL.length} lessons</span></div>
     <div class="saved ${CAN_STORE?'':'warn'}">${CAN_STORE?'Progress saves automatically on this device, even mid-lesson.':`This viewer blocks saving, so progress lasts only until you close it. ${COURSE.homeUrl?`<a href="${COURSE.homeUrl}" target="_blank" rel="noopener">Open the course in your browser</a> to save automatically, or copy`:'Open the page in a normal browser tab to save automatically, or copy'} your progress code below.`}</div>
-    ${resumeCard()}${reviewCard()}${playgroundCard()}</section>`;
+    ${resumeCard()}</section>`;
   UNITS.forEach((u,ui)=>{
     const ud=u.lessons.filter(l=>S.done[l.id]).length, ustarted=ud||u.lessons.some(l=>S.cur&&S.cur.id===l.id);
     h+=`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="unit-head"><small><i></i>Unit ${ui+1}</small><span class="badge" data-variant="secondary">${ud}/${u.lessons.length}</span><h2>${u.title}</h2><p>${u.blurb}</p>${ustarted?`<button class="btn ureset" data-variant="ghost" data-size="sm" data-reset-unit="${ui}">${I.undo}Reset unit</button>`:''}</div><div class="path">`;
@@ -1105,12 +1129,9 @@ function renderHome(){
     </details>
     ${doneCount||S.cur||(S.sr&&Object.keys(S.sr).length)||(S.fc&&Object.keys(S.fc).length)?'<button class="btn reset" data-variant="ghost" data-size="sm" id="reset">Reset progress</button>':''}</main>`;
   app.innerHTML=h;
-  wireFlashTrigger();
   wireGlossaryTrigger();
   app.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>startLesson(b.dataset.lesson));
   const rs=document.getElementById('resume'); if(rs) rs.onclick=()=>startLesson(S.cur.id);
-  const rv=document.getElementById('review-open'); if(rv) rv.onclick=()=>startReview(QUIZ_ITEMS.some(q=>S.done[q.lessonId])?'due':'all');
-  const pg=document.getElementById('pg-open'); if(pg) pg.onclick=()=>startPlayground(0);
   const msg=document.getElementById('msg');
   document.getElementById('copy').onclick=async()=>{
     const ta=document.getElementById('code');
@@ -1124,6 +1145,7 @@ function renderHome(){
   const r=document.getElementById('reset'); if(r) r.onclick=()=>{ if(confirm('Reset all progress?')){S=fresh();save();renderHome();} };
   app.querySelectorAll('[data-reset-lesson]').forEach(b=>b.onclick=()=>{ const l=ALL.find(x=>x.id===b.dataset.resetLesson); if(confirm(`Reset the lesson "${l.title}"?`)) resetLessons([l]); });
   app.querySelectorAll('[data-reset-unit]').forEach(b=>b.onclick=()=>{ const u=UNITS[+b.dataset.resetUnit]; if(confirm(`Reset every lesson in "${u.title}"?`)) resetLessons(u.lessons); });
+  syncBottomNav();
   if(nx && !S.cur){ const el=app.querySelector(`[data-lesson="${nx.id}"]`); if(el && doneCount) el.scrollIntoView({block:'center'}); }
 }
 /* Reset clears a lesson's done mark, half-finished run, and flashcard schedule; the rest of the course keeps its progress. */
@@ -1143,49 +1165,32 @@ function resumeCard(){
   if(!l) return '';
   return `<button class="resume" id="resume"><span><small>Continue where you left off</small><b>${l.title}</b><span class="hint">Card ${Math.min(S.cur.pos+1,S.cur.q.length)} of ${S.cur.q.length}</span></span><span class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
 }
-function reviewCard(){
-  if(!QUIZ_ITEMS.length) return '';
-  const learned=QUIZ_ITEMS.filter(q=>S.done[q.lessonId]), due=learned.filter(q=>srMeta(q.id).due);
-  let sub, badge='';
-  if(due.length){ sub=`${due.length} question${due.length===1?'':'s'} due from completed lessons`; badge=`<span class="badge review-due">${due.length} due</span>`; }
-  else if(learned.length){ const wait=Math.max(1,Math.min(...learned.map(q=>srMeta(q.id).dueDay))-todayDay()); sub=`All caught up · next review in ${wait}d`; }
-  else { sub=`Practice all ${QUIZ_ITEMS.length} quizzes, or finish a lesson to schedule reviews`; }
-  return `<button class="resume review-card" id="review-open"><span><small>Spaced repetition</small><b>Review quiz</b><span class="hint">${sub}</span></span>${badge}<span class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
-}
-function playgroundCard(){
-  if(!PLAYGROUNDS_LIST.length) return '';
-  const n=PLAYGROUNDS_LIST.length;
-  const sub=n===1?plainText(PLAYGROUNDS_LIST[0].summary):PLAYGROUNDS_LIST.map(p=>plainText(p.title)).join(' · ');
-  const badge=`<span class="badge" data-variant="secondary">${n} lab${n===1?'':'s'}</span>`;
-  return `<button class="resume pg-home-card" id="pg-open"><span><small>Interactive labs</small><b>Playground</b><span class="hint">${esc(sub)}</span></span>${badge}<span class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
-}
 
 /* ---------- Lesson player ---------- */
 let L=null, P=null;
 const drainCleanups=list=>{ if(list){ list.forEach(fn=>{try{fn();}catch(e){}}); list.length=0; } };
 function runCleanups(){ drainCleanups(L?.cleanup); drainCleanups(F?.cleanup); drainCleanups(P?.cleanup); }
 function startLesson(id,{restart=false}={}){
-  closePop(); closeSidebar(); runCleanups(); F=null; P=null;
+  closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; F=null; P=null;
   const lesson=ALL.find(l=>l.id===id);
   if(restart&&S.cur&&S.cur.id===id) S.cur=null;
   const cur=S.cur&&S.cur.id===id?S.cur:null;
   const queue = cur ? cur.q.map(([i,retry])=>({...lesson.cards[i],_i:i,_retry:!!retry})) : lesson.cards.map((c,i)=>({...c,_i:i}));
-  if(!history.state?.lesson){ try{history.pushState({lesson:1},'',location.href);}catch(e){} }
+  enterHistory('lesson');
   L={mode:'lesson',lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
   saveLesson();
   window.scrollTo(0,0); renderCard();
 }
 function startReview(scope='due'){
-  if(!QUIZ_ITEMS.length) return;
-  closePop(); closeSidebar(); runCleanups(); F=null; P=null;
-  if(!history.state?.review){ try{history.pushState({review:1},'',location.href);}catch(e){} }
+  if(!QUIZ_ITEMS.length) return startEmptyTab('review');
+  closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; F=null; P=null;
+  enterHistory('review');
   const deck=srDeckFor(scope);
   const queue=deck.map((q,i)=>({...q.card,_i:i,_srId:q.id,_lesson:q.lesson,_unit:q.unit}));
   L={mode:'review',scope,lesson:null,queue,pos:0,far:0,total:queue.length,firstTry:new Set(),missed:new Set(),missedLessons:new Map(),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
   window.scrollTo(0,0); renderCard();
 }
 function repeatLessonFromReview(lessonId){
-  if(history.state?.review){ try{history.replaceState({lesson:1},'',location.href);}catch(e){} }
   startLesson(lessonId,{restart:true});
 }
 function srFilterBar(){
@@ -1211,6 +1216,7 @@ function saveLesson(pos=L.pos){
 function progressPct(){ return L.queue.length?Math.min(100,(L.pos/L.queue.length)*100):100; }
 function renderCard(){
   runCleanups();
+  syncBottomNav();
   if(L.mode==='review'&&!L.queue.length){
     closePop(); setAccent(null);
     const learnedAny=QUIZ_ITEMS.some(q=>S.done[q.lessonId]);
@@ -3868,10 +3874,12 @@ function finish(){
   const bar=app.querySelector('.tile .progress>span'); bar.offsetWidth; bar.style.width=pct()+'%';
   const n=nextLesson();
   document.getElementById('cta').onclick=()=> n?startLesson(n.id):leaveLesson();
+  syncBottomNav();
 }
 function finishReview(){
   runCleanups();
   closePop(); setAccent(null);
+  syncBottomNav();
   const acc=L.total?Math.round(L.firstTry.size/L.total*100):100;
   const dueNow=srLearnedDue().length;
   const missed=[...L.missedLessons.values()];
@@ -3891,26 +3899,44 @@ function finishReview(){
   const rst=document.getElementById('sr-reset');
   if(rst) rst.onclick=()=>{ if(confirm('Reset all spaced repetition review schedules?')){ delete S.sr; save(); startReview('due'); } };
 }
-/* A lesson or flashcard session is one browser history entry above the map,
-   so the back button or gesture returns to the map instead of leaving the course. */
-function leaveLesson(){ if(history.state?.lesson||history.state?.review) history.back(); else showHome(); }
-function leaveFlashcards(){ if(history.state?.flash) history.back(); else showHome(); }
-function leavePlayground(){ if(history.state?.playground) history.back(); else showHome(); }
-function showHome(){ runCleanups(); L=null; F=null; P=null; save(); renderHome(); window.scrollTo(0,0); }
-addEventListener('popstate',e=>{ if((L&&!(L.mode==='review'?e.state?.review:e.state?.lesson))||(F&&!e.state?.flash)||(P&&!e.state?.playground)) showHome(); });
+/* A tab or lesson session holds one browser history entry above the map,
+   so the back button or gesture returns to Learn instead of leaving the course. */
+const SESSION_KEYS=['lesson','review','flash','playground'];
+const hasSessionHistory=()=>SESSION_KEYS.some(k=>history.state?.[k]);
+function enterHistory(kind){
+  if(history.state?.[kind]) return;
+  try{
+    if(hasSessionHistory()) history.replaceState({[kind]:1},'',location.href);
+    else history.pushState({[kind]:1},'',location.href);
+  }catch(e){}
+}
+function leaveToHome(){ if(hasSessionHistory()) history.back(); else showHome(); }
+function leaveLesson(){ leaveToHome(); }
+function leaveFlashcards(){ leaveToHome(); }
+function leavePlayground(){ leaveToHome(); }
+function showHome(){ runCleanups(); EMPTY_TAB=null; L=null; F=null; P=null; save(); renderHome(); window.scrollTo(0,0); }
+addEventListener('popstate',e=>{
+  const st=e.state||{};
+  if(st.review){ if(!(L&&L.mode==='review')&&EMPTY_TAB!=='review') startReview(QUIZ_ITEMS.some(q=>S.done[q.lessonId])?'due':'all'); return; }
+  if(st.flash){ if(!F&&EMPTY_TAB!=='flashcards') startFlashcards('due'); return; }
+  if(st.playground){ if(!P&&EMPTY_TAB!=='playground') startPlayground(0); return; }
+  if(st.lesson){ if(!(L&&L.mode==='lesson')) showHome(); return; }
+  if(L||F||P||EMPTY_TAB) showHome();
+});
 
 /* ---------- Playgrounds ---------- */
 function startPlayground(idxOrId=0){
-  if(!PLAYGROUNDS_LIST.length) return;
-  closePop(); closeSidebar(); runCleanups(); L=null; F=null;
+  if(!PLAYGROUNDS_LIST.length) return startEmptyTab('playground');
+  closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; L=null; F=null;
   const idx=typeof idxOrId==='number'?Math.max(0,Math.min(PLAYGROUNDS_LIST.length-1,idxOrId)):Math.max(0,PLAYGROUNDS_LIST.findIndex(p=>p.id===idxOrId));
-  if(!history.state?.playground){ try{history.pushState({playground:1},'',location.href);}catch(e){} }
+  enterHistory('playground');
   P={idx,cleanup:[]};
   window.scrollTo(0,0); renderPlayground();
 }
 function renderPlayground(){
   if(!P||!PLAYGROUNDS_LIST.length) return;
   closePop(); drainCleanups(P.cleanup);
+  syncBottomNav();
   const pg=PLAYGROUNDS_LIST[P.idx]||PLAYGROUNDS_LIST[0];
   const u=pg.unit?UNITS.find(x=>x.id===pg.unit):null;
   setAccent(u?.color||null);
@@ -3959,14 +3985,8 @@ function fcRate(card,ok){
   } else {
     S.fc[card.id]=[0,todayDay()];
   }
-  save();
+  save(); syncBottomNav();
 }
-function flashBtn(){
-  if(!FLASHCARDS.length) return '';
-  const due=FLASHCARDS.filter(c=>fcMeta(c.id).due).length;
-  return `<button class="btn fc-trigger" data-variant="outline" data-size="sm" id="fc-open">${I.cards}<span>Flashcards</span>${due?`<small class="fc-due">${due}</small>`:''}</button>`;
-}
-const wireFlashTrigger=()=>{ const b=document.getElementById('fc-open'); if(b) b.onclick=()=>startFlashcards(); };
 let F=null;
 function fcDeckFor(scope){
   if(scope==='due') return FLASHCARDS.filter(c=>fcMeta(c.id).due);
@@ -3976,9 +3996,9 @@ function fcDeckFor(scope){
   return FLASHCARDS;
 }
 function startFlashcards(scope='due'){
-  if(!FLASHCARDS.length) return;
-  closePop(); closeSidebar(); runCleanups(); L=null; P=null;
-  if(!history.state?.flash){ try{history.pushState({flash:1},'',location.href);}catch(e){} }
+  if(!FLASHCARDS.length) return startEmptyTab('flashcards');
+  closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; L=null; P=null;
+  enterHistory('flash');
   F={scope,queue:fcDeckFor(scope).map(c=>({...c})),pos:0,flipped:false,firstTry:new Set(),missed:new Set(),cleanup:[]};
   window.scrollTo(0,0); renderFlashcard();
 }
@@ -3993,6 +4013,7 @@ function renderFlashcard(){
   if(!F) return;
   closePop();
   drainCleanups(F.cleanup);
+  syncBottomNav();
   const total=F.queue.length, cur=total&&F.pos<total?F.queue[F.pos]:null;
   const pct=total?Math.min(100,Math.round((F.pos/total)*100)):100;
   const top=`<div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="fc-quit" aria-label="Back to map">${I.x}</button><button class="btn" data-variant="ghost" data-size="icon" id="fc-prev" aria-label="Previous card" title="Previous card" ${F.pos?'':'disabled'}>${I.back}</button><div class="progress" role="progressbar" aria-label="Flashcards progress" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>${cur?`<button class="btn" data-variant="ghost" data-size="icon" id="fc-shuffle" aria-label="Shuffle remaining" title="Shuffle remaining">${I.shuffle}</button>`:''}${glossaryBtn('icon')}</div>`;
@@ -4095,6 +4116,109 @@ function rateCard(ok){
   renderFlashcard();
 }
 
+/* ---------- Bottom navigation ---------- */
+const NAV_TABS=[
+  {id:'learn',label:'Learn',icon:'learn'},
+  {id:'review',label:'Review Quiz',icon:'review'},
+  {id:'flashcards',label:'Flashcards',icon:'cards'},
+  {id:'playground',label:'Playground',icon:'playground'},
+];
+const EMPTY_VIEWS={
+  review:{hist:'review',quitId:'quit',title:'Review Quiz',icon:'review',heading:'No review quizzes in this course',desc:'This course has read-only cards and no quiz questions to schedule.'},
+  flashcards:{hist:'flash',quitId:'fc-quit',title:'Flashcards',icon:'cards',heading:'No flashcards in this course',desc:'Add flashcards or glossary terms to build a spaced-repetition deck.'},
+  playground:{hist:'playground',quitId:'pg-quit',title:'Playground',icon:'playground',heading:'No playgrounds in this course',desc:'This course does not include standalone interactive labs.'},
+};
+let EMPTY_TAB=null;
+function currentNav(){
+  if(L&&L.mode==='lesson') return {tab:'learn',visible:false};
+  if((L&&L.mode==='review')||EMPTY_TAB==='review') return {tab:'review',visible:true};
+  if(F||EMPTY_TAB==='flashcards') return {tab:'flashcards',visible:true};
+  if(P||EMPTY_TAB==='playground') return {tab:'playground',visible:true};
+  return {tab:'learn',visible:true};
+}
+function navTabMeta(id){
+  if(id==='review'){
+    const empty=!QUIZ_ITEMS.length;
+    const due=empty?0:srLearnedDue().length;
+    return {empty,badge:due?String(due):null,badgeAria:due?`${due} due`:null};
+  }
+  if(id==='flashcards'){
+    const empty=!FLASHCARDS.length;
+    const due=empty?0:FLASHCARDS.filter(c=>fcMeta(c.id).due).length;
+    return {empty,badge:due?String(due):null,badgeAria:due?`${due} due`:null};
+  }
+  if(id==='playground') return {empty:!PLAYGROUNDS_LIST.length,badge:null,badgeAria:null};
+  return {empty:false,badge:null,badgeAria:null};
+}
+function initBottomNav(){
+  if(!bnav) return;
+  bnav.innerHTML=`<div class="bnav-inner">${NAV_TABS.map(t=>`<button type="button" class="bnav-tab" data-nav="${t.id}"><span class="bnav-ic">${I[t.icon]}<span class="bnav-badge" hidden></span></span><span class="bnav-lbl">${esc(t.label)}</span></button>`).join('')}</div>`;
+  bnav.querySelectorAll('.bnav-tab').forEach(btn=>btn.onclick=()=>openTab(btn.dataset.nav));
+  bnav.addEventListener('keydown',e=>{
+    const tabs=[...bnav.querySelectorAll('.bnav-tab')];
+    const i=tabs.indexOf(document.activeElement);
+    if(i<0) return;
+    let next=-1;
+    if(e.key==='ArrowRight') next=(i+1)%tabs.length;
+    else if(e.key==='ArrowLeft') next=(i-1+tabs.length)%tabs.length;
+    else if(e.key==='Home') next=0;
+    else if(e.key==='End') next=tabs.length-1;
+    if(next>=0){ e.preventDefault(); tabs[next].focus(); }
+  });
+}
+function syncBottomNav(){
+  if(!bnav) return;
+  const nav=currentNav();
+  bnav.hidden=!nav.visible;
+  document.body.classList.toggle('has-bnav',nav.visible);
+  bnav.querySelectorAll('.bnav-tab').forEach(btn=>{
+    const tab=NAV_TABS.find(t=>t.id===btn.dataset.nav);
+    const meta=navTabMeta(btn.dataset.nav);
+    const active=nav.visible&&nav.tab===btn.dataset.nav;
+    btn.classList.toggle('is-active',active);
+    if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
+    if(meta.empty) btn.dataset.empty='true'; else delete btn.dataset.empty;
+    const badgeEl=btn.querySelector('.bnav-badge');
+    if(badgeEl){ badgeEl.textContent=meta.badge||''; badgeEl.hidden=!meta.badge; }
+    const parts=[tab.label];
+    if(meta.badgeAria) parts.push(meta.badgeAria);
+    if(meta.empty) parts.push('none in this course');
+    if(parts.length>1) btn.setAttribute('aria-label',parts.join(', '));
+    else btn.removeAttribute('aria-label');
+  });
+}
+function startEmptyTab(id){
+  const cfg=EMPTY_VIEWS[id]; if(!cfg) return;
+  closePop(); closeSidebar(); runCleanups(); L=null; F=null; P=null; EMPTY_TAB=id;
+  enterHistory(cfg.hist); setAccent(null);
+  app.innerHTML=`<div class="lesson wrap">
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="${cfg.quitId}" aria-label="Back to Learn">${I.x}</button><span class="pg-top-title">${esc(cfg.title)}</span><div class="spacer"></div>${glossaryBtn('icon')}</div>
+    <div class="done"><div class="trophy">${I[cfg.icon]}</div><h2>${esc(cfg.heading)}</h2><p>${esc(cfg.desc)}</p><div class="fc-done-actions"><button type="button" class="btn cta" data-size="lg" id="empty-learn">Back to Learn</button></div></div></div>`;
+  document.getElementById(cfg.quitId).onclick=()=>openTab('learn');
+  document.getElementById('empty-learn').onclick=()=>openTab('learn');
+  wireGlossaryTrigger();
+  syncBottomNav();
+  window.scrollTo(0,0);
+}
+function openTab(id){
+  if(id==='learn'){
+    if(!L&&!F&&!P&&!EMPTY_TAB){ window.scrollTo({top:0,behavior:reduced()?'auto':'smooth'}); return; }
+    leaveToHome(); return;
+  }
+  if(id==='review'){
+    if((L&&L.mode==='review')||EMPTY_TAB==='review') return;
+    startReview(QUIZ_ITEMS.some(q=>S.done[q.lessonId])?'due':'all'); return;
+  }
+  if(id==='flashcards'){
+    if(F||EMPTY_TAB==='flashcards') return;
+    startFlashcards('due'); return;
+  }
+  if(id==='playground'){
+    if(P||EMPTY_TAB==='playground') return;
+    startPlayground(0);
+  }
+}
+
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(SIDEBAR.open){ e.preventDefault(); closeSidebar(); return; }
@@ -4102,8 +4226,9 @@ document.addEventListener('keydown',e=>{
     if(L?.phase==='probe'&&document.getElementById('fb-close')){ e.preventDefault(); document.getElementById('fb-close').click(); return; }
   }
   if(SIDEBAR.open) return;
+  const el=e.target instanceof Element?e.target:null;
+  if(el&&el.closest('#bnav')) return;
   if(F){
-    const el=e.target instanceof Element?e.target:null;
     if(el&&el.matches('input,textarea')) return;
     if(F.queue.length&&F.pos<F.queue.length){
       if(F.flipped&&(e.key==='1'||e.key==='ArrowLeft')){ e.preventDefault(); document.getElementById('fc-again')?.click(); return; }
@@ -4113,7 +4238,6 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(!L || !document.getElementById('cta')) return;
-  const el=e.target instanceof Element?e.target:null;
   if(el&&(el.matches('textarea,select')||el.closest('.viz-ix'))) return;
   if(el&&el.matches('input')&&el.type!=='range'){ if(e.key==='Enter'){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } } return; }
   if(e.key>='1'&&e.key<='9'&&!(el&&el.matches('input'))){
@@ -4122,6 +4246,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.slot,.g-term,.viz-ix,.viz-hit,.fc-filter,.repeat-lesson,#sr-shuffle,#g-open')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
 });
+initBottomNav();
 renderHome();
 
 /* ---------- Self-check ---------- */
@@ -4219,8 +4344,9 @@ function auditSvgs(root=app){
       let ar=anchor.getBoundingClientRect();
       if(!ar.width||!ar.height) return;
       const vh=document.documentElement.clientHeight, vw=document.documentElement.clientWidth;
+      const bnavH=bnav&&!bnav.hidden?bnav.getBoundingClientRect().height:0;
       let cx=ar.left+ar.width/2, cy=ar.top+ar.height/2;
-      if(cy<8||cy>vh-80||cx<0||cx>vw){
+      if(cy<8||cy>vh-bnavH-80||cx<0||cx>vw){
         anchor.scrollIntoView({block:'center',inline:'center'});
         ar=anchor.getBoundingClientRect();
         cx=ar.left+ar.width/2; cy=ar.top+ar.height/2;
@@ -4339,6 +4465,13 @@ async function selfCheck(){
       const vh=document.documentElement.clientHeight, fr=ft.getBoundingClientRect();
       if(fr.height>vh*0.55) fail(at,`the footer covers too much of the screen (${Math.round(fr.height)}px in ${vh}px)`);
     }
+    if(root===app&&bnav&&!bnav.hidden){
+      const vh=document.documentElement.clientHeight, br=bnav.getBoundingClientRect();
+      if(br.left<-1||br.right>w+1) fail(at,`bottom bar sticks out past the window (${Math.round(br.left)} to ${Math.round(br.right)}px of ${w}px)`);
+      if(br.bottom>vh+1) fail(at,'bottom bar extends past the viewport bottom');
+      bnav.querySelectorAll('svg').forEach(svg=>{ const sr=svg.getBoundingClientRect(); if(sr.width>44||sr.height>44) fail(at,`bottom bar icon SVG is oversized (${Math.round(sr.width)}x${Math.round(sr.height)}px)`); });
+      if(ft&&ft.getBoundingClientRect().bottom>br.top+1) fail(at,'sticky footer overlaps the bottom bar');
+    }
     root.querySelectorAll('pre code').forEach(code=>{
       const lang=(code.className.match(/language-([\w+#.-]+)/)||[])[1]||'code', text=code.textContent.trim();
       if(code.closest('[aria-hidden="true"]')||!text||lang==='text'||(lang==='code'&&!COURSE.lang)||seen.has(lang+text)) return;
@@ -4433,6 +4566,7 @@ async function selfCheck(){
       click(cta()); continue;
     }
     const at=`${L.lesson.id} card ${c._i+1} (${c.t}${c._retry?', retry':''})`;
+    if(L.mode==='lesson'&&bnav&&!bnav.hidden) fail(at,'bottom bar was visible inside an active lesson');
     if(!c._retry) tally.cards++;
     look(at);
     probeViz(at);
@@ -4484,7 +4618,8 @@ async function selfCheck(){
       document.querySelector('.fc-inner')?.offsetWidth;
     };
     showHome();
-    click(document.getElementById('fc-open'));
+    click(bnav.querySelector('[data-nav="flashcards"]'));
+    if(bnav.hidden) fail('flashcards front','bottom bar hidden inside Flashcards');
     look('flashcards front');
     flipInstant();
     look('flashcards back');
@@ -4529,8 +4664,8 @@ async function selfCheck(){
   }
   if(PLAYGROUNDS_LIST.length){
     showHome();
-    const openBtn=document.getElementById('pg-open');
-    if(!openBtn) fail('map','missing Playground card');
+    const openBtn=bnav.querySelector('[data-nav="playground"]');
+    if(!openBtn||openBtn.dataset.empty==='true') fail('map','missing active Playground tab');
     else {
       click(openBtn);
       for(let i=0;i<PLAYGROUNDS_LIST.length;i++){
@@ -4555,6 +4690,7 @@ async function selfCheck(){
     ...[...bad].map(([what,at])=>at[0]?`${what}: ${at.slice(0,6).join('; ')}${at.length>6?`; and ${at.length-6} more`:''}`:what),
     `Now reload the page: the map should show "Continue where you left off" for "${ALL[0].title}", card 2 of ${total}.`].join('\n');
   document.title=`Self-check ${verdict}`;
+  if(bnav){ bnav.hidden=true; document.body.classList.remove('has-bnav'); }
   app.innerHTML=`<main class="wrap"><pre id="selfcheck" style="white-space:pre-wrap;margin-top:24px">${esc(report)}</pre></main>`;
 }
 const runCheck=()=>{ if(location.hash==='#selfcheck') selfCheck().catch(e=>{ document.title='Self-check FAIL'; app.textContent=`Self-check FAIL: it stopped with ${e.message}`; }); };
