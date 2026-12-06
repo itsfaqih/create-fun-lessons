@@ -241,6 +241,7 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
         try {
           window.localStorage.removeItem(storageKey)
           window.localStorage.removeItem(`${storageKey}:theme`)
+          window.sessionStorage.removeItem(`${storageKey}:pg`)
         } catch {}
       }
       if (frameId) {

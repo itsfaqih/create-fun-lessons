@@ -325,19 +325,17 @@ import P from '../components/ProductIcon.astro'
                   </svg>
                 </div>
                 <div class="pg-form">
-                  <div class="pg-row">
-                    <label for="wb-pg-a">Problem</label>
+                  <div class="pg-arith-eq">
                     <input class="pg-input pg-num" id="wb-pg-a" data-pg-a value="47" maxlength="4" inputmode="numeric" aria-label="First number" />
-                    <span>+</span>
+                    <span class="pg-op-mark" aria-hidden="true">+</span>
                     <input class="pg-input pg-num" id="wb-pg-b" data-pg-b value="38" maxlength="4" inputmode="numeric" aria-label="Second number" />
                   </div>
-                  <div class="pg-row">
-                    <label for="wb-pg-ans">Answer</label>
-                    <input class="pg-input pg-ans" id="wb-pg-ans" data-pg-ans placeholder="Your sum" inputmode="numeric" autocomplete="off" />
+                  <div class="pg-arith-ans">
+                    <input class="pg-input pg-ans" id="wb-pg-ans" data-pg-ans placeholder="Your sum" inputmode="numeric" autocomplete="off" aria-label="Sum answer" />
                     <button type="button" class="btn" data-size="sm" data-pg-check>Check</button>
                   </div>
                 </div>
-                <div class="pg-verdict" data-pg-math-verdict hidden></div>
+                <div class="pg-verdict" data-pg-math-verdict role="status" aria-live="polite" hidden></div>
               </div>
 
               <div class="pg-demo-pane" data-pg-demo="logic" hidden>

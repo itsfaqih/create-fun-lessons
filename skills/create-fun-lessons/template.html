@@ -18,12 +18,12 @@
    --muted-foreground, --border, --primary, --destructive, --radius) and the
    .btn, .badge, .progress and .kbd components. This sheet adds the course parts. */
 :root{ --ok:oklch(.6 .15 155); --ok-soft:oklch(.6 .15 155 / 12%); --bad:var(--destructive); --bad-soft:oklch(.577 .245 27.325 / 10%);
-  --warn:oklch(.75 .16 75); --warn-soft:oklch(.75 .16 75 / 14%); --code-bg:#0a0a0b; --code-text:#e6e9f2; --code-line:oklch(1 0 0 / 10%);
-  --ok-text:oklch(.48 .13 155); --bad-text:oklch(.5 .2 27); --warn-text:oklch(.48 .14 70); --ok-fill:oklch(.52 .13 155); --bad-fill:oklch(.55 .22 27); --on-fill:#fff;
+  --warn:oklch(.75 .16 75); --warn-soft:oklch(.75 .16 75 / 14%); --info:oklch(.56 .15 245); --info-soft:oklch(.56 .15 245 / 10%); --code-bg:#0a0a0b; --code-text:#e6e9f2; --code-line:oklch(1 0 0 / 10%);
+  --ok-text:oklch(.48 .13 155); --bad-text:oklch(.5 .2 27); --warn-text:oklch(.48 .14 70); --info-text:oklch(.44 .14 245); --ok-fill:oklch(.52 .13 155); --bad-fill:oklch(.55 .22 27); --on-fill:#fff;
   --canvas:oklch(.978 .002 260); --bnav-h:60px; --bnav-offset:calc(var(--bnav-h) + env(safe-area-inset-bottom));
   --travel:cubic-bezier(.45,0,.1,1); --arrive:cubic-bezier(.25,.8,.25,1); interpolate-size:allow-keywords; }
-.dark{ --ok:oklch(.72 .16 155); --ok-soft:oklch(.72 .16 155 / 14%); --bad-soft:oklch(.704 .191 22.216 / 14%); --code-bg:#0a0a0b;
-  --ok-text:oklch(.8 .15 155); --bad-text:oklch(.75 .16 22); --warn-text:oklch(.82 .14 75); --ok-fill:oklch(.78 .15 155); --bad-fill:oklch(.72 .17 22); --on-fill:oklch(.18 .02 155); --canvas:var(--background); }
+.dark{ --ok:oklch(.72 .16 155); --ok-soft:oklch(.72 .16 155 / 14%); --bad-soft:oklch(.704 .191 22.216 / 14%); --info:oklch(.74 .14 245); --info-soft:oklch(.74 .14 245 / 15%); --code-bg:#0a0a0b;
+  --ok-text:oklch(.8 .15 155); --bad-text:oklch(.75 .16 22); --warn-text:oklch(.82 .14 75); --info-text:oklch(.82 .12 245); --ok-fill:oklch(.78 .15 155); --bad-fill:oklch(.72 .17 22); --on-fill:oklch(.18 .02 155); --canvas:var(--background); }
 html,body{margin:0}
 body{overflow-x:clip}
 body{background:var(--canvas);color:var(--foreground);font-family:Inter,var(--font-sans),system-ui,sans-serif;font-feature-settings:"liga" 1,"calt" 1;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;font-optical-sizing:auto}
@@ -32,6 +32,7 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 /* Headings: Geist. Body text stays Inter. */
 .hero h1,.unit-head h2,.panel h3,.done h2,.sheet summary,.g-head h2,.g-pop-head h4,.cfl-dlg-head h3{font-family:Geist,InterVariable,Inter,system-ui,sans-serif;font-weight:700;text-wrap:balance}
 .hero p,.unit-head p,.panel p,.fb p,.done p,.recap,.tip,.hint,.viz-note p,.pg-summary,.g-list dd,.g-pop-def,.cfl-dlg-desc{text-wrap:pretty}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .cta:focus-visible{outline-color:color-mix(in oklab,var(--foreground) 28%,transparent);outline-offset:3px}
 .wrap{max-width:672px;margin:0 auto;padding:0 16px}
@@ -85,8 +86,9 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono),ui-monospace,monospace}
 .lrow{display:flex;align-items:center;border-top:1px solid var(--border)}
 .lrow:first-child{border-top:0}
 .lrow .lreset{flex:none;width:40px;height:40px;margin-right:6px;color:var(--muted-foreground)}
-.lreset svg,.ureset svg{width:15px;height:15px}
-.ureset,.utoggle{color:var(--muted-foreground);gap:5px}
+.lreset svg,.ureset svg,.unit-lab svg{width:15px;height:15px}
+.ureset,.utoggle,.unit-lab{color:var(--muted-foreground);gap:5px}
+.unit-lab{color:var(--foreground)}
 .utoggle svg{width:14px;height:14px;transition:transform .2s var(--arrive)}
 .utoggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .node{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px;background:none;border:0;border-top:1px solid var(--border);text-align:left;cursor:pointer;color:var(--foreground)}
@@ -551,7 +553,15 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 @media (max-width:400px){.topbar .wrap,.lesson-top{height:52px;gap:6px}.logo{font-size:14.5px}.g-trigger,.theme-btn{height:30px;padding:0 8px;gap:4px;font-size:12.5px}.g-trigger svg,.theme-btn svg{width:14px;height:14px}}
 .fc-filters{display:flex;flex-wrap:nowrap;gap:6px;padding:2px 2px 14px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .fc-filters::-webkit-scrollbar{display:none}
+.fc-filters.can-scroll-r,.pg-presets-rail.can-scroll-r{-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 28px),transparent 100%)}
+.fc-filters.can-scroll-l,.pg-presets-rail.can-scroll-l{-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 28px,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 28px,#000 100%)}
+.fc-filters.can-scroll-l.can-scroll-r,.pg-presets-rail.can-scroll-l.can-scroll-r{-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 24px,#000 calc(100% - 24px),transparent 100%)}
 .fc-filter{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:30px;padding:0 11px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font:500 12.5px/1 InterVariable,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.pg-lab-rail .fc-filter{height:34px;padding:0 12px}
+.fc-filter svg{width:14px;height:14px;flex:none;opacity:.85}
+.fc-filter .pg-done-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:99px;background:var(--ok-soft);color:var(--ok-text)}
+.fc-filter.is-on .pg-done-ic{background:color-mix(in oklab,var(--primary-foreground) 18%,transparent);color:var(--primary-foreground)}
+.fc-filter .pg-done-ic svg{width:11px;height:11px;opacity:1}
 .fc-cnt{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.75}
 .fc-filter:hover{color:var(--foreground);background:var(--accent)}
 .fc-filter.is-on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
@@ -585,70 +595,143 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 /* Playground labs */
 .pg-top-title{font-weight:600;font-size:15px;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-summary{color:var(--muted-foreground);font-size:15px;margin:0 0 14px}
+.pg-unit-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:3px 9px;border:1px solid var(--border);border-radius:99px;background:color-mix(in oklab,var(--uc,var(--primary)) 10%,var(--card));color:var(--foreground);font:500 12.5px/1.2 InterVariable,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s,border-color .15s}
+.pg-unit-link:hover{background:color-mix(in oklab,var(--uc,var(--primary)) 18%,var(--card));border-color:var(--uc,var(--primary))}
+.pg-unit-link i{width:7px;height:7px;border-radius:50%;background:var(--uc,var(--primary));flex:none}
 .pg-shell{margin:4px 0 16px}
+.pg-shell.is-inline{margin:2px 0 10px}
+.pg-shell .viz-stage{background-color:var(--canvas);background-image:radial-gradient(color-mix(in oklab,var(--border) 72%,transparent) 1px,transparent 1px);background-size:14px 14px;border-bottom:1px solid var(--border)}
+.pg-shell.is-inline .viz-stage{padding:9px 10px 8px}
+.pg-shell.is-inline .pg-bar{padding:6px 10px}
+.pg-shell.is-inline .pg-form{padding:8px 10px}
 .pg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border);background:color-mix(in oklab,var(--muted) 35%,var(--card))}
-.pg-bar .pg-right{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.pg-form{display:flex;flex-direction:column;gap:10px;padding:10px 12px;border-top:1px solid var(--border)}
+.pg-bar .pg-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-seg{display:inline-flex;align-items:center;padding:2px;border-radius:8px;background:var(--muted);border:1px solid var(--border);gap:2px}
+.pg-seg button{height:28px;min-width:34px;padding:0 9px;border:0;border-radius:6px;background:none;color:var(--muted-foreground);font:500 12px/1 "Geist Mono",ui-monospace,monospace;cursor:pointer;transition:background-color .15s,color .15s}
+.pg-seg button:hover{color:var(--foreground)}
+.pg-seg button.is-on{background:var(--card);color:var(--foreground);font-weight:600;box-shadow:0 1px 2px oklch(0 0 0 / 8%)}
+.pg-digit-hint{font:500 11.5px/1 "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:4px 7px;white-space:nowrap}
+.pg-presets-rail{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:7px 12px;border-bottom:1px solid var(--border);background:var(--card);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pg-presets-rail::-webkit-scrollbar{display:none}
+.pg-presets-rail .btn{flex:none;height:30px;font-size:12px}
+.pg-presets-rail .btn[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.pg-form{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
 .pg-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.pg-row label{font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);white-space:nowrap}
+.pg-row label,.pg-form-head label{font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);white-space:nowrap}
+.pg-form-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pg-rule-chip{font:500 11.5px/1 InterVariable,Inter,system-ui,sans-serif;color:var(--muted-foreground);background:var(--muted);border:1px solid var(--border);border-radius:99px;padding:3px 8px;white-space:nowrap}
 .pg-input{height:36px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:500 15px "Geist Mono",ui-monospace,monospace;min-width:0;box-sizing:border-box}
 .pg-input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .pg-input.pg-num{width:88px;text-align:center}
 .pg-input.pg-ans{flex:1 1 130px}
+.pg-input-group{display:flex;align-items:center;min-width:0;border:1px solid var(--input);border-radius:8px;background:var(--background);overflow:hidden;height:38px}
+.pg-input-group:focus-within{outline:2px solid var(--ring);outline-offset:1px}
+.pg-input-group .pg-input{border:0;height:100%;border-radius:0;flex:1;min-width:0}
+.pg-input-group .pg-input:focus-visible{outline:0}
+.pg-unit-suffix{flex:none;height:100%;padding:0 10px;display:inline-grid;place-items:center;background:var(--muted);border-left:1px solid var(--border);font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);white-space:nowrap}
 .pg-ops{display:inline-flex;gap:4px}
-.pg-ops .btn{min-width:34px;padding:0 9px;font:600 14px "Geist Mono",ui-monospace,monospace}
+.pg-ops .btn{min-width:36px;padding:0 9px;font:600 14px "Geist Mono",ui-monospace,monospace}
 .pg-ops .btn.is-on{background:var(--uc,var(--primary));border-color:var(--uc,var(--primary));color:#fff}
-.pg-select{height:32px;padding:0 8px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:500 12.5px "Geist Mono",ui-monospace,monospace;max-width:100%;min-width:0}
+.pg-select{height:36px;padding:0 8px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:500 12.5px "Geist Mono",ui-monospace,monospace;max-width:100%;min-width:0}
 .pg-arith-eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .pg-arith-eq .pg-input{height:38px;width:100%;min-width:0;text-align:center}
 .pg-arith-eq .pg-ops .btn{height:38px;min-width:38px}
-.pg-arith-ans{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.pg-arith-ans .pg-input{height:38px;min-width:0}
-.pg-arith-ans .btn{height:38px}
+.pg-b10-ref{font:500 12px/1.3 "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);text-align:center}
+.pg-arith-ans,.pg-formula-ans{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.pg-arith-ans .pg-input,.pg-arith-ans .btn,.pg-formula-ans .btn{height:38px}
+.pg-shell .viz-stepper button{width:36px;height:36px}
+.pg-shell .viz-stepper output{min-width:38px}
+.pg-shell .viz-toggle{height:36px;padding:0 11px;display:inline-flex;align-items:center;gap:6px}
+.pg-toggle-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex:none;transition:background-color .15s}
+.pg-shell .viz-toggle[aria-pressed="true"] .pg-toggle-dot{background:var(--uc,var(--primary))}
+.pg-shell .viz-range{min-height:32px}
+.pg-shell[data-pg-kind="formula"] .viz-ctrls{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 14px}
+@media (min-width:540px){.pg-shell[data-pg-kind="formula"] .viz-ctrls{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-shell[data-pg-kind="formula"] .viz-ctrl.is-range{grid-column:1/-1}}
 .pg-lg-pane-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--muted) 25%,var(--card))}
 .pg-lg-pane-tabs,.pg-lg-pane-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-lg-wide-hint{display:none;font-size:12px;font-weight:500;color:var(--muted-foreground)}
 .btn.pg-danger{color:var(--bad-text);background:var(--bad-soft);border-color:color-mix(in oklab,var(--bad) 35%,transparent)}
-.btn.pg-danger:hover{background:color-mix(in oklab,var(--bad) 18%,var(--card))}
-.pg-verdict{padding:10px 12px;border-top:1px solid var(--border);font-size:14px;line-height:1.5}
+.btn.pg-danger:hover:not(:disabled){background:color-mix(in oklab,var(--bad) 18%,var(--card))}
+.pg-verdict{padding:10px 12px;border-top:1px solid var(--border);font-size:14px;line-height:1.5;overflow:hidden}
+.pg-verdict:not([hidden]){animation:open .22s var(--travel),rise .2s .05s var(--arrive) backwards}
 .pg-verdict.is-ok{background:var(--ok-soft);border-top-color:color-mix(in oklab,var(--ok) 35%,transparent)}
 .pg-verdict.is-no{background:var(--bad-soft);border-top-color:color-mix(in oklab,var(--bad) 35%,transparent)}
 .pg-verdict.is-warn{background:var(--warn-soft);border-top-color:color-mix(in oklab,var(--warn) 40%,transparent)}
+.pg-verdict.is-info{background:var(--info-soft);border-top-color:color-mix(in oklab,var(--info) 35%,transparent)}
 .pg-verdict strong{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px}
-.pg-verdict strong svg{width:18px;height:18px;flex:none}
+.pg-verdict strong svg{width:18px;height:18px;flex:none;margin:0;max-width:none}
 .pg-verdict.is-ok strong{color:var(--ok-text)}
 .pg-verdict.is-no strong{color:var(--bad-text)}
 .pg-verdict.is-warn strong{color:var(--warn-text)}
+.pg-verdict.is-info strong{color:var(--info-text)}
 .pg-verdict p{margin:4px 0 0}
-.pg-verdict-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.pg-verdict-actions{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pg-shell .btn svg{width:14px;height:14px;flex:none;margin:0;max-width:none}
+.pg-step-ctl{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-step-ctl span{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground)}
 .pg-qbox{padding:12px;font-size:15.5px;line-height:1.5;font-weight:500;background:var(--card)}
+.pg-param{display:inline-block;padding:0 6px;border-radius:6px;font:600 .9em "Geist Mono",ui-monospace,monospace;background:color-mix(in oklab,var(--uc,var(--primary)) 14%,var(--card));border:1px solid color-mix(in oklab,var(--uc,var(--primary)) 40%,transparent);color:var(--foreground);transition:transform .18s var(--arrive),background-color .2s}
+.pg-param.is-bump{animation:drop .22s var(--arrive)}
 .pg-steps{margin:6px 0 0;padding-left:18px;font-size:13.5px}
 .pg-steps li{margin:2px 0}
-.pg-lg-io{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
+.pg-lg-strip{border-top:1px solid var(--border);background:var(--card)}
+.pg-lg-io{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.pg-lg-strip .viz-out{border-top:1px dashed var(--border);padding:6px 12px;font-size:12.5px}
 .pg-lg-pins{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.pg-lg-badge{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:7px;border:1px solid var(--border);background:var(--muted);font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground)}
+.pg-lg-badge{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--muted);font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground)}
 .pg-lg-badge.is-hi{background:color-mix(in oklab,var(--uc,var(--primary)) 15%,var(--card));border-color:var(--uc,var(--primary));color:var(--foreground)}
 .pg-lg-add,.pg-lg-editor,.pg-lg-outs{display:flex;flex-direction:column;gap:8px;padding:9px 12px;border-top:1px solid var(--border)}
 .pg-lg-editor{background:color-mix(in oklab,var(--muted) 32%,var(--card))}
-.pg-lg-gates{display:flex;flex-wrap:wrap;gap:5px}
+.pg-lg-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.pg-lg-budget{font:500 11.5px "Geist Mono",ui-monospace,monospace;padding:2px 7px;border-radius:99px;background:var(--muted);color:var(--muted-foreground)}
+.pg-lg-budget.is-over{background:var(--warn-soft);color:var(--warn-text)}
+.pg-lg-empty-hint{margin:0;font-size:13px;color:var(--muted-foreground)}
+.pg-lg-gates{display:flex;flex-wrap:wrap;gap:6px}
+.pg-lg-gates .btn,.pg-lg-gates .fc-filter{height:34px}
+.pg-lg-gates .btn.is-disallowed{opacity:.5;border-style:dashed}
 .pg-tt{border-top:1px solid var(--border);overflow-x:auto}
+.pg-tt-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--border);background:color-mix(in oklab,var(--muted) 25%,var(--card));font-size:12px;color:var(--muted-foreground)}
 .pg-tt-tbl{width:100%;margin:0;border:0;border-radius:0;font-size:12.5px;font-variant-numeric:tabular-nums}
-.pg-tt-tbl th,.pg-tt-tbl td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--border);font-family:"Geist Mono",ui-monospace,monospace}
-.pg-tt-tbl th{background:var(--muted);font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.pg-tt-tbl th,.pg-tt-tbl td{padding:0 6px;height:36px;text-align:center;border-bottom:1px solid var(--border);font-family:"Geist Mono",ui-monospace,monospace}
+.pg-tt-tbl th.is-grp-start,.pg-tt-tbl td.is-grp-start{border-left:2px solid var(--border)}
+.pg-tt-tbl th{background:var(--muted);font-size:11.5px;font-weight:600;color:var(--muted-foreground);height:32px}
 .pg-tt-tbl tbody tr{cursor:pointer;transition:background-color .15s}
 .pg-tt-tbl tbody tr:hover{background:var(--accent)}
+.pg-tt-tbl tbody tr:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .pg-tt-tbl tbody tr.is-now{background:color-mix(in oklab,var(--uc,var(--primary)) 14%,var(--card));font-weight:600}
 .pg-tt-tbl .pg-ok{color:var(--ok-text);font-weight:700}
 .pg-tt-tbl .pg-bad{color:var(--bad-text);font-weight:700}
-.viz .lg-wire{fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s,stroke-width .2s}
-.viz .lg-wire.is-hi{stroke:var(--uc,var(--primary));stroke-width:2.25}
+.viz-tab-done{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border-radius:99px;background:var(--ok-soft);color:var(--ok-text);vertical-align:middle}
+.pg-shell .viz-tab-done svg{width:10px;height:10px;flex:none;margin:0;max-width:none}
+.viz .lg-hit{fill:transparent;stroke:none;pointer-events:all}
+.viz .lg-wire{fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s,stroke-width .2s,opacity .2s}
+.viz .lg-wire.is-hi{stroke:var(--uc,var(--primary));stroke-width:2.25;opacity:1}
+.viz .lg-wire.is-rel{stroke:var(--foreground);opacity:1}
+.viz .lg-wire.is-dim{opacity:.38}
 .viz .lg-wire.is-unwired{stroke:var(--border);stroke-dasharray:3 3}
 .viz .lg-pin{fill:var(--muted-foreground)}
 .viz .lg-pin.is-hi{fill:var(--uc,var(--primary))}
-.viz .lg-in.is-hi .box,.viz .lg-out.is-hi .box{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
-.viz .lg-in.is-hi text,.viz .lg-out.is-hi text{fill:var(--foreground);font-weight:600}
+.viz .lg-in.is-hi .box,.viz .lg-out.is-hi .box,.viz .lg-gate.is-hi .box{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
+.viz .lg-gate.is-sel .box{fill:var(--card);stroke:var(--info);stroke-width:2.25}
+.viz .lg-gate.is-sel.is-hi .box{fill:color-mix(in oklab,var(--uc,var(--primary)) 18%,var(--card));stroke:var(--info);stroke-width:2.25}
+.viz .lg-in.is-hi text,.viz .lg-out.is-hi text,.viz .lg-gate.is-hi text:not(.lg-id){fill:var(--foreground);font-weight:600}
 .viz .lg-bub{fill:var(--card);stroke:var(--border);stroke-width:1.25}
 .viz .is-hi .lg-bub{stroke:var(--uc,var(--primary));stroke-width:1.5}
-.viz .lg-id{font-family:"Geist Mono",ui-monospace,monospace;font-size:9.5px;fill:var(--muted-foreground);font-weight:500}
+.viz .lg-id{font-family:"Geist Mono",ui-monospace,monospace;font-size:9px;fill:var(--muted-foreground);font-weight:500}
+@media (min-width:1024px){
+  .pg-wide-wrap{max-width:960px}
+  .pg-wide-wrap .pg-lg-pane-tabs{display:none}
+  .pg-wide-wrap .pg-lg-wide-hint{display:inline}
+  .pg-wide-wrap .pg-lg-split{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start;border-top:1px solid var(--border)}
+  .pg-wide-wrap .pg-lg-split .pg-lg-build,.pg-wide-wrap .pg-lg-split .pg-tt{border-top:0}
+  .pg-wide-wrap .pg-lg-split .pg-lg-build .pg-lg-add:first-child{border-top:0}
+  .pg-wide-wrap .pg-lg-split .pg-tt{border-left:1px solid var(--border)}
+}
+.pg-empty-list{display:grid;gap:8px;width:100%;max-width:440px;margin:14px 0 18px;text-align:left}
+.pg-empty-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--foreground);cursor:pointer;text-align:left;transition:background-color .15s,border-color .15s}
+.pg-empty-item:hover{background:var(--accent);border-color:color-mix(in oklab,var(--uc,var(--primary)) 40%,var(--border))}
+.pg-empty-item b{display:block;font-size:14.5px;font-weight:600}
+.pg-empty-item small{display:block;font-size:12.5px;color:var(--muted-foreground)}
 /* bottom navigation */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;box-sizing:border-box;background:color-mix(in oklab,var(--canvas) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .bnav[hidden]{display:none !important}
@@ -993,6 +1076,12 @@ const I={
   saveOk:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>',
   warnTri:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   help:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+  info:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+  swap:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+  pgArith:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  pgLogic:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h5M2 16h5M17 12h5"/><path d="M7 5h5a7 7 0 0 1 0 14H7z"/></svg>',
+  pgFormula:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h12M9 7v12M14 14l6 6M20 14l-6 6"/></svg>',
+  pgCustom:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
 };
 const norm=(s,lang)=>{ s=s.trim().replace(/\s+/g,' '); return lang==='shell'?s.replace(/^\$\s*/,''):s; };
 /* A type answer passes when it equals any literal in `accept` after whitespace
@@ -1034,17 +1123,24 @@ function openShortcuts(){
   DLG.onConfirm=null;
   DLG.returnFocus=document.activeElement;
   cflDlgTitle.textContent='Keyboard shortcuts';
-  cflDlgDesc.textContent='Use these keys anywhere outside text fields.';
+  cflDlgDesc.textContent=P?'Playground shortcuts work anywhere outside text boxes.':'Use these keys anywhere outside text fields.';
   const row=(label,keys)=>`<div class="kbd-row"><dt>${label}</dt><dd>${keys}</dd></div>`;
-  cflDlgBody.innerHTML=`<dl class="kbd-list">
-    ${row('Pick an option or diagram target','<kbd class="kbd kbd-cue">1</kbd> – <kbd class="kbd kbd-cue">9</kbd>')}
-    ${row('Check answer or continue','<kbd class="kbd kbd-cue">Enter</kbd>')}
-    ${row('Reorder or return focused item','<kbd class="kbd kbd-cue">↑</kbd> <kbd class="kbd kbd-cue">↓</kbd> <kbd class="kbd kbd-cue">Enter</kbd>')}
-    ${row('Flip flashcard','<kbd class="kbd kbd-cue">Space</kbd> / <kbd class="kbd kbd-cue">Enter</kbd>')}
-    ${row('Rate flashcard (Again / Got it)','<kbd class="kbd kbd-cue">1</kbd><kbd class="kbd kbd-cue">←</kbd> / <kbd class="kbd kbd-cue">2</kbd><kbd class="kbd kbd-cue">→</kbd>')}
-    ${row('Move between bottom tabs','<kbd class="kbd kbd-cue">←</kbd> <kbd class="kbd kbd-cue">→</kbd>')}
-    ${row('Close dialog, sidebar, or probe','<kbd class="kbd kbd-cue">Esc</kbd>')}
-  </dl>`;
+  const pgRows=P?[
+    row('New random problem','<kbd class="kbd kbd-cue">R</kbd>'),
+    row('Toggle Logic input 1–4','<kbd class="kbd kbd-cue">1</kbd> – <kbd class="kbd kbd-cue">4</kbd>'),
+    row('Verify circuit','<kbd class="kbd kbd-cue">V</kbd>'),
+    row('Undo circuit edit','<kbd class="kbd kbd-cue">⌘Z</kbd> / <kbd class="kbd kbd-cue">Ctrl</kbd>'),
+  ]:[];
+  const baseRows=[
+    row('Pick an option or diagram target','<kbd class="kbd kbd-cue">1</kbd> – <kbd class="kbd kbd-cue">9</kbd>'),
+    row('Check answer or continue','<kbd class="kbd kbd-cue">Enter</kbd>'),
+    row('Reorder or return focused item','<kbd class="kbd kbd-cue">↑</kbd> <kbd class="kbd kbd-cue">↓</kbd> <kbd class="kbd kbd-cue">Enter</kbd>'),
+    row('Flip flashcard','<kbd class="kbd kbd-cue">Space</kbd> / <kbd class="kbd kbd-cue">Enter</kbd>'),
+    row('Rate flashcard (Again / Got it)','<kbd class="kbd kbd-cue">1</kbd><kbd class="kbd kbd-cue">←</kbd> / <kbd class="kbd kbd-cue">2</kbd><kbd class="kbd kbd-cue">→</kbd>'),
+    row('Move between bottom tabs','<kbd class="kbd kbd-cue">←</kbd> <kbd class="kbd kbd-cue">→</kbd>'),
+    row('Close dialog, sidebar, or probe','<kbd class="kbd kbd-cue">Esc</kbd>'),
+  ];
+  cflDlgBody.innerHTML=`<dl class="kbd-list">${(P?[...pgRows,...baseRows]:[...baseRows,...pgRows]).join('')}</dl>`;
   cflDlgBody.hidden=false;
   cflDlgActions.hidden=false;
   cflDlgCancel.hidden=true;
@@ -1471,9 +1567,11 @@ function renderHome(){
     const pct=u.lessons.length?Math.round(ud/u.lessons.length*100):0;
     const allUnitDone=u.lessons.length>0&&ud===u.lessons.length&&!(S.cur&&u.lessons.some(l=>l.id===S.cur.id));
     const isOpen=UNIT_OPEN.has(u.id)?UNIT_OPEN.get(u.id):!allUnitDone;
+    const uPgs=PLAYGROUNDS_LIST.filter(p=>p.unit===u.id);
+    const labHtml=uPgs.length?`<button type="button" class="btn unit-lab" data-variant="outline" data-size="sm" data-open-pg="${escAttr(uPgs[0].id)}">${I.playground}<span>${uPgs.length===1?'Open lab':`${uPgs.length} labs`}</span></button>`:'';
     const toggleHtml=allUnitDone?`<button type="button" class="btn utoggle" data-variant="ghost" data-size="sm" data-toggle-unit="${escAttr(u.id)}" aria-expanded="${isOpen?'true':'false'}" aria-controls="unit-path-${ui}"><span>${isOpen?'Hide':'Show'}</span>${I.chev}</button>`:'';
     const resetHtml=ustarted?`<button type="button" class="btn ureset" data-variant="ghost" data-size="sm" data-reset-unit="${ui}">${I.undo}Reset unit</button>`:'';
-    h+=`<section class="unit" style="--uc:${u.color};--ud:${u.dark}"><div class="unit-head"><small><i></i>Unit ${ui+1}</small><span class="badge" data-variant="secondary">${ud}/${u.lessons.length}</span><h2>${u.title}</h2><p>${u.blurb}</p>${toggleHtml||resetHtml?`<div class="unit-acts">${resetHtml}${toggleHtml}</div>`:''}</div><div class="unit-bar" aria-hidden="true"><span style="width:${pct}%"></span></div><div class="path" id="unit-path-${ui}"${isOpen?'':' hidden'}>`;
+    h+=`<section class="unit" id="unit-card-${ui}" style="--uc:${u.color};--ud:${u.dark}"><div class="unit-head"><small><i></i>Unit ${ui+1}</small><span class="badge" data-variant="secondary">${ud}/${u.lessons.length}</span><h2>${u.title}</h2><p>${u.blurb}</p>${toggleHtml||resetHtml||labHtml?`<div class="unit-acts">${labHtml}${resetHtml}${toggleHtml}</div>`:''}</div><div class="unit-bar" aria-hidden="true"><span style="width:${pct}%"></span></div><div class="path" id="unit-path-${ui}"${isOpen?'':' hidden'}>`;
     u.lessons.forEach((l,li)=>{
       const done=!!S.done[l.id], isNext=nx&&nx.id===l.id, inProg=S.cur&&S.cur.id===l.id;
       const tag= inProg?'Resume' : isNext?'Start' : '';
@@ -1499,6 +1597,7 @@ function renderHome(){
   wireGlossaryTrigger();
   wireShortcutsTrigger();
   const thBtn=document.getElementById('theme-toggle'); if(thBtn) thBtn.onclick=cycleTheme;
+  app.querySelectorAll('[data-open-pg]').forEach(b=>b.onclick=()=>startPlayground(b.dataset.openPg));
   app.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>startLesson(b.dataset.lesson));
   app.querySelectorAll('[data-toggle-unit]').forEach(b=>b.onclick=()=>{
     const uid=b.dataset.toggleUnit, path=document.getElementById(b.getAttribute('aria-controls'));
@@ -1520,7 +1619,7 @@ function renderHome(){
     title:'Reset all progress?',
     desc:'Clears every completed lesson, active resume point, review schedule, and flashcard interval on this device.',
     confirmLabel:'Reset all',
-    onConfirm:()=>{S=fresh();save();renderHome();}
+    onConfirm:()=>{S=fresh();PG_SESSION=freshPgSession();savePgSession();save();renderHome();}
   });
   app.querySelectorAll('[data-reset-lesson]').forEach(b=>b.onclick=()=>{
     const l=ALL.find(x=>x.id===b.dataset.resetLesson); if(!l) return;
@@ -1565,14 +1664,15 @@ function resumeCard(){
 let L=null, P=null;
 const drainCleanups=list=>{ if(list){ list.forEach(fn=>{try{fn();}catch(e){}}); list.length=0; } };
 function runCleanups(){ closeDialog(); drainCleanups(L?.cleanup); drainCleanups(F?.cleanup); drainCleanups(P?.cleanup); }
-function startLesson(id,{restart=false}={}){
+function startLesson(id,{restart=false,cardIdx=null}={}){
   closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; F=null; P=null;
   const lesson=ALL.find(l=>l.id===id);
   if(restart&&S.cur&&S.cur.id===id) S.cur=null;
   const cur=S.cur&&S.cur.id===id?S.cur:null;
   const queue = cur ? cur.q.map(([i,retry])=>({...lesson.cards[i],_i:i,_retry:!!retry})) : lesson.cards.map((c,i)=>({...c,_i:i}));
   enterHistory('lesson');
-  L={mode:'lesson',lesson,queue,pos:cur?cur.pos:0,far:cur?cur.pos:0,total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
+  const startPos=cardIdx!==null?Math.max(0,Math.min(queue.length-1,cardIdx)):(cur?cur.pos:0);
+  L={mode:'lesson',lesson,queue,pos:startPos,far:Math.max(startPos,cur?cur.pos:0),total:lesson.cards.length,firstTry:new Set(cur?cur.ft:[]),missed:new Set(cur?cur.ms:[]),phase:'answer',sel:null,order:[],picks:new Set(),cleanup:[]};
   saveLesson();
   window.scrollTo(0,0); renderCard();
 }
@@ -3000,8 +3100,123 @@ const LOGIC_GATES={
   XNOR:{arity:2,fn:(a,b)=>(a?1:0)===(b?1:0)?1:0,sym:(a,b)=>`¬(${a} ⊕ ${b})`},
   BUF:{arity:1,fn:a=>a?1:0,sym:a=>a},
 };
+const LOGIC_GATE_HINTS={
+  AND:'AND: outputs 1 only when both inputs are 1',
+  OR:'OR: outputs 1 when at least one input is 1',
+  NOT:'NOT: flips 0 to 1 and 1 to 0',
+  NAND:'NAND: outputs 0 only when both inputs are 1',
+  NOR:'NOR: outputs 1 only when both inputs are 0',
+  XOR:'XOR: outputs 1 when inputs differ',
+  XNOR:'XNOR: outputs 1 when inputs match',
+  BUF:'BUF: passes the input bit through unchanged',
+};
+const PG_KIND_META={
+  arithmetic:{label:'Arithmetic',icon:'pgArith'},
+  logic:{label:'Logic',icon:'pgLogic'},
+  formula:{label:'Formula',icon:'pgFormula'},
+  custom:{label:'Sandbox',icon:'pgCustom'},
+};
+const PG_BASE_META={
+  2:{short:'2',label:'Base 2',digits:'0–1',inputMode:'numeric'},
+  8:{short:'8',label:'Base 8',digits:'0–7',inputMode:'numeric'},
+  10:{short:'10',label:'Base 10',digits:'0–9',inputMode:'numeric'},
+  16:{short:'16',label:'Base 16',digits:'0–9, A–F',inputMode:'text'},
+};
+const PG_SESSION_KEY=KEY+':pg';
+const freshPgSession=()=>({lastIdx:0,drafts:{},solved:{}});
+function loadPgSession(){
+  try{
+    const raw=sessionStorage.getItem(PG_SESSION_KEY);
+    if(raw){
+      const o=JSON.parse(raw);
+      if(o&&typeof o==='object') return {lastIdx:Number(o.lastIdx)||0,drafts:o.drafts&&typeof o.drafts==='object'?o.drafts:{},solved:o.solved&&typeof o.solved==='object'?o.solved:{}};
+    }
+  }catch(e){}
+  return freshPgSession();
+}
+let PG_SESSION=loadPgSession();
+function savePgSession(){
+  try{ sessionStorage.setItem(PG_SESSION_KEY,JSON.stringify(PG_SESSION)); }catch(e){}
+}
+function pgSolvedBadgeHtml(pg){
+  const rec=PG_SESSION.solved?.[pg.id];
+  const goals=Array.isArray(pg.spec?.goals)?pg.spec.goals:null;
+  if(goals&&goals.length){
+    const n=Array.isArray(rec)?rec.filter(id=>goals.some(g=>g.id===id)).length:0;
+    if(!n) return '';
+    return n>=goals.length?`<span class="pg-done-ic" aria-label="Solved">${I.check}</span>`:`<span class="fc-cnt">${n}/${goals.length}</span>`;
+  }
+  return rec?`<span class="pg-done-ic" aria-label="Solved">${I.check}</span>`:'';
+}
+function markPgSolved(pgId,goalId=null){
+  if(!pgId) return;
+  if(goalId){
+    const arr=Array.isArray(PG_SESSION.solved[pgId])?PG_SESSION.solved[pgId]:[];
+    if(!arr.includes(goalId)) arr.push(goalId);
+    PG_SESSION.solved[pgId]=arr;
+  } else {
+    PG_SESSION.solved[pgId]=true;
+  }
+  savePgSession();
+  const pg=PLAYGROUNDS_LIST.find(p=>p.id===pgId);
+  if(pg){
+    const idx=PLAYGROUNDS_LIST.indexOf(pg);
+    const pill=app.querySelector(`[data-pg-tab="${idx}"]`);
+    if(pill){
+      const kMeta=PG_KIND_META[pg.spec.kind]||PG_KIND_META.custom;
+      pill.innerHTML=`${I[kMeta.icon]||''}<span>${esc(plainText(pg.title))}</span>${pgSolvedBadgeHtml(pg)}`;
+    }
+  }
+}
+function syncScrollFade(rail){
+  if(!rail) return;
+  const up=()=>{
+    const max=rail.scrollWidth-rail.clientWidth;
+    rail.classList.toggle('can-scroll-l',rail.scrollLeft>4);
+    rail.classList.toggle('can-scroll-r',max>4&&rail.scrollLeft<max-4);
+  };
+  const onEl=rail.querySelector('.is-on,[aria-selected="true"],[aria-pressed="true"]');
+  if(onEl&&rail.scrollWidth>rail.clientWidth){
+    const target=onEl.offsetLeft-(rail.clientWidth-onEl.offsetWidth)/2;
+    rail.scrollLeft=Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,target));
+  }
+  up();
+  rail.addEventListener('scroll',up,{passive:true});
+}
+function wireTablist(rail,onActivate,{selector='[role="tab"]'}={}){
+  if(!rail) return;
+  const tabs=()=>[...rail.querySelectorAll(selector)];
+  const syncRoving=()=>{
+    const list=tabs();
+    const cur=list.find(t=>t.getAttribute('aria-selected')==='true'||t.classList.contains('is-on'))||list[0];
+    list.forEach(t=>{ t.tabIndex=t===cur?0:-1; });
+  };
+  syncRoving();
+  rail.addEventListener('keydown',e=>{
+    const list=tabs(); if(!list.length) return;
+    const i=list.indexOf(document.activeElement); if(i<0) return;
+    let nx=-1;
+    if(e.key==='ArrowRight') nx=(i+1)%list.length;
+    else if(e.key==='ArrowLeft') nx=(i-1+list.length)%list.length;
+    else if(e.key==='Home') nx=0;
+    else if(e.key==='End') nx=list.length-1;
+    if(nx<0) return;
+    e.preventDefault();
+    if(onActivate) onActivate(list[nx],nx);
+    else { list[nx].click(); list[nx].focus({preventScroll:true}); syncRoving(); }
+  });
+  return syncRoving;
+}
+function initPgVerdict(el){
+  el.className='pg-verdict';
+  el.hidden=true;
+  el.setAttribute('role','status');
+  el.setAttribute('aria-live','polite');
+  el.setAttribute('aria-atomic','true');
+  return el;
+}
 const PG_BASE_RE={2:/^[01]+$/,8:/^[0-7]+$/,10:/^[0-9]+$/,16:/^[0-9a-fA-F]+$/};
-const pgBaseLabel=b=>b===2?'Base 2':b===8?'Base 8':b===16?'Base 16':'Base 10';
+const pgBaseLabel=b=>(PG_BASE_META[b]?.label)||'Base 10';
 function parsePgBase(s,base,maxDigits){
   if(typeof s!=='string'||!s.length||s.length>maxDigits) return null;
   const re=PG_BASE_RE[base]; if(!re||!re.test(s)) return null;
@@ -3101,58 +3316,103 @@ function diagnoseArithAnswer(raw,work,allowNeg){
     const pname=arithPlaceName(col,work.base);
     if(work.op==='+'&&work.colInfo[col]){
       const {da,db,cin}=work.colInfo[col];
-      if(cin>0&&uc===(da+db)%work.base) return {ok:false,kind:'no',title:'Missed carry',detail:`Check the ${pname} column: add the carry <code>${cin.toString(work.base).toUpperCase()}</code> from the previous column.`};
-      if(da+db+cin>=work.base) return {ok:false,kind:'no',title:'Check rollover & carry',detail:`In the ${pname} column, <code>${da.toString(work.base).toUpperCase()} + ${db.toString(work.base).toUpperCase()}${cin?' + '+cin.toString(work.base).toUpperCase():''}</code> reaches <code>${work.base}</code> or more: write <code>${ec.toString(work.base).toUpperCase()}</code> and carry left.`};
+      if(cin>0&&uc===(da+db)%work.base) return {ok:false,kind:'no',col,title:'Missed carry',detail:`Check the ${pname} column: add the carry <code>${cin.toString(work.base).toUpperCase()}</code> from the previous column.`};
+      if(da+db+cin>=work.base) return {ok:false,kind:'no',col,title:'Check rollover & carry',detail:`In the ${pname} column, <code>${da.toString(work.base).toUpperCase()} + ${db.toString(work.base).toUpperCase()}${cin?' + '+cin.toString(work.base).toUpperCase():''}</code> reaches <code>${work.base}</code> or more: write <code>${ec.toString(work.base).toUpperCase()}</code> and carry left.`};
     }
-    if(work.op==='-'&&!work.neg&&work.borrowCols?.has(col)) return {ok:false,kind:'no',title:'Missed borrow',detail:`Check the ${pname} column: top digit is smaller, so borrow <code>1</code> from the left column first.`};
-    if(work.op==='-'&&!work.neg&&work.borrowedFrom?.has(col)) return {ok:false,kind:'no',title:'Update borrowed column',detail:`Check the ${pname} column: remember it lent <code>1</code> to the column on its right.`};
-    return {ok:false,kind:'no',title:'Not quite',detail:`Mismatch starts at the ${pname} column from the right.`};
+    if(work.op==='-'&&!work.neg&&work.borrowCols?.has(col)) return {ok:false,kind:'no',col,title:'Missed borrow',detail:`Check the ${pname} column: top digit is smaller, so borrow <code>1</code> from the left column first.`};
+    if(work.op==='-'&&!work.neg&&work.borrowedFrom?.has(col)) return {ok:false,kind:'no',col,title:'Update borrowed column',detail:`Check the ${pname} column: remember it lent <code>1</code> to the column on its right.`};
+    return {ok:false,kind:'no',col,title:'Not quite',detail:`Mismatch starts at the ${pname} column from the right.`};
   }
   return {ok:false,kind:'no',title:'Not quite',detail:'Double-check each column from right to left.'};
 }
-function mountArithmeticPlayground(fig,spec){
+function arithSolutionSteps(work){
+  if(work.op==='*'&&work.partials?.length){
+    return [...work.partials.map((_,i)=>({partial:i})),{row:'result'}];
+  }
+  const cols=Math.max(work.aStr.length,work.bStr.length,work.magStr.length);
+  return Array.from({length:cols},(_,col)=>({col}));
+}
+function mountArithmeticPlayground(fig,spec,opts={}){
   const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
   const ops=spec.ops.map(o=>o==='−'?'-':o==='×'?'*':o);
   const bases=spec.bases||[10];
   const maxD=spec.maxDigits||4;
   const defBase=spec.defaultBase??bases[0];
   const initSpec=spec.initial||{};
+  const draft=(!opts.inline&&opts.pgId)?PG_SESSION.drafts[opts.pgId]:null;
   const st={
-    base:initSpec.base??defBase,
-    op:initSpec.op?(initSpec.op==='−'?'-':initSpec.op==='×'?'*':initSpec.op):ops[0],
-    a:String(initSpec.a??(defBase===2?'1011':maxD<2?'7':'47')),
-    b:String(initSpec.b??(defBase===2?'0110':maxD<2?'5':'38')),
-    ans:'', verdict:null, revealed:false,
+    base:draft?.base??initSpec.base??defBase,
+    op:draft?.op??(initSpec.op?(initSpec.op==='−'?'-':initSpec.op==='×'?'*':initSpec.op):ops[0]),
+    a:draft?.a??String(initSpec.a??(defBase===2?'1011':maxD<2?'7':'47')),
+    b:draft?.b??String(initSpec.b??(defBase===2?'0110':maxD<2?'5':'38')),
+    ans:draft?.ans??'', verdict:null, revealed:false, stepIdx:null,
   };
+  const saveDraft=()=>{ if(!opts.inline&&opts.pgId){ PG_SESSION.drafts[opts.pgId]={base:st.base,op:st.op,a:st.a,b:st.b,ans:st.ans}; savePgSession(); } };
   const bar=document.createElement('div'); bar.className='pg-bar';
   let svg=stage.querySelector('svg');
   if(!svg){ svg=svgEl('svg',{role:'img','aria-label':'Stacked arithmetic playground'}); stage.append(svg); }
+  const presets=Array.isArray(spec.presets)?spec.presets:[];
+  const presetRail=presets.length?document.createElement('div'):null;
+  if(presetRail){
+    presetRail.className='pg-presets-rail';
+    presetRail.setAttribute('role','group');
+    presetRail.setAttribute('aria-label','Presets');
+  }
   const form=document.createElement('div'); form.className='pg-form';
-  const verdictEl=document.createElement('div'); verdictEl.className='pg-verdict'; verdictEl.hidden=true;
-  if(cap) cap.before(bar); else fig.prepend(bar);
+  const verdictEl=initPgVerdict(document.createElement('div'));
+  if(cap) cap.before(bar,...(presetRail?[presetRail]:[])); else fig.prepend(bar,...(presetRail?[presetRail]:[]));
   if(cap) cap.after(form,verdictEl); else stage.after(form,verdictEl);
   const uid='pg'+Math.random().toString(36).slice(2,7);
-  const presets=Array.isArray(spec.presets)?spec.presets:[];
-  bar.innerHTML=(bases.length>1?`<div class="pg-ops" role="group" aria-label="Number base">${bases.map(b=>`<button type="button" class="fc-filter${st.base===b?' is-on':''}" data-pg-base="${b}">${pgBaseLabel(b)}</button>`).join('')}</div>`:'')
-    +(presets.length?presets.map((pr,i)=>`<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-preset="${i}">${esc(pr.label)}</button>`).join(''):'')
+  const segLabel=b=>bases.length>2?(PG_BASE_META[b]?.short||String(b)):pgBaseLabel(b);
+  bar.innerHTML=(bases.length>1?`<div class="pg-seg" role="group" aria-label="Number base">${bases.map(b=>`<button type="button" class="${st.base===b?'is-on':''}" data-pg-base="${b}" aria-pressed="${st.base===b?'true':'false'}">${segLabel(b)}</button>`).join('')}</div>`:'')
+    +`<span class="pg-digit-hint" data-pg-digits aria-label="Allowed digits"></span>`
     +'<div class="pg-right"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="random">Random</button></div>';
+  if(presetRail){
+    presetRail.innerHTML=presets.map((pr,i)=>`<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-preset="${i}" aria-pressed="false">${esc(pr.label)}</button>`).join('');
+  }
   form.innerHTML=`<div class="pg-arith-eq">
     <input class="pg-input pg-num" id="${uid}-a" data-pg-a maxlength="${maxD}" value="${esc(st.a)}" autocomplete="off" spellcheck="false" aria-label="First number">
     <div class="pg-ops" role="group" aria-label="Operator">${ops.map(o=>`<button type="button" class="btn${st.op===o?' is-on':''}" data-variant="outline" data-size="sm" data-pg-op="${o}" aria-pressed="${st.op===o?'true':'false'}">${normArithOp(o)}</button>`).join('')}</div>
     <input class="pg-input pg-num" id="${uid}-b" data-pg-b maxlength="${maxD}" value="${esc(st.b)}" autocomplete="off" spellcheck="false" aria-label="Second number">
   </div>
+  <div class="pg-b10-ref" data-pg-b10 hidden></div>
   <div class="pg-arith-ans">
-    <input class="pg-input pg-ans" id="${uid}-ans" data-pg-ans placeholder="Base-${st.base} answer" autocomplete="off" spellcheck="false" aria-label="Base-${st.base} answer">
+    <input class="pg-input pg-ans" id="${uid}-ans" data-pg-ans value="${esc(st.ans)}" placeholder="Base-${st.base} answer" autocomplete="off" spellcheck="false" aria-label="Base-${st.base} answer">
     <button type="button" class="btn" data-size="sm" data-pg-act="check">Check</button>
   </div>`;
 
   const inpA=form.querySelector('[data-pg-a]'), inpB=form.querySelector('[data-pg-b]'), inpAns=form.querySelector('[data-pg-ans]');
+  const b10El=form.querySelector('[data-pg-b10]'), digitsEl=bar.querySelector('[data-pg-digits]');
   const draw=()=>{
-    bar.querySelectorAll('[data-pg-base]').forEach(b=>b.classList.toggle('is-on',+b.dataset.pgBase===st.base));
+    saveDraft();
+    const bMeta=PG_BASE_META[st.base]||PG_BASE_META[10];
+    bar.querySelectorAll('[data-pg-base]').forEach(b=>{ const on=+b.dataset.pgBase===st.base; b.classList.toggle('is-on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
+    if(digitsEl) digitsEl.textContent=bMeta.digits;
+    if(presetRail){
+      presetRail.querySelectorAll('[data-pg-preset]').forEach(btn=>{
+        const pr=presets[+btn.dataset.pgPreset];
+        const pOp=pr.op?(pr.op==='−'?'-':pr.op==='×'?'*':pr.op):ops[0];
+        const on=!!pr&&(pr.base??defBase)===st.base&&pOp===st.op&&String(pr.a).toUpperCase()===st.a.toUpperCase()&&String(pr.b).toUpperCase()===st.b.toUpperCase();
+        btn.setAttribute('aria-pressed',on?'true':'false');
+      });
+      syncScrollFade(presetRail);
+    }
+    const im=bMeta.inputMode;
+    inpA.setAttribute('inputmode',im); inpB.setAttribute('inputmode',im);
+    inpAns.setAttribute('inputmode',im==='numeric'&&spec.allowNegative&&st.base===10?'text':im);
+    const ac=st.base===16?'characters':'off';
+    inpA.setAttribute('autocapitalize',ac); inpB.setAttribute('autocapitalize',ac); inpAns.setAttribute('autocapitalize',ac);
     form.querySelectorAll('[data-pg-op]').forEach(b=>{ const on=b.dataset.pgOp===st.op; b.classList.toggle('is-on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
     inpAns.placeholder=`Base-${st.base} answer`;
     const aV=parsePgBase(st.a,st.base,maxD), bV=parsePgBase(st.b,st.base,maxD);
     const badSub=aV!==null&&bV!==null&&st.op==='-'&&!spec.allowNegative&&aV<bV;
+    if(b10El){
+      if(st.base!==10&&aV!==null&&bV!==null){
+        b10El.hidden=false;
+        b10El.textContent=`Base 10: ${aV.toString(10)} ${normArithOp(st.op)} ${bV.toString(10)}`;
+      } else { b10El.hidden=true; b10El.textContent=''; }
+    }
+    let solSteps=null;
     if(aV!==null&&bV!==null&&!badSub){
       const work=computeArithWork(st.a,st.b,st.op,st.base);
       const showAns=st.revealed||st.verdict?.ok;
@@ -3161,13 +3421,21 @@ function mountArithmeticPlayground(fig,spec){
         const cols=Math.max(work.aStr.length,work.bStr.length,showAns?work.resStr.length:1);
         if(cols<=6) arithSpec.places=Array.from({length:cols},(_,i)=>String(1<<(cols-1-i)));
       }
+      if(!showAns&&typeof st.verdict?.col==='number'){
+        arithSpec.hi=[st.verdict.col];
+      }
       if(showAns&&spec.showWork!==false){
         if(work.carries) arithSpec.carries=work.carries;
         if(work.borrows){ arithSpec.borrows=work.borrows; arithSpec.crossed=work.crossed; }
         if(work.partials){ arithSpec.partials=work.partials; arithSpec.partialLabels=work.partialLabels; }
         if(work.neg) arithSpec.resultLabel='(negative)';
       }
-      paintArithmeticSvg(svg,arithSpec).render(0);
+      if(st.revealed&&st.stepIdx!==null){
+        solSteps=arithSolutionSteps(work);
+        arithSpec.steps=solSteps;
+      }
+      const painter=paintArithmeticSvg(svg,arithSpec);
+      painter.render(solSteps?Math.max(0,Math.min(solSteps.length-1,st.stepIdx)):0);
     } else {
       svg.setAttribute('viewBox','0 0 320 68');
       const msg=badSub?'For subtraction, set top >= bottom':`Enter valid base-${st.base} digits (1–${maxD} digits)`;
@@ -3175,30 +3443,71 @@ function mountArithmeticPlayground(fig,spec){
     }
     if(!st.verdict){ verdictEl.hidden=true; verdictEl.className='pg-verdict'; verdictEl.innerHTML=''; return; }
     verdictEl.hidden=false;
-    const cls=st.verdict.ok?'is-ok':(st.verdict.kind==='warn'?'is-warn':'is-no');
+    const cls=st.verdict.ok?'is-ok':(st.verdict.kind==='warn'?'is-warn':st.verdict.kind==='info'?'is-info':'is-no');
     verdictEl.className='pg-verdict '+cls;
-    const ico=st.verdict.ok?I.ok:(st.verdict.kind==='warn'?I.bulb:I.no);
-    const revBtn=!st.verdict.ok&&!st.revealed&&aV!==null&&bV!==null&&!badSub?'<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reveal">Show worked solution</button></div>':'';
-    verdictEl.innerHTML=`<strong>${ico}${esc(st.verdict.title)}</strong><p>${st.verdict.detail}</p>${revBtn}`;
+    const ico=st.verdict.ok?I.ok:(st.verdict.kind==='warn'?I.bulb:st.verdict.kind==='info'?I.info:I.no);
+    let actionsHtml='';
+    if(badSub){
+      actionsHtml=`<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="swap">${I.swap}<span>Swap ${esc(st.b)} and ${esc(st.a)}</span></button></div>`;
+    } else if(st.verdict.ok){
+      actionsHtml=`<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="next-random">Next random</button></div>`;
+    } else if(!st.revealed&&aV!==null&&bV!==null){
+      actionsHtml='<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reveal">Show worked solution</button></div>';
+    } else if(st.revealed&&aV!==null&&bV!==null){
+      const stepsAll=solSteps||arithSolutionSteps(computeArithWork(st.a,st.b,st.op,st.base));
+      if(stepsAll.length>1){
+        if(st.stepIdx===null){
+          actionsHtml=`<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="step-toggle">Step right → left</button></div>`;
+        } else {
+          actionsHtml=`<div class="pg-verdict-actions"><div class="pg-step-ctl"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="step-prev"${st.stepIdx<=0?' disabled':''}>Prev step</button><span>Step ${st.stepIdx+1}/${stepsAll.length}</span><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="step-next"${st.stepIdx>=stepsAll.length-1?' disabled':''}>Next step</button><button type="button" class="btn" data-variant="ghost" data-size="sm" data-pg-act="step-all">Show all</button></div></div>`;
+        }
+      }
+    }
+    verdictEl.innerHTML=`<strong>${ico}${esc(st.verdict.title)}</strong><p>${st.verdict.detail}</p>${actionsHtml}`;
     highlight(verdictEl);
     const rb=verdictEl.querySelector('[data-pg-act="reveal"]');
     if(rb) rb.onclick=()=>{
-      st.revealed=true;
+      st.revealed=true; st.stepIdx=null;
       const w=computeArithWork(st.a,st.b,st.op,st.base);
-      st.verdict={ok:false,kind:'no',title:'Worked solution',detail:`<code>${w.aStr} ${normArithOp(w.op)} ${w.bStr} = ${w.resStr}</code>${w.base!==10?` (<code>${w.resVal.toString(10)}</code> in base 10)`:''}.`};
+      st.verdict={ok:false,kind:'info',title:'Worked solution',detail:`<code>${w.aStr} ${normArithOp(w.op)} ${w.bStr} = ${w.resStr}</code>${w.base!==10?` (<code>${w.resVal.toString(10)}</code> in base 10)`:''}.`};
       draw();
     };
+    const sw=verdictEl.querySelector('[data-pg-act="swap"]');
+    if(sw) sw.onclick=()=>{
+      const t=st.a; st.a=st.b; st.b=t; inpA.value=st.a; inpB.value=st.b; clearCheck(); draw(); inpAns.focus({preventScroll:true});
+    };
+    const nr=verdictEl.querySelector('[data-pg-act="next-random"]');
+    if(nr) nr.onclick=()=>runRandom();
+    const stTog=verdictEl.querySelector('[data-pg-act="step-toggle"]');
+    if(stTog) stTog.onclick=()=>{ st.stepIdx=0; draw(); };
+    const stPrev=verdictEl.querySelector('[data-pg-act="step-prev"]');
+    if(stPrev) stPrev.onclick=()=>{ st.stepIdx=Math.max(0,(st.stepIdx||0)-1); draw(); };
+    const stNext=verdictEl.querySelector('[data-pg-act="step-next"]');
+    if(stNext) stNext.onclick=()=>{ st.stepIdx=(st.stepIdx||0)+1; draw(); };
+    const stAll=verdictEl.querySelector('[data-pg-act="step-all"]');
+    if(stAll) stAll.onclick=()=>{ st.stepIdx=null; draw(); };
   };
   const checkNow=()=>{
     const aV=parsePgBase(st.a,st.base,maxD), bV=parsePgBase(st.b,st.base,maxD);
     if(aV===null||bV===null){ st.verdict={ok:false,kind:'warn',title:`Invalid base-${st.base} input`,detail:`Both operands need 1–${maxD} valid base-${st.base} digits.`}; draw(); return; }
-    if(st.op==='-'&&!spec.allowNegative&&aV<bV){ st.verdict={ok:false,kind:'warn',title:'Keep top >= bottom',detail:'Increase the top number or decrease the bottom number for non-negative subtraction.'}; draw(); return; }
+    if(st.op==='-'&&!spec.allowNegative&&aV<bV){ st.verdict={ok:false,kind:'warn',title:'Keep top >= bottom',detail:'Increase the top number or swap operands for non-negative subtraction.'}; draw(); return; }
     const work=computeArithWork(st.a,st.b,st.op,st.base);
     st.verdict=diagnoseArithAnswer(inpAns.value,work,!!spec.allowNegative);
-    if(st.verdict.ok) st.revealed=true;
+    if(st.verdict.ok){ st.revealed=true; st.stepIdx=null; markPgSolved(opts.pgId); }
     draw();
   };
-  const clearCheck=()=>{ st.verdict=null; st.revealed=false; };
+  const clearCheck=()=>{ st.verdict=null; st.revealed=false; st.stepIdx=null; };
+  const runRandom=(focusAns=true)=>{
+    const capN=Math.min(st.base===2?(1<<Math.min(maxD,4))-1:(st.base**Math.min(maxD,3))-1,999);
+    const lo=Math.min(capN,st.base===2?3:11);
+    let na=lo+Math.floor(Math.random()*(Math.max(1,capN-lo+1)));
+    let nb=1+Math.floor(Math.random()*Math.max(1,capN-1));
+    if(st.op==='-'&&!spec.allowNegative&&na<nb){ const t=na; na=nb; nb=t; }
+    st.a=na.toString(st.base).toUpperCase().slice(0,maxD);
+    st.b=nb.toString(st.base).toUpperCase().slice(0,maxD);
+    st.ans=''; clearCheck(); inpA.value=st.a; inpB.value=st.b; inpAns.value=''; draw();
+    if(focusAns) inpAns.focus({preventScroll:true});
+  };
   bar.querySelectorAll('[data-pg-base]').forEach(btn=>btn.onclick=()=>{
     const nb=+btn.dataset.pgBase; if(nb===st.base) return;
     const oldA=parsePgBase(st.a,st.base,maxD), oldB=parsePgBase(st.b,st.base,maxD);
@@ -3207,28 +3516,22 @@ function mountArithmeticPlayground(fig,spec){
     if(oldA!==null&&oldA<=maxVal) st.a=oldA.toString(nb).toUpperCase(); else st.a=nb===2?'1011':'12'.slice(0,maxD);
     if(oldB!==null&&oldB<=maxVal) st.b=oldB.toString(nb).toUpperCase(); else st.b=nb===2?'0110':'7'.slice(0,maxD);
     if(st.op==='-'&&!spec.allowNegative&&parsePgBase(st.a,nb,maxD)<parsePgBase(st.b,nb,maxD)){ const t=st.a; st.a=st.b; st.b=t; }
-    inpA.value=st.a; inpB.value=st.b; inpAns.value=''; draw();
+    st.ans=''; inpA.value=st.a; inpB.value=st.b; inpAns.value=''; draw();
   });
-  bar.querySelectorAll('[data-pg-preset]').forEach(btn=>btn.onclick=()=>{
+  if(presetRail) presetRail.querySelectorAll('[data-pg-preset]').forEach(btn=>btn.onclick=()=>{
     const pr=presets[+btn.dataset.pgPreset]; if(!pr) return;
     st.base=pr.base??defBase; st.op=pr.op?(pr.op==='−'?'-':pr.op==='×'?'*':pr.op):ops[0];
     st.a=String(pr.a); st.b=String(pr.b); st.ans=''; clearCheck();
     inpA.value=st.a; inpB.value=st.b; inpAns.value=''; draw();
+    inpAns.focus({preventScroll:true});
   });
-  bar.querySelector('[data-pg-act="random"]').onclick=()=>{
-    const capN=Math.min(st.base===2?(1<<Math.min(maxD,4))-1:(st.base**Math.min(maxD,3))-1,999);
-    const lo=Math.min(capN,st.base===2?3:11);
-    let na=lo+Math.floor(Math.random()*(Math.max(1,capN-lo+1)));
-    let nb=1+Math.floor(Math.random()*Math.max(1,capN-1));
-    if(st.op==='-'&&!spec.allowNegative&&na<nb){ const t=na; na=nb; nb=t; }
-    st.a=na.toString(st.base).toUpperCase().slice(0,maxD);
-    st.b=nb.toString(st.base).toUpperCase().slice(0,maxD);
-    clearCheck(); inpA.value=st.a; inpB.value=st.b; inpAns.value=''; draw();
-  };
+  bar.querySelector('[data-pg-act="random"]').onclick=()=>runRandom(true);
   form.querySelectorAll('[data-pg-op]').forEach(btn=>btn.onclick=()=>{ st.op=btn.dataset.pgOp; clearCheck(); draw(); });
   inpA.oninput=()=>{ st.a=inpA.value.trim(); clearCheck(); draw(); };
   inpB.oninput=()=>{ st.b=inpB.value.trim(); clearCheck(); draw(); };
-  inpAns.oninput=()=>{ st.ans=inpAns.value; if(st.verdict){ st.verdict=null; draw(); } };
+  inpA.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inpB.focus({preventScroll:true}); } };
+  inpB.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inpAns.focus({preventScroll:true}); } };
+  inpAns.oninput=()=>{ st.ans=inpAns.value; if(st.verdict){ clearCheck(); draw(); } else saveDraft(); };
   inpAns.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); checkNow(); } };
   form.querySelector('[data-pg-act="check"]').onclick=checkNow;
   draw();
@@ -3311,18 +3614,18 @@ function evalLogicTable(spec,gates,outputs,goal){
 function renderLogicSvg(svg,spec,st,ev){
   const inMax=Math.max(...spec.inputs.map(s=>s.length)), outMax=Math.max(...spec.outputs.map(s=>s.length));
   const inW=Math.max(46,Math.min(62,Math.ceil((inMax+2)*6.5)+10));
-  const outW=Math.max(52,Math.min(68,Math.ceil((outMax+2)*6.5)+10));
+  const outW=Math.max(54,Math.min(68,Math.ceil((outMax+2)*6.5)+10));
   const xStart=6+inW+12, xEnd=314-outW-12, span=xEnd-xStart;
   const maxD=ev.order.length?Math.max(...ev.order.map(g=>ev.depth.get(g.id)||1)):0;
   const numCols=Math.min(3,Math.max(1,maxD));
-  const gateW=numCols===3?Math.min(44,Math.floor((span-16)/3)):46, gateH=26;
+  const gateW=numCols===3?Math.min(44,Math.floor((span-16)/3)):46, gateH=28;
   const bands=new Map();
   ev.order.forEach(g=>{
     const d=(ev.depth.get(g.id)||1)-1, b=Math.floor(d/3), c=d%3;
     if(!bands.has(b)) bands.set(b,[[],[],[]]);
     bands.get(b)[c].push(g);
   });
-  let bandY=8, gateTotalH=0;
+  let bandY=14, gateTotalH=0;
   const gatePos=new Map();
   const bandKeys=[...bands.keys()].sort((a,b)=>a-b);
   bandKeys.forEach(b=>{
@@ -3330,19 +3633,19 @@ function renderLogicSvg(svg,spec,st,ev){
     cols.forEach((list,ci)=>{
       const cx=xStart+((ci+0.5)/numCols)*span;
       list.forEach((g,ri)=>{
-        const cy=bandY+26+ri*52;
+        const cy=bandY+26+ri*54;
         gatePos.set(g.id,{cx,cy});
       });
     });
-    bandY+=rows*52+10;
+    bandY+=rows*54+10;
     gateTotalH=bandY;
   });
-  const H=Math.max(96,spec.inputs.length*38+14,spec.outputs.length*40+14,gateTotalH+6);
+  const H=Math.max(106,spec.inputs.length*40+16,spec.outputs.length*42+16,gateTotalH+8);
   svg.setAttribute('viewBox',`0 0 320 ${H}`);
   svg.setAttribute('aria-label',`Logic diagram with ${spec.inputs.length} input${spec.inputs.length===1?'':'s'}, ${st.gates.length} gate${st.gates.length===1?'':'s'}, and ${spec.outputs.length} output${spec.outputs.length===1?'':'s'}`);
   const inPos=new Map(), outPos=new Map();
-  spec.inputs.forEach((pin,i)=>{ inPos.set(pin,{x:6,w:inW,cx:6+inW/2,cy:16+((i+0.5)/spec.inputs.length)*(H-32)}); });
-  spec.outputs.forEach((pin,i)=>{ outPos.set(pin,{x:314-outW,w:outW,cx:314-outW/2,cy:16+((i+0.5)/spec.outputs.length)*(H-32)}); });
+  spec.inputs.forEach((pin,i)=>{ inPos.set(pin,{x:6,w:inW,cx:6+inW/2,cy:18+((i+0.5)/spec.inputs.length)*(H-36)}); });
+  spec.outputs.forEach((pin,i)=>{ outPos.set(pin,{x:314-outW,w:outW,cx:314-outW/2,cy:18+((i+0.5)/spec.outputs.length)*(H-36)}); });
   const srcOut=id=>{
     if(inPos.has(id)){ const p=inPos.get(id); return {x:p.x+p.w,y:p.cy}; }
     if(gatePos.has(id)){ const p=gatePos.get(id); return {x:p.cx+gateW/2,y:p.cy}; }
@@ -3353,6 +3656,7 @@ function renderLogicSvg(svg,spec,st,ev){
     const dy=y2>y1?28:-28;
     return `M${x1.toFixed(1)} ${y1.toFixed(1)} L${(x1+8).toFixed(1)} ${(y1+dy).toFixed(1)} L${(x2-8).toFixed(1)} ${(y2-dy).toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`;
   };
+  const selG=st.selected;
   let wires='', nodes='';
   st.gates.forEach(g=>{
     const gp=gatePos.get(g.id); if(!gp) return;
@@ -3361,7 +3665,8 @@ function renderLogicSvg(svg,spec,st,ev){
       const py=ar===1?gp.cy:(gp.cy+(pi===0?-6:6)), px=gp.cx-gateW/2;
       const sp=src?srcOut(src):null;
       const hi=src&&ev.vals[src]===1;
-      if(sp) wires+=`<path class="lg-wire${hi?' is-hi':''}" d="${wirePath(sp.x,sp.y,px,py)}"/>`;
+      const rel=selG&&(g.id===selG||src===selG), dim=selG&&!rel&&!hi;
+      if(sp) wires+=`<path class="lg-wire${hi?' is-hi':rel?' is-rel':dim?' is-dim':''}" d="${wirePath(sp.x,sp.y,px,py)}"/>`;
       else wires+=`<path class="lg-wire is-unwired" d="M${(px-12).toFixed(1)} ${py.toFixed(1)} H${px.toFixed(1)}"/>`;
       wires+=`<circle class="lg-pin${hi?' is-hi':''}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2"/>`;
     });
@@ -3369,26 +3674,28 @@ function renderLogicSvg(svg,spec,st,ev){
   spec.outputs.forEach(out=>{
     const op=outPos.get(out), src=st.outputs[out];
     const sp=src?srcOut(src):null, hi=src&&ev.vals[src]===1;
-    if(sp) wires+=`<path class="lg-wire${hi?' is-hi':''}" d="${wirePath(sp.x,sp.y,op.x,op.cy)}"/>`;
+    const rel=selG&&src===selG, dim=selG&&!rel&&!hi;
+    if(sp) wires+=`<path class="lg-wire${hi?' is-hi':rel?' is-rel':dim?' is-dim':''}" d="${wirePath(sp.x,sp.y,op.x,op.cy)}"/>`;
     else wires+=`<path class="lg-wire is-unwired" d="M${(op.x-14).toFixed(1)} ${op.cy.toFixed(1)} H${op.x.toFixed(1)}"/>`;
   });
   spec.inputs.forEach(pin=>{
     const p=inPos.get(pin), v=ev.vals[pin];
-    nodes+=`<g class="viz-hit lg-in${v?' is-hi':''}" data-lg-in="${esc(pin)}" role="button" tabindex="0" aria-pressed="${v?'true':'false'}" aria-label="Toggle input ${esc(pin)} (currently ${v})"><rect class="box" x="${p.x}" y="${(p.cy-12).toFixed(1)}" width="${p.w}" height="24" rx="6"/><text class="mono" x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(pin)}=${v}</text></g>`;
+    nodes+=`<g class="viz-hit lg-in${v?' is-hi':''}" data-lg-in="${esc(pin)}" role="button" tabindex="0" aria-pressed="${v?'true':'false'}" aria-label="Toggle input ${esc(pin)} (currently ${v})"><rect class="lg-hit" x="${Math.max(0,p.x-3)}" y="${Math.max(0,p.cy-17).toFixed(1)}" width="${p.w+6}" height="34" rx="8"/><rect class="box" x="${p.x}" y="${(p.cy-13).toFixed(1)}" width="${p.w}" height="26" rx="6"/><text class="mono" x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(pin)}=${v}</text></g>`;
   });
   st.gates.forEach(g=>{
-    const p=gatePos.get(g.id), hi=ev.vals[g.id]===1, sel=st.selected===g.id;
+    const p=gatePos.get(g.id), gv=ev.vals[g.id], hi=gv===1, sel=st.selected===g.id;
     const inv=['NOT','NAND','NOR','XNOR'].includes(g.type);
-    nodes+=`<g class="viz-hit lg-gate${sel?' is-sel':hi?' is-hi':''}" data-lg-gate="${esc(g.id)}" role="button" tabindex="0" aria-pressed="${sel?'true':'false'}" aria-label="Select gate ${esc(g.id)} (${esc(g.type)})"><text class="lg-id" x="${p.cx.toFixed(1)}" y="${(p.cy-19).toFixed(1)}" dy=".35em" text-anchor="middle">${esc(g.id)}</text><rect class="box" x="${(p.cx-gateW/2).toFixed(1)}" y="${(p.cy-gateH/2).toFixed(1)}" width="${gateW}" height="${gateH}" rx="7"/><text class="mono" x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(g.type)}</text>${inv?`<circle class="lg-bub" cx="${(p.cx+gateW/2+2.5).toFixed(1)}" cy="${p.cy.toFixed(1)}" r="2.6"/>`:''}</g>`;
+    const idLbl=`${g.id}=${gv===null?'?':gv}`;
+    nodes+=`<g class="viz-hit lg-gate${sel?' is-sel':''}${hi?' is-hi':''}" data-lg-gate="${esc(g.id)}" role="button" tabindex="0" aria-pressed="${sel?'true':'false'}" aria-label="Select gate ${esc(g.id)} (${esc(g.type)}), output ${gv===null?'unwired':gv}"><rect class="lg-hit" x="${(p.cx-gateW/2-4).toFixed(1)}" y="${Math.max(0,p.cy-17).toFixed(1)}" width="${gateW+8}" height="34" rx="8"/><text class="lg-id" x="${p.cx.toFixed(1)}" y="${(p.cy-20).toFixed(1)}" dy=".35em" text-anchor="middle">${esc(idLbl)}</text><rect class="box" x="${(p.cx-gateW/2).toFixed(1)}" y="${(p.cy-gateH/2).toFixed(1)}" width="${gateW}" height="${gateH}" rx="7"/><text class="mono" x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(g.type)}</text>${inv?`<circle class="lg-bub" cx="${(p.cx+gateW/2+2.5).toFixed(1)}" cy="${p.cy.toFixed(1)}" r="2.6"/>`:''}</g>`;
   });
   spec.outputs.forEach(out=>{
     const p=outPos.get(out), v=ev.outVals[out], hi=v===1;
     const lbl=`${out}=${v===null?'?':v}`, fs=lbl.length>7?' style="font-size:9.5px"':'';
-    nodes+=`<g class="lg-out${hi?' is-hi':''}" data-lg-out="${esc(out)}"><rect class="box" x="${p.x}" y="${(p.cy-13).toFixed(1)}" width="${p.w}" height="26" rx="6"/><text class="mono"${fs} x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(lbl)}</text></g>`;
+    nodes+=`<g class="viz-hit lg-out${hi?' is-hi':''}" data-lg-out="${esc(out)}" role="button" tabindex="0" aria-label="Wire output ${esc(out)} (currently ${v===null?'unwired':v})"><rect class="lg-hit" x="${Math.max(0,p.x-3)}" y="${Math.max(0,p.cy-17).toFixed(1)}" width="${Math.min(320-Math.max(0,p.x-3),p.w+6)}" height="34" rx="8"/><rect class="box" x="${p.x}" y="${(p.cy-14).toFixed(1)}" width="${p.w}" height="28" rx="6"/><text class="mono"${fs} x="${p.cx.toFixed(1)}" y="${p.cy.toFixed(1)}" dy=".35em" text-anchor="middle">${esc(lbl)}</text></g>`;
   });
   svg.innerHTML=wires+nodes;
 }
-function mountLogicPlayground(fig,spec){
+function mountLogicPlayground(fig,spec,cleanup,opts={}){
   const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
   const goals=Array.isArray(spec.goals)?spec.goals:[];
   const maxGates=spec.maxGates||6;
@@ -3400,73 +3707,162 @@ function mountLogicPlayground(fig,spec){
     return {values,gates,outputs};
   };
   const init0=cloneInit();
-  const st={goalIdx:goals.length?0:-1,pane:'build',values:init0.values,gates:init0.gates,outputs:init0.outputs,selected:init0.gates[0]?.id??null,verdict:null};
+  const circSig=(g,o)=>JSON.stringify({g,o});
+  const initSig=circSig(init0.gates,init0.outputs);
+  const draft=(!opts.inline&&opts.pgId)?PG_SESSION.drafts[opts.pgId]:null;
+  const savedSolved=(opts.pgId&&Array.isArray(PG_SESSION.solved?.[opts.pgId]))?PG_SESSION.solved[opts.pgId]:[];
+  const st={
+    goalIdx:draft?.goalIdx??(goals.length?0:-1),
+    pane:draft?.pane??'build',
+    values:draft?.values?{...init0.values,...draft.values}:init0.values,
+    gates:draft?.gates?draft.gates.map(g=>({id:g.id,type:g.type,inputs:[...g.inputs]})):init0.gates,
+    outputs:draft?.outputs?{...init0.outputs,...draft.outputs}:init0.outputs,
+    selected:draft?.selected!==undefined?draft.selected:(init0.gates[0]?.id??null),
+    verdict:null,
+    solvedGoals:new Set(savedSolved),
+  };
+  const undoStack=[];
+  const pushUndo=()=>{
+    const snap={gates:st.gates.map(g=>({id:g.id,type:g.type,inputs:[...g.inputs]})),outputs:{...st.outputs},selected:st.selected};
+    undoStack.push(snap);
+    if(undoStack.length>20) undoStack.shift();
+  };
+  const saveDraft=()=>{
+    if(!opts.inline&&opts.pgId){
+      PG_SESSION.drafts[opts.pgId]={goalIdx:st.goalIdx,pane:st.pane,values:{...st.values},gates:st.gates.map(g=>({id:g.id,type:g.type,inputs:[...g.inputs]})),outputs:{...st.outputs},selected:st.selected};
+      savePgSession();
+    }
+  };
   let tabsEl=null, noteEl=null;
   if(goals.length){
-    tabsEl=document.createElement('div'); tabsEl.className='viz-tabs'; tabsEl.setAttribute('role','tablist');
-    tabsEl.innerHTML=[...goals.map((g,i)=>`<button type="button" role="tab" class="viz-tab" data-lg-goal="${i}" aria-selected="${i===0?'true':'false'}">${esc(g.label)}</button>`),`<button type="button" role="tab" class="viz-tab" data-lg-goal="-1" aria-selected="false">Free build</button>`].join('');
+    tabsEl=document.createElement('div'); tabsEl.className='viz-tabs'; tabsEl.setAttribute('role','tablist'); tabsEl.setAttribute('aria-label','Circuit goals');
+    tabsEl.innerHTML=[...goals.map((g,i)=>`<button type="button" role="tab" class="viz-tab" data-lg-goal="${i}" aria-selected="${i===st.goalIdx?'true':'false'}">${esc(g.label)}</button>`),`<button type="button" role="tab" class="viz-tab" data-lg-goal="-1" aria-selected="${st.goalIdx===-1?'true':'false'}">Free build</button>`].join('');
     fig.prepend(tabsEl);
     noteEl=document.createElement('div'); noteEl.className='viz-note';
   }
   let svg=stage.querySelector('svg');
   if(!svg){ svg=svgEl('svg',{role:'img','aria-label':'Logic gate playground'}); stage.append(svg); }
+  const strip=document.createElement('div'); strip.className='pg-lg-strip';
   const ioBar=document.createElement('div'); ioBar.className='pg-lg-io';
   const eqEl=document.createElement('div'); eqEl.className='viz-out';
+  strip.append(ioBar,eqEl);
   const paneBar=document.createElement('div'); paneBar.className='pg-lg-pane-bar';
+  const split=document.createElement('div'); split.className='pg-lg-split';
   const buildWrap=document.createElement('div'); buildWrap.className='pg-lg-build';
   const addBar=document.createElement('div'); addBar.className='pg-lg-add';
   const editBar=document.createElement('div'); editBar.className='pg-lg-editor';
   const outsBar=document.createElement('div'); outsBar.className='pg-lg-outs';
   buildWrap.append(addBar,editBar,outsBar);
-  const verdictEl=document.createElement('div'); verdictEl.className='pg-verdict'; verdictEl.hidden=true;
   const ttEl=document.createElement('div'); ttEl.className='pg-tt';
-  const afterEls=[...(noteEl?[noteEl]:[]),ioBar,eqEl,paneBar,verdictEl,buildWrap,ttEl];
+  const wideMq=!opts.inline&&typeof matchMedia==='function'?matchMedia('(min-width: 1024px)'):null;
+  const syncSplit=()=>{
+    const w=!!wideMq?.matches;
+    buildWrap.hidden=!w&&st.pane!=='build';
+    ttEl.hidden=!w&&st.pane!=='table';
+  };
+  if(wideMq){
+    wideMq.addEventListener('change',syncSplit);
+    addEventListener('resize',syncSplit);
+    if(cleanup) cleanup.push(()=>{ wideMq.removeEventListener('change',syncSplit); removeEventListener('resize',syncSplit); });
+  }
+  split.append(buildWrap,ttEl);
+  const verdictEl=initPgVerdict(document.createElement('div'));
+  const afterEls=[...(noteEl?[noteEl]:[]),strip,paneBar,verdictEl,split];
   if(cap) cap.after(...afterEls); else stage.after(...afterEls);
 
   const srcList=(excludeId)=>['', ...spec.inputs, ...st.gates.filter(g=>canWireGate(st.gates,excludeId,g.id)).map(g=>g.id)];
   const optHtml=(choices,cur)=>choices.map(v=>`<option value="${escAttr(v)}"${v===cur?' selected':''}>${v?esc(v):'Unwired'}</option>`).join('');
-  const renderAll=()=>{
+  const focusKeyOf=()=>{
+    const ae=document.activeElement;
+    if(!ae||!fig.contains(ae)) return null;
+    for(const a of ['data-lg-toggle','data-lg-pane','data-lg-goal','data-lg-add','data-lg-pick','data-lg-pin','data-lg-out-src','data-lg-act','data-pg-act','data-tt-row']){
+      if(ae.hasAttribute(a)) return `[${a}="${CSS.escape(ae.getAttribute(a))}"]`;
+    }
+    if(ae.hasAttribute('data-lg-type')) return '[data-lg-type]';
+    if(ae.dataset?.lgIn) return `.lg-in[data-lg-in="${CSS.escape(ae.dataset.lgIn)}"]`;
+    if(ae.dataset?.lgGate) return `.lg-gate[data-lg-gate="${CSS.escape(ae.dataset.lgGate)}"]`;
+    return null;
+  };
+  const doUndo=()=>{
+    if(!undoStack.length) return;
+    const prev=undoStack.pop();
+    st.gates=prev.gates; st.outputs=prev.outputs; st.selected=prev.selected; st.verdict=null;
+    renderAll();
+  };
+  fig.__pgUndo=doUndo;
+
+  const renderAll=(focusOverride=null)=>{
+    saveDraft();
+    const restoreSel=focusOverride||focusKeyOf();
     const goal=st.goalIdx>=0?goals[st.goalIdx]:null;
     const ev=evalLogic(spec,st.gates,st.outputs,st.values);
     if(tabsEl){
-      tabsEl.querySelectorAll('.viz-tab').forEach(b=>b.setAttribute('aria-selected',+b.dataset.lgGoal===st.goalIdx?'true':'false'));
+      tabsEl.querySelectorAll('.viz-tab').forEach(b=>{
+        const gi=+b.dataset.lgGoal, gObj=gi>=0?goals[gi]:null;
+        const on=gi===st.goalIdx;
+        b.setAttribute('aria-selected',on?'true':'false');
+        b.tabIndex=on?0:-1;
+        if(gObj){
+          const solved=st.solvedGoals.has(gObj.id);
+          b.innerHTML=`${esc(gObj.label)}${solved?`<span class="viz-tab-done" aria-label="Solved">${I.check}</span>`:''}`;
+        }
+      });
       noteEl.innerHTML=goal?`<p>${goal.prompt}</p>`:'<p class="muted">Free build mode: add gates, connect inputs and outputs, and inspect the truth table.</p>';
       highlight(noteEl); wireTerms(noteEl);
     }
     renderLogicSvg(svg,spec,st,ev);
     svg.querySelectorAll('.lg-in').forEach(el=>{
       const pin=el.dataset.lgIn;
-      const tog=()=>{ st.values[pin]=st.values[pin]?0:1; renderAll(); };
+      const tog=()=>{ st.values[pin]=st.values[pin]?0:1; renderAll(`.lg-in[data-lg-in="${CSS.escape(pin)}"]`); };
       el.onclick=tog;
       el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } };
     });
     svg.querySelectorAll('.lg-gate').forEach(el=>{
       const id=el.dataset.lgGate;
-      const pick=()=>{ st.selected=id; renderAll(); };
+      const pick=()=>{ st.selected=id; renderAll(`.lg-gate[data-lg-gate="${CSS.escape(id)}"]`); };
       el.onclick=pick;
       el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } };
+    });
+    svg.querySelectorAll('.lg-out').forEach(el=>{
+      const out=el.dataset.lgOut;
+      const jump=()=>{ st.pane='build'; renderAll(`[data-lg-out-src="${CSS.escape(out)}"]`); };
+      el.onclick=jump;
+      el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); jump(); } };
     });
     ioBar.innerHTML=`<div class="pg-lg-pins">${spec.inputs.map(p=>`<button type="button" class="viz-toggle" data-lg-toggle="${escAttr(p)}" aria-pressed="${st.values[p]?'true':'false'}">${esc(p)}: ${st.values[p]}</button>`).join('')}</div>
       <div class="pg-lg-pins">${spec.outputs.map(o=>{ const v=ev.outVals[o]; return `<span class="pg-lg-badge${v===1?' is-hi':''}" data-lg-out-badge="${escAttr(o)}">${esc(o)}: ${v===null?'?':v}</span>`; }).join('')}</div>`;
     ioBar.querySelectorAll('[data-lg-toggle]').forEach(b=>b.onclick=()=>{ const p=b.dataset.lgToggle; st.values[p]=st.values[p]?0:1; renderAll(); });
     eqEl.innerHTML=spec.outputs.map(o=>`<code>${esc(o)} = ${esc(ev.outExprs[o])}</code>`).join(' · ');
     const rowCnt=1<<spec.inputs.length;
-    paneBar.innerHTML=`<div class="pg-lg-pane-tabs" role="tablist" aria-label="Circuit workspace"><button type="button" role="tab" class="fc-filter${st.pane==='build'?' is-on':''}" data-lg-pane="build" aria-selected="${st.pane==='build'?'true':'false'}">Wire gates</button><button type="button" role="tab" class="fc-filter${st.pane==='table'?' is-on':''}" data-lg-pane="table" aria-selected="${st.pane==='table'?'true':'false'}">Truth table <span class="fc-cnt">${rowCnt}</span></button></div>
-      <div class="pg-lg-pane-acts"><button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="reset">Reset</button><button type="button" class="btn pg-danger" data-variant="outline" data-size="sm" data-lg-act="clear">Clear</button>${goal?'<button type="button" class="btn" data-size="sm" data-pg-act="verify">Verify</button>':''}</div>`;
-    paneBar.querySelectorAll('[data-lg-pane]').forEach(b=>b.onclick=()=>{ st.pane=b.dataset.lgPane; renderAll(); });
+    const isEmptyCirc=st.gates.length===0&&spec.outputs.every(o=>!st.outputs[o]);
+    const isInitCirc=circSig(st.gates,st.outputs)===initSig;
+    paneBar.innerHTML=`<div class="pg-lg-pane-tabs" role="tablist" aria-label="Circuit workspace"><button type="button" role="tab" class="fc-filter${st.pane==='build'?' is-on':''}" data-lg-pane="build" aria-selected="${st.pane==='build'?'true':'false'}" tabindex="${st.pane==='build'?0:-1}">Wire gates</button><button type="button" role="tab" class="fc-filter${st.pane==='table'?' is-on':''}" data-lg-pane="table" aria-selected="${st.pane==='table'?'true':'false'}" tabindex="${st.pane==='table'?0:-1}">Truth table <span class="fc-cnt">${rowCnt}</span></button></div><span class="pg-lg-wide-hint">Circuit + Truth table</span>
+      <div class="pg-lg-pane-acts">${undoStack.length?'<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="undo" title="Undo last edit (⌘Z)">Undo</button>':''}<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="reset"${isInitCirc?' disabled':''}>Reset</button><button type="button" class="btn pg-danger" data-variant="outline" data-size="sm" data-lg-act="clear"${isEmptyCirc?' disabled':''}>Clear</button>${goal?'<button type="button" class="btn" data-size="sm" data-pg-act="verify">Verify</button>':''}</div>`;
+    paneBar.querySelectorAll('[data-lg-pane]').forEach(b=>b.onclick=()=>{ st.pane=b.dataset.lgPane; renderAll(`[data-lg-pane="${b.dataset.lgPane}"]`); });
+    wireTablist(paneBar.querySelector('.pg-lg-pane-tabs'),tab=>{ st.pane=tab.dataset.lgPane; renderAll(`[data-lg-pane="${tab.dataset.lgPane}"]`); });
+    const undoBtn=paneBar.querySelector('[data-lg-act="undo"]');
+    if(undoBtn) undoBtn.onclick=doUndo;
     paneBar.querySelector('[data-lg-act="reset"]').onclick=()=>{
+      pushUndo();
       const r=cloneInit(); st.values=r.values; st.gates=r.gates; st.outputs=r.outputs; st.selected=r.gates[0]?.id??null; st.verdict=null; renderAll();
     };
     paneBar.querySelector('[data-lg-act="clear"]').onclick=()=>{
-      st.gates=[]; spec.outputs.forEach(o=>{ st.outputs[o]=null; }); st.selected=null; st.verdict=null; renderAll();
+      pushUndo();
+      st.gates=[]; spec.outputs.forEach(o=>{ st.outputs[o]=null; }); st.selected=null;
+      st.verdict={ok:false,kind:'info',title:'Circuit cleared',detail:'Add a gate below or restore your previous circuit.',canUndo:true};
+      renderAll();
     };
     const vBtn=paneBar.querySelector('[data-pg-act="verify"]');
     if(vBtn&&goal) vBtn.onclick=()=>{
       const res=evalLogicTable(spec,st.gates,st.outputs,goal);
       if(res.constraintErr) st.verdict={ok:false,kind:'no',title:'Constraint not met',detail:esc(res.constraintErr)};
       else if(!res.complete) st.verdict={ok:false,kind:'warn',title:'Circuit incomplete',detail:'Connect every gate input and wire the target output before verifying.'};
-      else if(res.passed===res.total) st.verdict={ok:true,title:`Verified (${res.passed}/${res.total} rows)`,detail:`Matches <b>${esc(goal.label)}</b> across all input combinations.`};
-      else {
+      else if(res.passed===res.total){
+        st.solvedGoals.add(goal.id);
+        markPgSolved(opts.pgId,goal.id);
+        const nextIdx=goals.findIndex((g,gi)=>gi!==st.goalIdx&&!st.solvedGoals.has(g.id));
+        st.verdict={ok:true,title:`Verified (${res.passed}/${res.total} rows)`,detail:`Matches <b>${esc(goal.label)}</b> across all input combinations.`,nextGoalIdx:nextIdx>=0?nextIdx:null};
+      } else {
         const ff=res.firstFail, cond=spec.inputs.map(p=>`<code>${esc(p)}=${ff.inputs[p]}</code>`).join(', ');
         const want=Object.entries(ff.expected).map(([k,v])=>`<code>${esc(k)}=${v}</code>`).join(', ');
         const got=Object.entries(ff.expected).map(([k])=>`<code>${esc(k)}=${ff.actual[k]===null?'?':ff.actual[k]}</code>`).join(', ');
@@ -3474,11 +3870,20 @@ function mountLogicPlayground(fig,spec){
       }
       renderAll();
     };
+    const effMax=goal?.maxGates||maxGates;
+    const overLimit=goal?.maxGates&&st.gates.length>goal.maxGates;
     const full=st.gates.length>=maxGates;
-    addBar.innerHTML=`<div class="pg-row"><label>Add gate (${st.gates.length}/${maxGates})</label><div class="pg-lg-gates">${spec.gates.map(gt=>`<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-add="${gt}"${full?' disabled':''}>+ ${gt}</button>`).join('')}</div></div>
-      ${st.gates.length?`<div class="pg-row"><label>Select</label><div class="pg-lg-gates">${st.gates.map(g=>`<button type="button" class="fc-filter${st.selected===g.id?' is-on':''}" data-lg-pick="${escAttr(g.id)}">${esc(g.id)} (${esc(g.type)})</button>`).join('')}</div></div>`:''}`;
+    const allowed=goal?.allowedGates?new Set(goal.allowedGates):null;
+    addBar.innerHTML=`<div class="pg-lg-subhead"><span>1. Add gate</span><span class="pg-lg-budget${overLimit?' is-over':''}">${st.gates.length}/${effMax}${goal?.maxGates?' · goal limit':''}</span></div>
+      <div class="pg-lg-gates">${spec.gates.map(gt=>{
+        const disAllowed=allowed&&!allowed.has(gt);
+        const hint=disAllowed?`${gt}: not allowed in this goal`:(LOGIC_GATE_HINTS[gt]||gt);
+        return `<button type="button" class="btn${disAllowed?' is-disallowed':''}" data-variant="outline" data-size="sm" data-lg-add="${gt}" title="${escAttr(hint)}"${full?' disabled':''}>+ ${gt}</button>`;
+      }).join('')}</div>
+      ${st.gates.length?`<div class="pg-row"><label>Select</label><div class="pg-lg-gates">${st.gates.map(g=>`<button type="button" class="fc-filter${st.selected===g.id?' is-on':''}" data-lg-pick="${escAttr(g.id)}">${esc(g.id)} (${esc(g.type)})</button>`).join('')}</div></div>`:'<p class="pg-lg-empty-hint">No gates placed yet. Add a gate above or wire an input directly to an output below.</p>'}`;
     addBar.querySelectorAll('[data-lg-add]').forEach(b=>b.onclick=()=>{
       if(st.gates.length>=maxGates) return;
+      pushUndo();
       let n=1; while(st.gates.some(g=>g.id==='g'+n)) n++;
       const id='g'+n, type=b.dataset.lgAdd, ar=LOGIC_GATES[type].arity;
       const prev=st.selected&&st.gates.some(g=>g.id===st.selected)?st.selected:null;
@@ -3487,33 +3892,36 @@ function mountLogicPlayground(fig,spec){
       if(spec.outputs.length===1&&!st.outputs[spec.outputs[0]]) st.outputs[spec.outputs[0]]=id;
       st.selected=id; st.verdict=null; renderAll();
     });
-    addBar.querySelectorAll('[data-lg-pick]').forEach(b=>b.onclick=()=>{ st.selected=b.dataset.lgPick; renderAll(); });
-    buildWrap.hidden=st.pane!=='build';
-    ttEl.hidden=st.pane!=='table';
-    const selG=st.gates.find(g=>g.id===st.selected);
-    if(selG){
+    addBar.querySelectorAll('[data-lg-pick]').forEach(b=>b.onclick=()=>{ st.selected=b.dataset.lgPick; renderAll(`[data-lg-pick="${CSS.escape(st.selected)}"]`); });
+    syncSplit();
+    const selGObj=st.gates.find(g=>g.id===st.selected);
+    if(selGObj){
       editBar.hidden=false;
-      const choices=srcList(selG.id);
-      const ar=LOGIC_GATES[selG.type].arity;
-      editBar.innerHTML=`<div class="pg-row">
-        <label>Gate <b>${esc(selG.id)}</b></label>
-        <select class="pg-select" data-lg-type aria-label="Gate type for ${escAttr(selG.id)}">${spec.gates.map(gt=>`<option value="${gt}"${gt===selG.type?' selected':''}>${gt}</option>`).join('')}</select>
-        <label>In 1 <select class="pg-select" data-lg-pin="0" aria-label="${escAttr(selG.id)} input 1">${optHtml(choices,selG.inputs[0]??'')}</select></label>
-        ${ar===2?`<label>In 2 <select class="pg-select" data-lg-pin="1" aria-label="${escAttr(selG.id)} input 2">${optHtml(choices,selG.inputs[1]??'')}</select></label>`:''}
-        <button type="button" class="btn" data-variant="ghost" data-size="sm" data-lg-del="${escAttr(selG.id)}">Remove</button>
+      const choices=srcList(selGObj.id);
+      const ar=LOGIC_GATES[selGObj.type].arity;
+      editBar.innerHTML=`<div class="pg-lg-subhead"><span>2. Edit gate <b>${esc(selGObj.id)}</b></span></div>
+        <div class="pg-row">
+        <select class="pg-select" data-lg-type aria-label="Gate type for ${escAttr(selGObj.id)}">${spec.gates.map(gt=>`<option value="${gt}"${gt===selGObj.type?' selected':''}>${gt}</option>`).join('')}</select>
+        <label>In 1 <select class="pg-select" data-lg-pin="0" aria-label="${escAttr(selGObj.id)} input 1">${optHtml(choices,selGObj.inputs[0]??'')}</select></label>
+        ${ar===2?`<label>In 2 <select class="pg-select" data-lg-pin="1" aria-label="${escAttr(selGObj.id)} input 2">${optHtml(choices,selGObj.inputs[1]??'')}</select></label>`:''}
+        <button type="button" class="btn" data-variant="ghost" data-size="sm" data-lg-del="${escAttr(selGObj.id)}">Remove</button>
       </div>`;
       editBar.querySelector('[data-lg-type]').onchange=e=>{
+        pushUndo();
         const nt=e.target.value, na=LOGIC_GATES[nt].arity;
-        selG.type=nt;
-        if(na===1) selG.inputs=[selG.inputs[0]??spec.inputs[0]??null];
-        else if(selG.inputs.length<2) selG.inputs=[selG.inputs[0]??spec.inputs[0]??null,spec.inputs[1]??spec.inputs[0]??null];
-        st.verdict=null; renderAll();
+        selGObj.type=nt;
+        if(na===1) selGObj.inputs=[selGObj.inputs[0]??spec.inputs[0]??null];
+        else if(selGObj.inputs.length<2) selGObj.inputs=[selGObj.inputs[0]??spec.inputs[0]??null,spec.inputs[1]??spec.inputs[0]??null];
+        st.verdict=null; renderAll('[data-lg-type]');
       };
       editBar.querySelectorAll('[data-lg-pin]').forEach(s=>s.onchange=e=>{
-        selG.inputs[+s.dataset.lgPin]=e.target.value||null; st.verdict=null; renderAll();
+        pushUndo();
+        const pi=s.dataset.lgPin;
+        selGObj.inputs[+pi]=e.target.value||null; st.verdict=null; renderAll(`[data-lg-pin="${pi}"]`);
       });
       editBar.querySelector('[data-lg-del]').onclick=()=>{
-        const rem=selG.id;
+        pushUndo();
+        const rem=selGObj.id;
         st.gates=st.gates.filter(g=>g.id!==rem);
         st.gates.forEach(g=>{ g.inputs=g.inputs.map(s=>s===rem?null:s); });
         spec.outputs.forEach(o=>{ if(st.outputs[o]===rem) st.outputs[o]=null; });
@@ -3523,53 +3931,92 @@ function mountLogicPlayground(fig,spec){
       editBar.hidden=true; editBar.innerHTML='';
     }
     const allSrc=['', ...spec.inputs, ...st.gates.map(g=>g.id)];
-    outsBar.innerHTML=`<div class="pg-row">${spec.outputs.map(o=>`<label>${esc(o)} ← <select class="pg-select" data-lg-out-src="${escAttr(o)}" aria-label="Source for output ${escAttr(o)}">${optHtml(allSrc,st.outputs[o]??'')}</select></label>`).join('')}</div>`;
-    outsBar.querySelectorAll('[data-lg-out-src]').forEach(s=>s.onchange=e=>{ st.outputs[s.dataset.lgOutSrc]=e.target.value||null; st.verdict=null; renderAll(); });
+    outsBar.innerHTML=`<div class="pg-lg-subhead"><span>3. Wire outputs</span></div><div class="pg-row">${spec.outputs.map(o=>`<label>${esc(o)} ← <select class="pg-select" data-lg-out-src="${escAttr(o)}" aria-label="Source for output ${escAttr(o)}">${optHtml(allSrc,st.outputs[o]??'')}</select></label>`).join('')}</div>`;
+    outsBar.querySelectorAll('[data-lg-out-src]').forEach(s=>s.onchange=e=>{
+      pushUndo();
+      const outPin=s.dataset.lgOutSrc;
+      st.outputs[outPin]=e.target.value||null; st.verdict=null; renderAll(`[data-lg-out-src="${CSS.escape(outPin)}"]`);
+    });
     if(!st.verdict){ verdictEl.hidden=true; verdictEl.className='pg-verdict'; verdictEl.innerHTML=''; }
     else {
       verdictEl.hidden=false;
-      verdictEl.className='pg-verdict '+(st.verdict.ok?'is-ok':st.verdict.kind==='warn'?'is-warn':'is-no');
-      const ico=st.verdict.ok?I.ok:(st.verdict.kind==='warn'?I.bulb:I.no);
-      const ceBtn=st.verdict.firstFail?'<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="counterexample">Test failing case</button></div>':'';
-      verdictEl.innerHTML=`<strong>${ico}${esc(st.verdict.title)}</strong><p>${st.verdict.detail}</p>${ceBtn}`;
+      verdictEl.className='pg-verdict '+(st.verdict.ok?'is-ok':st.verdict.kind==='warn'?'is-warn':st.verdict.kind==='info'?'is-info':'is-no');
+      const ico=st.verdict.ok?I.ok:(st.verdict.kind==='warn'?I.bulb:st.verdict.kind==='info'?I.info:I.no);
+      const acts=[];
+      if(st.verdict.firstFail) acts.push('<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="counterexample">Test failing case</button>');
+      if(st.verdict.canUndo&&undoStack.length) acts.push('<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="undo">Undo</button>');
+      if(typeof st.verdict.nextGoalIdx==='number') acts.push(`<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="next-goal">Next goal: ${esc(goals[st.verdict.nextGoalIdx].label)} →</button>`);
+      const actHtml=acts.length?`<div class="pg-verdict-actions">${acts.join('')}</div>`:'';
+      verdictEl.innerHTML=`<strong>${ico}${esc(st.verdict.title)}</strong><p>${st.verdict.detail}</p>${actHtml}`;
       const cb=verdictEl.querySelector('[data-lg-act="counterexample"]');
-      if(cb) cb.onclick=()=>{ st.values={...st.verdict.firstFail}; st.pane='table'; renderAll(); };
+      if(cb) cb.onclick=()=>{ st.values={...st.verdict.firstFail}; st.pane='table'; renderAll('.pg-tt-tbl tbody tr.is-now'); };
+      const ub=verdictEl.querySelector('[data-lg-act="undo"]');
+      if(ub) ub.onclick=doUndo;
+      const ng=verdictEl.querySelector('[data-lg-act="next-goal"]');
+      if(ng) ng.onclick=()=>{ st.goalIdx=st.verdict.nextGoalIdx; st.verdict=null; renderAll(); };
     }
     const tt=evalLogicTable(spec,st.gates,st.outputs,goal);
     const singleOut=spec.outputs.length===1;
-    const headCols=[...spec.inputs.map(p=>`<th>${esc(p)}</th>`),...spec.outputs.map(o=>`<th>${esc(o)}</th>`),...(goal?(singleOut?[`<th>Goal</th>`]:[]):[]),...(goal?[`<th>Match</th>`]:[])].join('');
+    const firstFailRow=goal?tt.rows.findIndex(r=>!r.ok):-1;
+    const headCols=[
+      ...spec.inputs.map(p=>`<th>${esc(p)}</th>`),
+      ...spec.outputs.map((o,oi)=>`<th${oi===0?' class="is-grp-start"':''}>${esc(o)}</th>`),
+      ...(goal?(singleOut?[`<th class="is-grp-start">Goal</th>`]:[]):[]),
+      ...(goal?[`<th${singleOut?'':' class="is-grp-start"'}>Match</th>`]:[]),
+    ].join('');
     const bodyRows=tt.rows.map((r,ri)=>{
       const isNow=spec.inputs.every(p=>r.inputs[p]===st.values[p]);
       const inCells=spec.inputs.map(p=>`<td>${r.inputs[p]}</td>`).join('');
-      const outCells=spec.outputs.map(o=>{
+      const outCells=spec.outputs.map((o,oi)=>{
         const v=r.outVals[o], expV=r.expected?.[o];
         const bad=goal&&expV!==undefined&&v!==null&&v!==expV;
-        return `<td${bad?' class="pg-bad"':''}>${v===null?'?':v}${!singleOut&&bad?` (${expV})`:''}</td>`;
+        return `<td class="${[oi===0?'is-grp-start':'',bad?'pg-bad':''].filter(Boolean).join(' ')}">${v===null?'?':v}${!singleOut&&bad?` (${expV})`:''}</td>`;
       }).join('');
-      const goalCell=goal&&singleOut?`<td>${r.expected[spec.outputs[0]]??'—'}</td>`:'';
-      const stCell=goal?`<td class="${r.ok?'pg-ok':'pg-bad'}">${r.ok?'✓':'✗'}</td>`:'';
-      return `<tr data-tt-row="${ri}"${isNow?' class="is-now"':''}>${inCells}${outCells}${goalCell}${stCell}</tr>`;
+      const goalCell=goal&&singleOut?`<td class="is-grp-start">${r.expected[spec.outputs[0]]??'—'}</td>`:'';
+      const stCell=goal?`<td class="${[singleOut?'':'is-grp-start',r.ok?'pg-ok':'pg-bad'].filter(Boolean).join(' ')}"><span aria-hidden="true">${r.ok?'✓':'✗'}</span><span class="sr">${r.ok?'Match':'Mismatch'}</span></td>`:'';
+      return `<tr data-tt-row="${ri}" tabindex="0" aria-current="${isNow?'true':'false'}"${isNow?' class="is-now"':''}>${inCells}${outCells}${goalCell}${stCell}</tr>`;
     }).join('');
-    ttEl.innerHTML=`<table class="tbl pg-tt-tbl"><thead><tr>${headCols}</tr></thead><tbody>${bodyRows}</tbody></table>`;
-    ttEl.querySelectorAll('[data-tt-row]').forEach(tr=>tr.onclick=()=>{ st.values={...tt.rows[+tr.dataset.ttRow].inputs}; renderAll(); });
+    const ttMeta=goal?`<span>${tt.passed}/${tt.total} match${!singleOut&&firstFailRow>=0?' · got (expected)':''}</span>`:'<span>Tap or press Enter on any row to test those inputs</span>';
+    const jumpFailBtn=firstFailRow>=0?`<button type="button" class="btn" data-variant="outline" data-size="sm" data-lg-act="first-mismatch">Jump to mismatch (#${firstFailRow+1})</button>`:'';
+    ttEl.innerHTML=`<div class="pg-tt-bar">${ttMeta}${jumpFailBtn}</div><table class="tbl pg-tt-tbl"><thead><tr>${headCols}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+    const jumpFail=ttEl.querySelector('[data-lg-act="first-mismatch"]');
+    if(jumpFail&&firstFailRow>=0) jumpFail.onclick=()=>{ st.values={...tt.rows[firstFailRow].inputs}; renderAll(`[data-tt-row="${firstFailRow}"]`); };
+    const rows=[...ttEl.querySelectorAll('[data-tt-row]')];
+    rows.forEach((tr,ri)=>{
+      const pick=()=>{ st.values={...tt.rows[+tr.dataset.ttRow].inputs}; renderAll(`[data-tt-row="${ri}"]`); };
+      tr.onclick=pick;
+      tr.onkeydown=e=>{
+        if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); }
+        else if(e.key==='ArrowDown'&&rows[ri+1]){ e.preventDefault(); rows[ri+1].focus(); }
+        else if(e.key==='ArrowUp'&&rows[ri-1]){ e.preventDefault(); rows[ri-1].focus(); }
+      };
+    });
+    if(restoreSel){ const target=fig.querySelector(restoreSel); if(target&&typeof target.focus==='function') target.focus({preventScroll:true}); }
   };
-  if(tabsEl) tabsEl.querySelectorAll('.viz-tab').forEach(b=>b.onclick=()=>{ st.goalIdx=+b.dataset.lgGoal; st.verdict=null; renderAll(); });
+  if(tabsEl){
+    tabsEl.querySelectorAll('.viz-tab').forEach(b=>b.onclick=()=>{ st.goalIdx=+b.dataset.lgGoal; st.verdict=null; renderAll(`[data-lg-goal="${b.dataset.lgGoal}"]`); });
+    wireTablist(tabsEl,tab=>{ st.goalIdx=+tab.dataset.lgGoal; st.verdict=null; renderAll(`[data-lg-goal="${tab.dataset.lgGoal}"]`); });
+  }
   renderAll();
 }
 
-function mountFormulaPlayground(fig,spec){
+function mountFormulaPlayground(fig,spec,opts={}){
   const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
-  const env={};
-  spec.inputs.forEach(c=>{ env[c.id]=c.kind==='toggle'?(c.value?1:0):c.value; });
+  const initEnv={};
+  spec.inputs.forEach(c=>{ initEnv[c.id]=c.kind==='toggle'?(c.value?1:0):c.value; });
+  const draft=(!opts.inline&&opts.pgId)?PG_SESSION.drafts[opts.pgId]:null;
+  const env={...initEnv};
+  if(draft?.env) spec.inputs.forEach(c=>{ if(draft.env[c.id]!==undefined) env[c.id]=draft.env[c.id]; });
   const presets=Array.isArray(spec.presets)?spec.presets:[];
   const hasRand=spec.inputs.some(c=>c.kind!=='toggle');
-  const bar=(presets.length||hasRand)?document.createElement('div'):null;
-  if(bar) bar.className='pg-bar';
+  const bar=document.createElement('div'); bar.className='pg-bar';
+  const presetRail=presets.length?document.createElement('div'):null;
+  if(presetRail){ presetRail.className='pg-presets-rail'; presetRail.setAttribute('role','group'); presetRail.setAttribute('aria-label','Presets'); }
   const qBox=document.createElement('div'); qBox.className='pg-qbox';
   const ctrls=document.createElement('div'); ctrls.className='viz-ctrls';
   const form=document.createElement('div'); form.className='pg-form';
-  const verdictEl=document.createElement('div'); verdictEl.className='pg-verdict'; verdictEl.hidden=true;
-  if(bar){ if(cap) cap.before(bar); else fig.prepend(bar); }
+  const verdictEl=initPgVerdict(document.createElement('div'));
+  if(cap) cap.before(bar,...(presetRail?[presetRail]:[])); else fig.prepend(bar,...(presetRail?[presetRail]:[]));
   const after=[qBox,ctrls,form,verdictEl];
   if(cap) cap.after(...after); else stage.after(...after);
   if(!stage.querySelector('svg')) stage.hidden=true;
@@ -3584,81 +4031,129 @@ function mountFormulaPlayground(fig,spec){
     if(spec.answer.format==='integer') return String(Math.round(n));
     return fmtNum(Math.round(n*1e4)/1e4);
   };
-  const syncQuestion=()=>{
+  const fmtUnit=u=>u?String(u).replace(/\^2/g,'²').replace(/\^3/g,'³'):'';
+  const answerRuleLabel=()=>{
+    if(spec.answer.format==='integer') return 'Whole number';
+    if(spec.answer.format==='string') return 'Exact text';
+    const suf=spec.answer.format==='percent'?'%':'';
+    return spec.answer.tolerance!==undefined?`Within ±${fmtNum(spec.answer.tolerance)}${suf}`:(spec.answer.format==='percent'?'Percent (%)':'Number');
+  };
+  const isAtInitial=()=>spec.inputs.every(c=>env[c.id]===initEnv[c.id]);
+  const saveDraft=()=>{ if(!opts.inline&&opts.pgId){ PG_SESSION.drafts[opts.pgId]={env:{...env},ans:inpAns?.value||''}; savePgSession(); } };
+  const syncQuestion=(changedId=null)=>{
     qBox.innerHTML=spec.question.replace(/\{([A-Za-z_]\w*)\}/g,(m,id)=>{
       const c=spec.inputs.find(x=>x.id===id);
-      return c?`<code>${esc(fmtIn(c,env[id]))}</code>`:m;
+      if(!c) return m;
+      const bump=changedId===id&&!reduced()?' is-bump':'';
+      return `<span class="pg-param${bump}" data-pg-param="${escAttr(id)}">${esc(fmtIn(c,env[id]))}</span>`;
     });
     highlight(qBox); wireTerms(qBox);
+    const rst=bar.querySelector('[data-pg-act="reset"]');
+    if(rst) rst.disabled=isAtInitial();
+    if(presetRail){
+      presetRail.querySelectorAll('[data-pg-preset]').forEach(btn=>{
+        const pr=presets[+btn.dataset.pgPreset];
+        const on=!!pr&&Object.entries(pr.values).every(([k,v])=>{
+          const c=spec.inputs.find(x=>x.id===k);
+          return c?.kind==='toggle'?env[k]===(v?1:0):env[k]===v;
+        });
+        btn.setAttribute('aria-pressed',on?'true':'false');
+      });
+      syncScrollFade(presetRail);
+    }
+    saveDraft();
   };
   const syncVerdict=()=>{
     if(!verdict){ verdictEl.hidden=true; verdictEl.className='pg-verdict'; verdictEl.innerHTML=''; return; }
     verdictEl.hidden=false;
-    verdictEl.className='pg-verdict '+(verdict.ok?'is-ok':verdict.kind==='warn'?'is-warn':'is-no');
-    const ico=verdict.ok?I.ok:(verdict.kind==='warn'?I.bulb:I.no);
+    verdictEl.className='pg-verdict '+(verdict.ok?'is-ok':verdict.kind==='warn'?'is-warn':verdict.kind==='info'?'is-info':'is-no');
+    const ico=verdict.ok?I.ok:(verdict.kind==='warn'?I.bulb:verdict.kind==='info'?I.info:I.no);
     let stepsHtml='';
     if((verdict.ok||revealed)&&Array.isArray(spec.explain)&&spec.explain.length){
-      stepsHtml=`<ul class="pg-steps">${spec.explain.map(s=>`<li><b>${esc(s.label)}:</b> <code>${esc(fmtNum(evalExpr(s.expr,env)))}</code></li>`).join('')}</ul>`;
+      stepsHtml=`<ul class="pg-steps">${spec.explain.map(s=>`<li><b>${esc(s.label)}:</b> <code>${esc(fmtOut(evalExpr(s.expr,env)))}</code></li>`).join('')}</ul>`;
     }
-    const revBtn=!verdict.ok&&!revealed?'<div class="pg-verdict-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reveal">Show worked steps</button></div>':'';
-    verdictEl.innerHTML=`<strong>${ico}${esc(verdict.title)}</strong><p>${verdict.detail}</p>${stepsHtml}${revBtn}`;
+    const acts=[];
+    if(!verdict.ok&&!revealed) acts.push('<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reveal">Show worked steps</button>');
+    if(verdict.ok&&hasRand) acts.push('<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="next-random">Try another</button>');
+    const actHtml=acts.length?`<div class="pg-verdict-actions">${acts.join('')}</div>`:'';
+    verdictEl.innerHTML=`<strong>${ico}${esc(verdict.title)}</strong><p>${verdict.detail}</p>${stepsHtml}${actHtml}`;
     highlight(verdictEl);
     const rb=verdictEl.querySelector('[data-pg-act="reveal"]');
     if(rb) rb.onclick=()=>{
       revealed=true;
       const exp=evalExpr(spec.answer.expr,env);
-      const u=spec.answer.unit?' '+esc(spec.answer.unit):'';
-      verdict={ok:false,kind:'no',title:'Worked solution',detail:`Answer: <code>${esc(fmtOut(exp))}</code>${u}.`};
+      const u=spec.answer.unit?' '+esc(fmtUnit(spec.answer.unit)):'';
+      verdict={ok:false,kind:'info',title:'Worked solution',detail:`Answer: <code>${esc(fmtOut(exp))}</code>${u}.`};
       syncVerdict();
     };
+    const nr=verdictEl.querySelector('[data-pg-act="next-random"]');
+    if(nr) nr.onclick=()=>runRandom();
+  };
+  const syncDomInput=(id)=>{
+    const c=spec.inputs.find(x=>x.id===id), d=dom.get(id); if(!c||!d) return;
+    if(c.kind==='toggle'){
+      d.setAttribute('aria-pressed',env[id]?'true':'false');
+      const lbl=d.querySelector('.pg-tog-lbl'); if(lbl) lbl.textContent=env[id]?'On':'Off';
+    } else if(c.kind==='select') d.value=String(env[id]);
+    else if(c.kind==='number') d.value=String(env[id]);
+    else if(c.kind==='stepper'){ d.out.textContent=fmtIn(c,env[id]); d.m.disabled=env[id]<=c.min; d.p.disabled=env[id]>=c.max; }
+    else if(c.kind==='range'){ d.inp.value=String(env[id]); d.out.textContent=fmtIn(c,env[id]); }
   };
   const setVal=(id,val,fromInput=false)=>{
     const c=spec.inputs.find(x=>x.id===id); if(!c) return;
     if(c.kind==='toggle'){
       env[id]=val?1:0;
-      const b=dom.get(id); if(b){ b.setAttribute('aria-pressed',env[id]?'true':'false'); b.textContent=env[id]?'on':'off'; }
+      syncDomInput(id);
     } else if(c.kind==='select'){
       const opt=c.options.find(o=>String(o.value)===String(val));
       env[id]=opt?opt.value:c.options[0].value;
-      const s=dom.get(id); if(s) s.value=String(env[id]);
+      syncDomInput(id);
     } else {
       const step=c.step??1, n=Math.max(c.min,Math.min(c.max,Number(val)));
       env[id]=Math.max(c.min,Math.min(c.max,Math.round((Math.round((n-c.min)/step)*step+c.min)*1e6)/1e6));
-      const d=dom.get(id);
-      if(c.kind==='number'&&d&&!fromInput) d.value=String(env[id]);
-      if(c.kind==='stepper'&&d){ d.out.textContent=fmtIn(c,env[id]); d.m.disabled=env[id]<=c.min; d.p.disabled=env[id]>=c.max; }
-      if(c.kind==='range'&&d){ d.inp.value=String(env[id]); d.out.textContent=fmtIn(c,env[id]); }
+      if(c.kind!=='number'||!fromInput) syncDomInput(id);
     }
-    verdict=null; revealed=false; syncQuestion(); syncVerdict();
+    verdict=null; revealed=false; syncQuestion(id); syncVerdict();
   };
-  if(bar){
-    bar.innerHTML=(presets.length?presets.map((pr,i)=>`<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-preset="${i}">${esc(pr.label)}</button>`).join(''):'')
-      +(hasRand?'<div class="pg-right"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="random">Random</button></div>':'');
-    bar.querySelectorAll('[data-pg-preset]').forEach(b=>b.onclick=()=>{
+  const runRandom=()=>{
+    spec.inputs.forEach(c=>{
+      if(c.kind==='toggle') setVal(c.id,Math.random()<0.5?1:0);
+      else if(c.kind==='select') setVal(c.id,c.options[Math.floor(Math.random()*c.options.length)].value);
+      else { const step=c.step??1, steps=Math.floor((c.max-c.min)/step); setVal(c.id,c.min+Math.floor(Math.random()*(steps+1))*step); }
+    });
+    inpAns.value=''; saveDraft();
+    inpAns.focus({preventScroll:true});
+  };
+  bar.innerHTML=(hasRand?'':'<span class="pg-digit-hint">Custom problem</span>')
+    +`<div class="pg-right"><button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reset"${isAtInitial()?' disabled':''}>Reset</button>${hasRand?'<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="random">Random</button>':''}</div>`;
+  bar.querySelector('[data-pg-act="reset"]').onclick=()=>{
+    spec.inputs.forEach(c=>setVal(c.id,initEnv[c.id]));
+    inpAns.value=''; saveDraft();
+  };
+  if(presetRail){
+    presetRail.innerHTML=presets.map((pr,i)=>`<button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-preset="${i}" aria-pressed="false">${esc(pr.label)}</button>`).join('');
+    presetRail.querySelectorAll('[data-pg-preset]').forEach(b=>b.onclick=()=>{
       const pr=presets[+b.dataset.pgPreset]; if(!pr) return;
       for(const [k,v] of Object.entries(pr.values)) setVal(k,v);
+      inpAns.focus({preventScroll:true});
     });
-    const rb=bar.querySelector('[data-pg-act="random"]');
-    if(rb) rb.onclick=()=>{
-      spec.inputs.forEach(c=>{
-        if(c.kind==='toggle') setVal(c.id,Math.random()<0.5?1:0);
-        else if(c.kind==='select') setVal(c.id,c.options[Math.floor(Math.random()*c.options.length)].value);
-        else { const step=c.step??1, steps=Math.floor((c.max-c.min)/step); setVal(c.id,c.min+Math.floor(Math.random()*(steps+1))*step); }
-      });
-    };
   }
+  const rb=bar.querySelector('[data-pg-act="random"]');
+  if(rb) rb.onclick=runRandom;
+
   spec.inputs.forEach(c=>{
     const w=document.createElement('div'); w.className='viz-ctrl'+(c.kind==='range'?' is-range':'');
-    const lb=document.createElement('label'); lb.textContent=c.label; w.append(lb);
+    const cid=`${uid}-in-${c.id}`;
+    const lb=document.createElement('label'); lb.textContent=c.label; lb.setAttribute('for',cid); w.append(lb);
     if(c.kind==='number'){
-      const inp=document.createElement('input'); inp.type='number'; inp.className='pg-input pg-num'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]); inp.setAttribute('aria-label',c.label);
+      const inp=document.createElement('input'); inp.type='number'; inp.id=cid; inp.className='pg-input pg-num'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]); inp.setAttribute('inputmode','decimal');
       inp.oninput=()=>{ if(inp.value!==''&&Number.isFinite(Number(inp.value))) setVal(c.id,inp.value,true); };
       inp.onblur=()=>{ inp.value=String(env[c.id]); };
       w.append(inp); dom.set(c.id,inp);
     } else if(c.kind==='stepper'){
       const box=document.createElement('div'); box.className='viz-stepper';
       const m=document.createElement('button'); m.type='button'; m.textContent='−'; m.setAttribute('aria-label',`Decrease ${c.label}`);
-      const out=document.createElement('output');
+      const out=document.createElement('output'); out.id=cid;
       const p=document.createElement('button'); p.type='button'; p.textContent='+'; p.setAttribute('aria-label',`Increase ${c.label}`);
       const step=c.step??1;
       m.onclick=()=>setVal(c.id,env[c.id]-step);
@@ -3666,34 +4161,36 @@ function mountFormulaPlayground(fig,spec){
       box.append(m,out,p); w.append(box); dom.set(c.id,{m,out,p});
       out.textContent=fmtIn(c,env[c.id]); m.disabled=env[c.id]<=c.min; p.disabled=env[c.id]>=c.max;
     } else if(c.kind==='range'){
-      const inp=document.createElement('input'); inp.type='range'; inp.className='viz-range'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]); inp.setAttribute('aria-label',c.label);
+      const inp=document.createElement('input'); inp.type='range'; inp.id=cid; inp.className='viz-range'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]);
       const out=document.createElement('span'); out.className='viz-rval'; out.textContent=fmtIn(c,env[c.id]);
       inp.oninput=()=>setVal(c.id,inp.value);
       w.append(inp,out); dom.set(c.id,{inp,out});
     } else if(c.kind==='toggle'){
-      const b=document.createElement('button'); b.type='button'; b.className='viz-toggle'; b.setAttribute('aria-pressed',env[c.id]?'true':'false'); b.textContent=env[c.id]?'on':'off';
+      const b=document.createElement('button'); b.type='button'; b.id=cid; b.className='viz-toggle'; b.setAttribute('aria-pressed',env[c.id]?'true':'false');
+      b.innerHTML=`<span class="pg-toggle-dot" aria-hidden="true"></span><span class="pg-tog-lbl">${env[c.id]?'On':'Off'}</span>`;
       b.onclick=()=>setVal(c.id,env[c.id]?0:1);
       w.append(b); dom.set(c.id,b);
     } else if(c.kind==='select'){
-      const s=document.createElement('select'); s.className='pg-select'; s.setAttribute('aria-label',c.label);
+      const s=document.createElement('select'); s.id=cid; s.className='pg-select';
       s.innerHTML=c.options.map(o=>`<option value="${escAttr(String(o.value))}"${o.value===env[c.id]?' selected':''}>${esc(o.label)}</option>`).join('');
       s.onchange=()=>setVal(c.id,s.value);
       w.append(s); dom.set(c.id,s);
     }
     ctrls.append(w);
   });
-  form.innerHTML=`<div class="pg-row">
-    <label for="${uid}-ans">${esc(spec.answer.label||'Answer')}</label>
-    <input class="pg-input pg-ans" id="${uid}-ans" data-pg-ans placeholder="${escAttr(spec.answer.placeholder||'Your answer')}" autocomplete="off" spellcheck="false">
-    ${spec.answer.unit?`<span class="muted">${esc(spec.answer.unit)}</span>`:''}
-    <button type="button" class="btn" data-size="sm" data-pg-act="check">Check answer</button>
+  const ansIm=spec.answer.format==='integer'?'numeric':spec.answer.format==='string'?'text':'decimal';
+  const unitDisp=fmtUnit(spec.answer.unit);
+  form.innerHTML=`<div class="pg-form-head"><label for="${uid}-ans">${esc(spec.answer.label||'Answer')}</label><span class="pg-rule-chip">${esc(answerRuleLabel())}</span></div>
+  <div class="pg-formula-ans">
+    <div class="pg-input-group"><input class="pg-input pg-ans" id="${uid}-ans" data-pg-ans value="${esc(draft?.ans||'')}" inputmode="${ansIm}" placeholder="${escAttr(spec.answer.placeholder||'Your answer')}" autocomplete="off" spellcheck="false">${unitDisp?`<span class="pg-unit-suffix">${esc(unitDisp)}</span>`:''}</div>
+    <button type="button" class="btn" data-size="sm" data-pg-act="check">Check</button>
   </div>`;
   const inpAns=form.querySelector('[data-pg-ans]');
   const checkNow=()=>{
     const raw=inpAns.value.trim();
     if(!raw){ verdict={ok:false,kind:'warn',title:'Enter an answer',detail:'Type your answer before checking.'}; syncVerdict(); return; }
     const exp=evalExpr(spec.answer.expr,env);
-    const u=spec.answer.unit?' '+esc(spec.answer.unit):'';
+    const u=unitDisp?' '+esc(unitDisp):'';
     if(spec.answer.format==='string'){
       const ok=raw.replace(/\s+/g,' ').toLowerCase()===String(exp).trim().replace(/\s+/g,' ').toLowerCase();
       verdict=ok?{ok:true,title:'Correct!',detail:`Matches <code>${esc(String(exp))}</code>${u}.`}:{ok:false,kind:'no',title:'Not quite',detail:'Check your calculation and try again, or reveal the worked steps.'};
@@ -3705,23 +4202,26 @@ function mountFormulaPlayground(fig,spec){
       const ok=Math.abs(numVal-Number(exp))<=tol;
       verdict=ok?{ok:true,title:'Correct!',detail:`<code>${esc(fmtOut(exp))}</code>${u}.`}:{ok:false,kind:'no',title:'Not quite',detail:'Re-check the formula steps or reveal the worked solution.'};
     }
+    if(verdict.ok) markPgSolved(opts.pgId);
     syncVerdict();
   };
-  inpAns.oninput=()=>{ if(verdict){ verdict=null; syncVerdict(); } };
+  inpAns.oninput=()=>{ saveDraft(); if(verdict){ verdict=null; syncVerdict(); } };
   inpAns.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); checkNow(); } };
   form.querySelector('[data-pg-act="check"]').onclick=checkNow;
   syncQuestion();
 }
 
-function mountCustomPlayground(fig,spec,cleanup){
+function mountCustomPlayground(fig,spec,cleanup,opts={}){
   const stage=wrapStage(fig), cap=fig.querySelector('figcaption');
+  const svgSnap=stage.innerHTML;
   let svg=stage.querySelector('svg');
   if(!svg){ svg=svgEl('svg',{viewBox:'0 0 320 140',role:'img','aria-label':spec.ariaLabel||(cap?cap.textContent:'Interactive playground')}); stage.append(svg); }
   const ctrls=document.createElement('div'); ctrls.className='viz-ctrls'; ctrls.hidden=true;
   const note=document.createElement('div'); note.className='viz-note'; note.hidden=true;
-  const verdictEl=document.createElement('div'); verdictEl.className='pg-verdict'; verdictEl.hidden=true;
+  const verdictEl=initPgVerdict(document.createElement('div'));
   if(cap) cap.after(ctrls,note,verdictEl); else stage.after(ctrls,note,verdictEl);
-  let tabsEl=null;
+  const uid='cpg'+Math.random().toString(36).slice(2,7);
+  let tabsEl=null, ctrlIdx=0;
   const ctx={
     svg, stage, reduced:reduced(),
     onCleanup:fn=>{ if(cleanup) cleanup.push(fn); },
@@ -3729,71 +4229,109 @@ function mountCustomPlayground(fig,spec,cleanup){
     setResult:res=>{
       if(!res){ verdictEl.hidden=true; verdictEl.className='pg-verdict'; verdictEl.innerHTML=''; return; }
       verdictEl.hidden=false;
-      verdictEl.className='pg-verdict '+(res.ok?'is-ok':res.kind==='warn'?'is-warn':'is-no');
-      const ico=res.ok?I.ok:(res.kind==='warn'?I.bulb:I.no);
+      verdictEl.className='pg-verdict '+(res.ok?'is-ok':res.kind==='warn'?'is-warn':res.kind==='info'?'is-info':'is-no');
+      const ico=res.ok?I.ok:(res.kind==='warn'?I.bulb:res.kind==='info'?I.info:I.no);
       const exp=res.expected!==undefined?`<p><b>Expected:</b> ${res.expected}</p>`:'';
       verdictEl.innerHTML=`<strong>${ico}${esc(res.title||(res.ok?'Verified':'Not quite'))}</strong>${res.detail?`<p>${res.detail}</p>`:''}${exp}`;
       highlight(verdictEl); wireTerms(verdictEl);
+      if(res.ok) markPgSolved(opts.pgId);
     },
     controls:{
-      button:(label,onClick)=>{ ctrls.hidden=false; const b=document.createElement('button'); b.type='button'; b.className='btn'; b.dataset.variant='outline'; b.dataset.size='sm'; b.dataset.widgetCtrl='1'; b.textContent=label; b.onclick=()=>onClick?.(); ctrls.append(b); return b; },
+      button:(label,onClick,btnOpts={})=>{
+        ctrls.hidden=false;
+        const b=document.createElement('button'); b.type='button'; b.className='btn'+(btnOpts.variant==='danger'?' pg-danger':'');
+        if(btnOpts.variant!=='primary') b.dataset.variant='outline';
+        b.dataset.size=btnOpts.size||'sm'; b.dataset.widgetCtrl='1'; b.textContent=label;
+        b.onclick=()=>onClick?.(); ctrls.append(b); return b;
+      },
       stepper:(label,{min,max,step=1,value=min},onChange)=>{
-        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl';
-        const lb=document.createElement('label'); lb.textContent=label;
+        ctrls.hidden=false; const id=`${uid}-${ctrlIdx++}`;
+        const w=document.createElement('div'); w.className='viz-ctrl';
+        const lb=document.createElement('label'); lb.textContent=label; lb.setAttribute('for',id);
         const box=document.createElement('div'); box.className='viz-stepper';
-        const m=document.createElement('button'); m.type='button'; m.textContent='−'; m.dataset.widgetCtrl='1';
-        const o=document.createElement('output');
-        const p=document.createElement('button'); p.type='button'; p.textContent='+'; p.dataset.widgetCtrl='1';
+        const m=document.createElement('button'); m.type='button'; m.textContent='−'; m.dataset.widgetCtrl='1'; m.setAttribute('aria-label',`Decrease ${label}`);
+        const o=document.createElement('output'); o.id=id;
+        const p=document.createElement('button'); p.type='button'; p.textContent='+'; p.dataset.widgetCtrl='1'; p.setAttribute('aria-label',`Increase ${label}`);
         let v=value; const sync=()=>{ o.textContent=fmtNum(v); m.disabled=v<=min; p.disabled=v>=max; };
         m.onclick=()=>{ v=Math.max(min,v-step); sync(); onChange?.(v); };
         p.onclick=()=>{ v=Math.min(max,v+step); sync(); onChange?.(v); };
         sync(); box.append(m,o,p); w.append(lb,box); ctrls.append(w); return {get:()=>v,set:n=>{v=Math.max(min,Math.min(max,n));sync();onChange?.(v);}};
       },
       range:(label,{min,max,step=1,value=min},onChange)=>{
-        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl is-range';
-        const lb=document.createElement('label'); lb.textContent=label;
-        const inp=document.createElement('input'); inp.type='range'; inp.className='viz-range'; inp.min=String(min); inp.max=String(max); inp.step=String(step); inp.value=String(value); inp.dataset.widgetCtrl='1';
+        ctrls.hidden=false; const id=`${uid}-${ctrlIdx++}`;
+        const w=document.createElement('div'); w.className='viz-ctrl is-range';
+        const lb=document.createElement('label'); lb.textContent=label; lb.setAttribute('for',id);
+        const inp=document.createElement('input'); inp.type='range'; inp.id=id; inp.className='viz-range'; inp.min=String(min); inp.max=String(max); inp.step=String(step); inp.value=String(value); inp.dataset.widgetCtrl='1';
         const o=document.createElement('span'); o.className='viz-rval'; o.textContent=fmtNum(value);
         inp.oninput=()=>{ const v=Number(inp.value); o.textContent=fmtNum(v); onChange?.(v); };
         w.append(lb,inp,o); ctrls.append(w); return inp;
       },
-      input:(label,{value='',placeholder=''}={},onChange)=>{
-        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl';
-        const lb=document.createElement('label'); lb.textContent=label;
-        const inp=document.createElement('input'); inp.className='pg-input pg-num'; inp.value=String(value); inp.placeholder=placeholder; inp.dataset.widgetCtrl='1';
+      toggle:(label,value,onChange)=>{
+        ctrls.hidden=false; const id=`${uid}-${ctrlIdx++}`;
+        const w=document.createElement('div'); w.className='viz-ctrl';
+        const lb=document.createElement('label'); lb.textContent=label; lb.setAttribute('for',id);
+        let on=!!value;
+        const b=document.createElement('button'); b.type='button'; b.id=id; b.className='viz-toggle'; b.dataset.widgetCtrl='1';
+        const sync=()=>{ b.setAttribute('aria-pressed',on?'true':'false'); b.innerHTML=`<span class="pg-toggle-dot" aria-hidden="true"></span><span>${on?'On':'Off'}</span>`; };
+        b.onclick=()=>{ on=!on; sync(); onChange?.(on); };
+        sync(); w.append(lb,b); ctrls.append(w); return {get:()=>on,set:v=>{on=!!v;sync();onChange?.(on);}};
+      },
+      input:(label,{value='',placeholder='',width,inputMode,onSubmit}={},onChange)=>{
+        ctrls.hidden=false; const id=`${uid}-${ctrlIdx++}`;
+        const w=document.createElement('div'); w.className='viz-ctrl';
+        const lb=document.createElement('label'); lb.textContent=label; lb.setAttribute('for',id);
+        const inp=document.createElement('input'); inp.id=id; inp.className='pg-input'+(width?'':' pg-num'); inp.value=String(value); inp.placeholder=placeholder; inp.dataset.widgetCtrl='1';
+        if(width) inp.style.width=width;
+        if(inputMode) inp.setAttribute('inputmode',inputMode);
         inp.oninput=()=>onChange?.(inp.value);
+        if(onSubmit) inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); onSubmit(inp.value); } };
         w.append(lb,inp); ctrls.append(w); return inp;
       },
       select:(label,options,onChange)=>{
-        ctrls.hidden=false; const w=document.createElement('div'); w.className='viz-ctrl';
-        const lb=document.createElement('label'); lb.textContent=label;
-        const s=document.createElement('select'); s.className='pg-select'; s.dataset.widgetCtrl='1';
+        ctrls.hidden=false; const id=`${uid}-${ctrlIdx++}`;
+        const w=document.createElement('div'); w.className='viz-ctrl';
+        const lb=document.createElement('label'); lb.textContent=label; lb.setAttribute('for',id);
+        const s=document.createElement('select'); s.id=id; s.className='pg-select'; s.dataset.widgetCtrl='1';
         s.innerHTML=options.map(o=>{ const val=typeof o==='object'?o.value:o, txt=typeof o==='object'?o.label:o; return `<option value="${escAttr(String(val))}">${esc(String(txt))}</option>`; }).join('');
         s.onchange=()=>onChange?.(s.value);
         w.append(lb,s); ctrls.append(w); return s;
       },
       tabs:(labels,onChange)=>{
         if(!tabsEl){ tabsEl=document.createElement('div'); tabsEl.className='viz-tabs'; tabsEl.setAttribute('role','tablist'); fig.prepend(tabsEl); }
-        tabsEl.innerHTML=labels.map((l,i)=>`<button type="button" role="tab" class="viz-tab" data-widget-ctrl="1" aria-selected="${i===0?'true':'false'}">${esc(l)}</button>`).join('');
-        tabsEl.querySelectorAll('.viz-tab').forEach((b,i)=>b.onclick=()=>{ tabsEl.querySelectorAll('.viz-tab').forEach((x,xi)=>x.setAttribute('aria-selected',xi===i?'true':'false')); onChange?.(i); });
+        tabsEl.innerHTML=labels.map((l,i)=>`<button type="button" role="tab" class="viz-tab" data-widget-ctrl="1" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?0:-1}">${esc(l)}</button>`).join('');
+        const pick=i=>{
+          const bs=[...tabsEl.querySelectorAll('.viz-tab')];
+          bs.forEach((x,xi)=>{ const on=xi===i; x.setAttribute('aria-selected',on?'true':'false'); x.tabIndex=on?0:-1; });
+          onChange?.(i);
+        };
+        tabsEl.querySelectorAll('.viz-tab').forEach((b,i)=>b.onclick=()=>pick(i));
+        wireTablist(tabsEl,(tab,i)=>{ pick(i); tab.focus({preventScroll:true}); });
         return tabsEl;
       },
     },
   };
   try{ new Function('ctx',spec.script)(ctx); }
   catch(e){
-    const er=document.createElement('div'); er.className='viz-err'; er.textContent='Playground error: '+e.message; fig.append(er);
+    const er=document.createElement('div'); er.className='viz-err';
+    er.innerHTML=`<span>Playground error: ${esc(e.message)}</span> <button type="button" class="btn" data-variant="outline" data-size="sm" data-pg-act="reload">Reload lab</button>`;
+    fig.append(er);
+    er.querySelector('[data-pg-act="reload"]').onclick=()=>{
+      er.remove(); tabsEl?.remove(); ctrls.remove(); note.remove(); verdictEl.remove();
+      stage.innerHTML=svgSnap;
+      mountCustomPlayground(fig,spec,cleanup,opts);
+    };
     queueMicrotask(()=>{ throw e; });
   }
 }
 
-function mountPlayground(fig,spec,cleanup){
+function mountPlayground(fig,spec,cleanup,opts={}){
   fig.classList.add('pg-shell');
+  fig.classList.toggle('is-inline',!!opts.inline);
   fig.dataset.pgKind=spec.kind||'';
-  if(spec.kind==='arithmetic') mountArithmeticPlayground(fig,spec);
-  else if(spec.kind==='logic') mountLogicPlayground(fig,spec);
-  else if(spec.kind==='formula') mountFormulaPlayground(fig,spec);
-  else mountCustomPlayground(fig,spec,cleanup);
+  if(spec.kind==='arithmetic') mountArithmeticPlayground(fig,spec,opts);
+  else if(spec.kind==='logic') mountLogicPlayground(fig,spec,cleanup,opts);
+  else if(spec.kind==='formula') mountFormulaPlayground(fig,spec,opts);
+  else mountCustomPlayground(fig,spec,cleanup,opts);
 }
 
 function mountWidget(fig,spec,cleanup){
@@ -3860,7 +4398,7 @@ function mountViz(root,card,cta,cleanup=L?.cleanup){
       if(isChal) L.challenge={type,fig,spec,handle,dirty:false};
     }
     else if(type==='arithmetic') mountArithmetic(fig,spec,cleanup);
-    else if(type==='playground') mountPlayground(fig,spec,cleanup);
+    else if(type==='playground') mountPlayground(fig,spec,cleanup,{inline:true});
     else if(type==='widget') mountWidget(fig,spec,cleanup);
   });
   root.querySelectorAll('figure[data-anim]:not([data-viz])').forEach(fig=>mountAnim(fig,fig.dataset.anim,cleanup));
@@ -4387,48 +4925,90 @@ function leaveToHome(){ if(hasSessionHistory()) history.back(); else showHome();
 function leaveLesson(){ leaveToHome(); }
 function leaveFlashcards(){ leaveToHome(); }
 function leavePlayground(){ leaveToHome(); }
-function showHome(){ runCleanups(); EMPTY_TAB=null; L=null; F=null; P=null; save(); renderHome(); window.scrollTo(0,0); }
+let PENDING_UNIT_SCROLL=null;
+function showHome(){ runCleanups(); EMPTY_TAB=null; L=null; F=null; P=null; save(); renderHome(); window.scrollTo(0,0); if(PENDING_UNIT_SCROLL!==null){ const el=document.getElementById(`unit-card-${PENDING_UNIT_SCROLL}`); PENDING_UNIT_SCROLL=null; el?.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'}); } }
 addEventListener('popstate',e=>{
   const st=e.state||{};
   if(st.review){ if(!(L&&L.mode==='review')&&EMPTY_TAB!=='review') startReview(QUIZ_ITEMS.some(q=>S.done[q.lessonId])?'due':'all'); return; }
   if(st.flash){ if(!F&&EMPTY_TAB!=='flashcards') startFlashcards('due'); return; }
-  if(st.playground){ if(!P&&EMPTY_TAB!=='playground') startPlayground(0); return; }
+  if(st.playground){ if(!P&&EMPTY_TAB!=='playground') startPlayground(PG_SESSION.lastIdx); return; }
   if(st.lesson){ if(!(L&&L.mode==='lesson')) showHome(); return; }
   if(L||F||P||EMPTY_TAB) showHome();
 });
 
 /* ---------- Playgrounds ---------- */
-function startPlayground(idxOrId=0){
+function inlinePlaygrounds(){
+  const out=[], doc=document.createElement('template');
+  for(const l of ALL){
+    l.cards.forEach((c,ci)=>{
+      if(typeof c.body!=='string'||!c.body.includes('data-viz="playground"')) return;
+      doc.innerHTML=c.body;
+      const fig=doc.content.querySelector('figure[data-viz="playground"]');
+      if(fig){
+        let kind=''; try{ kind=JSON.parse(fig.getAttribute('data-spec')||'null')?.kind||''; }catch{}
+        out.push({lessonId:l.id,lessonTitle:l.title,unitTitle:l.unit.title,cardIdx:ci,heading:c.h,kind});
+      }
+    });
+  }
+  return out;
+}
+function startPlayground(idxOrId=PG_SESSION.lastIdx){
   if(!PLAYGROUNDS_LIST.length) return startEmptyTab('playground');
   closePop(); closeSidebar(); runCleanups(); EMPTY_TAB=null; L=null; F=null;
   const idx=typeof idxOrId==='number'?Math.max(0,Math.min(PLAYGROUNDS_LIST.length-1,idxOrId)):Math.max(0,PLAYGROUNDS_LIST.findIndex(p=>p.id===idxOrId));
+  PG_SESSION.lastIdx=idx; savePgSession();
   enterHistory('playground');
   P={idx,cleanup:[]};
   window.scrollTo(0,0); renderPlayground();
 }
-function renderPlayground(){
+function renderPlayground({focusTab=false}={}){
   if(!P||!PLAYGROUNDS_LIST.length) return;
   closePop(); drainCleanups(P.cleanup);
   syncBottomNav();
   const pg=PLAYGROUNDS_LIST[P.idx]||PLAYGROUNDS_LIST[0];
   const u=pg.unit?UNITS.find(x=>x.id===pg.unit):null;
+  const ui=u?UNITS.indexOf(u):-1;
   setAccent(u?.color||null);
-  const tabsHtml=PLAYGROUNDS_LIST.length>1?`<div class="fc-filters" role="tablist" aria-label="Playground labs">${PLAYGROUNDS_LIST.map((p,i)=>`<button type="button" role="tab" class="fc-filter${i===P.idx?' is-on':''}" data-pg-tab="${i}" aria-selected="${i===P.idx?'true':'false'}">${esc(plainText(p.title))}</button>`).join('')}</div>`:'';
-  app.innerHTML=`<div class="lesson wrap" style="${u?`--uc:${u.color}`:''}">
-    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="pg-quit" aria-label="Back to map">${I.x}</button><span class="pg-top-title">Playground</span><div class="spacer"></div>${glossaryBtn('icon')}</div>
+  const kMeta=PG_KIND_META[pg.spec.kind]||PG_KIND_META.custom;
+  const tabsHtml=PLAYGROUNDS_LIST.length>1?`<div class="fc-filters pg-lab-rail" role="tablist" aria-label="Playground labs">${PLAYGROUNDS_LIST.map((p,i)=>{
+    const km=PG_KIND_META[p.spec.kind]||PG_KIND_META.custom;
+    return `<button type="button" role="tab" class="fc-filter${i===P.idx?' is-on':''}" data-pg-tab="${i}" aria-selected="${i===P.idx?'true':'false'}">${I[km.icon]||''}<span>${esc(plainText(p.title))}</span>${pgSolvedBadgeHtml(p)}</button>`;
+  }).join('')}</div>`:'';
+  const countHtml=PLAYGROUNDS_LIST.length>1?`<span class="step-count" aria-label="Lab ${P.idx+1} of ${PLAYGROUNDS_LIST.length}">Lab ${P.idx+1} / ${PLAYGROUNDS_LIST.length}</span>`:'';
+  const wideCls=pg.spec.kind==='logic'?' pg-wide-wrap':'';
+  const unitLinkHtml=u?`<button type="button" class="pg-unit-link" data-pg-unit="${ui}"><i></i><span>← ${esc(u.title)}</span></button>`:`<div class="kicker">${esc(kMeta.label)} lab</div>`;
+  app.innerHTML=`<div class="lesson wrap${wideCls}" style="${u?`--uc:${u.color}`:''}">
+    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="pg-quit" aria-label="Back to Learn">${I.x}</button><span class="pg-top-title">Playground</span><div class="spacer"></div>${countHtml}${shortcutsBtn()}${themeBtn()}${glossaryBtn('icon')}</div>
     ${tabsHtml}
     <div class="panel">
-      <div class="kicker">${u?esc(u.title):'Interactive lab'}</div>
+      ${unitLinkHtml}
       <h3>${pg.title}</h3>
       <p class="pg-summary">${pg.summary}</p>
       <figure class="viz viz-ix pg-shell" id="pg-fig">${pg.svg||''}</figure>
     </div></div>`;
   document.getElementById('pg-quit').onclick=leavePlayground;
+  const thBtn=document.getElementById('theme-toggle'); if(thBtn) thBtn.onclick=cycleTheme;
+  wireShortcutsTrigger();
   wireGlossaryTrigger();
-  app.querySelectorAll('[data-pg-tab]').forEach(b=>b.onclick=()=>{ P.idx=+b.dataset.pgTab; renderPlayground(); });
+  const unitBtn=app.querySelector('[data-pg-unit]');
+  if(unitBtn) unitBtn.onclick=()=>{
+    PENDING_UNIT_SCROLL=+unitBtn.dataset.pgUnit;
+    leavePlayground();
+  };
+  const rail=app.querySelector('.pg-lab-rail');
+  if(rail){
+    app.querySelectorAll('[data-pg-tab]').forEach(b=>b.onclick=()=>{
+      P.idx=+b.dataset.pgTab; PG_SESSION.lastIdx=P.idx; savePgSession(); renderPlayground({focusTab:true});
+    });
+    wireTablist(rail,(tab,i)=>{
+      P.idx=i; PG_SESSION.lastIdx=i; savePgSession(); renderPlayground({focusTab:true});
+    });
+    syncScrollFade(rail);
+  }
   const panel=app.querySelector('.panel');
   highlight(panel); decorateWhere(panel); wireTerms(panel);
-  mountPlayground(document.getElementById('pg-fig'),pg.spec,P.cleanup);
+  mountPlayground(document.getElementById('pg-fig'),pg.spec,P.cleanup,{pgId:pg.id,inline:false});
+  if(focusTab){ app.querySelector(`[data-pg-tab="${P.idx}"]`)?.focus({preventScroll:true}); }
 }
 function shuffle(a){ let b=a.slice(); do{ for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} }while(b.length>1 && b.every((v,k)=>v===k)); return b; }
 
@@ -4688,11 +5268,26 @@ function startEmptyTab(id){
   const cfg=EMPTY_VIEWS[id]; if(!cfg) return;
   closePop(); closeSidebar(); runCleanups(); L=null; F=null; P=null; EMPTY_TAB=id;
   enterHistory(cfg.hist); setAccent(null);
-  app.innerHTML=`<div class="lesson wrap">
-    <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="${cfg.quitId}" aria-label="Back to Learn">${I.x}</button><span class="pg-top-title">${esc(cfg.title)}</span><div class="spacer"></div>${glossaryBtn('icon')}</div>
-    <div class="done"><div class="trophy">${I[cfg.icon]}</div><h2>${esc(cfg.heading)}</h2><p>${esc(cfg.desc)}</p><div class="fc-done-actions"><button type="button" class="btn cta" data-size="lg" id="empty-learn">Back to Learn</button></div></div></div>`;
-  document.getElementById(cfg.quitId).onclick=()=>openTab('learn');
+  const inlines=id==='playground'?inlinePlaygrounds():[];
+  if(inlines.length){
+    const itemsHtml=inlines.map((it,idx)=>`<button type="button" class="pg-empty-item" data-open-inline="${idx}"><span><b>${esc(plainText(it.heading||it.lessonTitle))}</b><small>${esc(it.unitTitle)} · ${esc(it.lessonTitle)}</small></span><span class="badge" data-variant="outline">Open →</span></button>`).join('');
+    app.innerHTML=`<div class="lesson wrap">
+      <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="${cfg.quitId}" aria-label="Back to Learn">${I.x}</button><span class="pg-top-title">${esc(cfg.title)}</span><div class="spacer"></div>${shortcutsBtn()}${themeBtn()}${glossaryBtn('icon')}</div>
+      <div class="done"><div class="trophy">${I[cfg.icon]}</div><h2>Interactive labs inside lessons</h2><p>This course weaves interactive sandboxes directly into its lessons.</p><div class="pg-empty-list">${itemsHtml}</div><div class="fc-done-actions"><button type="button" class="btn cta" data-variant="outline" data-size="lg" id="empty-learn">Back to Learn</button></div></div></div>`;
+    app.querySelectorAll('[data-open-inline]').forEach(b=>b.onclick=()=>{ const it=inlines[+b.dataset.openInline]; if(it) startLesson(it.lessonId,{cardIdx:it.cardIdx}); });
+  } else {
+    const nx=id==='playground'?nextLesson():null;
+    const nextBtn=nx?`<button type="button" class="btn" data-variant="outline" data-size="sm" id="empty-next">Continue: ${esc(nx.title)}</button>`:'';
+    app.innerHTML=`<div class="lesson wrap">
+      <div class="lesson-top"><button class="btn" data-variant="ghost" data-size="icon" id="${cfg.quitId}" aria-label="Back to Learn">${I.x}</button><span class="pg-top-title">${esc(cfg.title)}</span><div class="spacer"></div>${shortcutsBtn()}${themeBtn()}${glossaryBtn('icon')}</div>
+      <div class="done"><div class="trophy">${I[cfg.icon]}</div><h2>${esc(cfg.heading)}</h2><p>${esc(cfg.desc)}</p><div class="fc-done-actions"><button type="button" class="btn cta" data-size="lg" id="empty-learn">Back to Learn</button>${nextBtn}</div></div></div>`;
+    const nb=document.getElementById('empty-next');
+    if(nb&&nx) nb.onclick=()=>startLesson(nx.id);
+  }
   document.getElementById('empty-learn').onclick=()=>openTab('learn');
+  document.getElementById(cfg.quitId).onclick=()=>openTab('learn');
+  const thBtn=document.getElementById('theme-toggle'); if(thBtn) thBtn.onclick=cycleTheme;
+  wireShortcutsTrigger();
   wireGlossaryTrigger();
   syncBottomNav();
   window.scrollTo(0,0);
@@ -4712,7 +5307,7 @@ function openTab(id){
   }
   if(id==='playground'){
     if(P||EMPTY_TAB==='playground') return;
-    startPlayground(0);
+    startPlayground(PG_SESSION.lastIdx);
   }
 }
 
@@ -4725,6 +5320,17 @@ document.addEventListener('keydown',e=>{
   }
   if(SIDEBAR.open) return;
   const el=e.target instanceof Element?e.target:null;
+  if(P){
+    const pf=document.getElementById('pg-fig');
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!(el&&el.matches('input,textarea'))){
+      if(pf?.__pgUndo){ e.preventDefault(); pf.__pgUndo(); return; }
+    }
+    if(!(el&&el.matches('input,textarea,select'))){
+      if(e.key==='r'||e.key==='R'){ const b=pf?.querySelector('[data-pg-act="random"]'); if(b){ e.preventDefault(); b.click(); return; } }
+      if(e.key==='v'||e.key==='V'){ const b=pf?.querySelector('[data-pg-act="verify"]'); if(b){ e.preventDefault(); b.click(); return; } }
+      if(e.key>='1'&&e.key<='4'){ const pins=pf?.querySelectorAll('[data-lg-toggle]'); const t=pins?.[+e.key-1]; if(t){ e.preventDefault(); t.click(); return; } }
+    }
+  }
   if(e.key==='?'&&!(el&&el.matches('input,textarea,select'))){ e.preventDefault(); openShortcuts(); return; }
   if(el&&el.closest('#bnav')) return;
   if(F){
@@ -4957,7 +5563,7 @@ async function selfCheck(){
         }
       }
       if(el.closest('[aria-hidden="true"]')||out.some(o=>o.contains(el))) return;
-      if(el.closest('.fc-filters,.pg-tt')&&!el.matches('.fc-filters,.pg-tt')) return;
+      if(el.closest('.fc-filters,.pg-tt,.pg-presets-rail')&&!el.matches('.fc-filters,.pg-tt,.pg-presets-rail')) return;
       if(el.matches('pre')){ if(el.scrollWidth>el.clientWidth+1){ out.push(el); const long=el.textContent.split('\n').reduce((a,b)=>b.length>a.length?b:a); fail(at,`the code line "${long.trim().slice(0,40)}" scrolls sideways (${el.scrollWidth}px of content in ${el.clientWidth}px)`); } return; }
       if(el.closest('pre')) return;
       if(r.width&&(r.right>w+1||r.left<-1)){ out.push(el); fail(at,`${name(el)} sticks out past the window (${Math.round(r.left)} to ${Math.round(r.right)}px of ${w}px)`); }

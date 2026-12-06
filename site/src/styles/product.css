@@ -304,9 +304,20 @@
 .ss-stage[data-snap] *, .ss-stage[data-snap] *::before, .ss-stage[data-snap] *::after { transition: none !important; }
 
 /* Playgrounds, mirroring template.html */
+.cfl.m-playground .viz-stage, .cfl.pg-wb-card .viz-stage {
+  background-color: var(--canvas);
+  background-image: radial-gradient(color-mix(in oklab, var(--border) 72%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+  border-bottom: 1px solid var(--border);
+}
 .cfl .pg-form { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px; border-top: 1px solid var(--border); }
 .cfl .pg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
 .cfl .pg-row label { font: 500 11.5px 'Geist Mono', ui-monospace, monospace; color: var(--muted-foreground); }
+.cfl .pg-arith-eq { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.cfl .pg-arith-eq .pg-input { height: 34px; width: 100%; min-width: 0; text-align: center; }
+.cfl .pg-op-mark { font: 600 14px 'Geist Mono', ui-monospace, monospace; color: var(--muted-foreground); padding: 0 4px; }
+.cfl .pg-arith-ans { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.cfl .pg-arith-ans .pg-input, .cfl .pg-arith-ans .btn { height: 34px; }
 .cfl .pg-input {
   height: 32px; padding: 0 8px; border: 1px solid var(--input); border-radius: 7px;
   background: var(--background); color: var(--foreground);
@@ -328,8 +339,8 @@
 .cfl .pg-verdict p { margin: 2px 0 0; }
 .cfl .viz .lg-wire { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s, stroke-width 0.2s; }
 .cfl .viz .lg-wire.is-hi { stroke: var(--uc); stroke-width: 2.25; }
-.cfl .viz .lg-in.is-hi .box, .cfl .viz .lg-out.is-hi .box { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
-.cfl .viz .lg-in.is-hi text, .cfl .viz .lg-out.is-hi text { fill: var(--foreground); font-weight: 600; }
+.cfl .viz .lg-in.is-hi .box, .cfl .viz .lg-out.is-hi .box, .cfl .viz .lg-gate.is-hi .box { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
+.cfl .viz .lg-in.is-hi text, .cfl .viz .lg-out.is-hi text, .cfl .viz .lg-gate.is-hi text { fill: var(--foreground); font-weight: 600; }
 .cfl .viz-toggle {
   height: 28px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--background); color: var(--muted-foreground);

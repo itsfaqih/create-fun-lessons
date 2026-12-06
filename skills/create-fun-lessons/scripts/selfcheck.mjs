@@ -166,10 +166,15 @@ const DESKTOP_AUDIT = `(async () => {
       startPlayground(i)
       const pLbl = 'playground ' + PLAYGROUNDS[i].id
       checkState(pLbl)
+      if (!document.getElementById('theme-toggle')) issues.push(pLbl + ': missing #theme-toggle')
       const panel = document.querySelector('.panel')
       if (typeof probePlayground === 'function' && panel) {
         const fig = document.getElementById('pg-fig')
-        if (fig) probePlayground(fig, pLbl, l => checkState(l, panel))
+        if (fig) {
+          const vd = fig.querySelector('.pg-verdict')
+          if (vd && vd.getAttribute('aria-live') !== 'polite') issues.push(pLbl + ': .pg-verdict lacks aria-live="polite"')
+          probePlayground(fig, pLbl, l => checkState(l, panel))
+        }
       }
     }
     P = null
