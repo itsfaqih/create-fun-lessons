@@ -11,7 +11,7 @@ import P from '../components/ProductIcon.astro'
 ---
 <Base
   title="Turn any topic into a course | create-fun-lessons"
-  description="Turn any topic, book, or codebase into one interactive HTML course with quizzes, visuals, playgrounds, and spaced-repetition flashcards."
+  description="Build a single offline HTML course from your books, PDFs, or codebase with quizzes, diagrams, playgrounds, and flashcards."
 >
   <Nav />
 
@@ -25,8 +25,7 @@ import P from '../components/ProductIcon.astro'
         <div class="pg-hero-copy">
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
-            Stop skimming notes you forget the next day. Point your AI agent at a book, a PDF, a new field,
-            or a codebase to build one self-contained HTML course with quizzes, visuals, playgrounds, and verified full coverage.
+            Give your AI agent a book, a PDF, a codebase, or a topic. It writes one offline HTML file with quizzes, interactive diagrams, playgrounds, and a build check that blocks missing chapters.
           </p>
           <ul class="pg-proof pg-in" style="--i:1" aria-label="Course guarantees">
             <li>1 HTML file</li>
@@ -37,7 +36,7 @@ import P from '../components/ProductIcon.astro'
           <div class="pg-get pg-in" style="--i:2">
             <Install />
             <div class="pg-prompt-wrap">
-              <span class="pg-then-lbl">Run once, then ask your agent:</span>
+              <span class="pg-then-lbl">Install once, then ask your agent:</span>
               <div class="pg-prompt-chip">
                 <q data-hero-prompt>Make me a course on behavioral economics so I can spot everyday biases.</q>
                 <button type="button" class="pg-prompt-copy" data-copy-prompt="Make me a course on behavioral economics so I can spot everyday biases." aria-label="Copy example prompt">
@@ -79,7 +78,7 @@ import P from '../components/ProductIcon.astro'
                   <button type="button" class="opt pg-opt-btn" data-val="highlight"><span class="key">2</span><span class="label">highlight</span></button>
                   <button type="button" class="opt pg-opt-btn" data-val="re-read"><span class="key">3</span><span class="label">re-read</span></button>
                 </div>
-                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Effortful recall as a memory starts to fade strengthens it the most.</div></div></div>
+                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Pulling an answer from memory right before you forget makes it stick.</div></div></div>
               </div>
 
               <!-- Card 2: Diagram hotspot -->
@@ -109,7 +108,7 @@ import P from '../components/ProductIcon.astro'
                   </svg>
                 </div>
                 <p class="pg-crit">Pick 2 habits above.</p>
-                <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spreading sessions apart beat passive review.</div></div></div>
+                <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spacing sessions apart beat passive reading.</div></div></div>
               </div>
 
               <!-- Card 3: Interactive challenge (real .viz-ix + .viz-ctrls + .viz-out) -->
@@ -153,7 +152,7 @@ import P from '../components/ProductIcon.astro'
                       </span>
                     </div>
                   </div>
-                  <div class="viz-out" data-ch-out>1 review, 1 day apart: 48% day-14 recall</div>
+                  <div class="viz-out" data-ch-out>1 review, 1 day apart gives 48% recall on day 14.</div>
                 </div>
                 <div class="collapse" data-h3-hint-box><div><div class="hint-item">Try at least 3 reviews spaced 3 to 5 days apart.</div></div></div>
               </div>
@@ -163,7 +162,7 @@ import P from '../components/ProductIcon.astro'
                 <button type="button" class="btn hintbtn" data-variant="outline" data-size="sm" data-hint-btn>
                   <P name="bulb" size={16} /> Hint <span class="left" data-hint-left>1</span>
                 </button>
-                <span class="pg-kbd-cue" aria-hidden="true"><kbd>1</kbd>–<kbd>3</kbd> · <kbd>H</kbd> hint · <kbd>Enter</kbd> check</span>
+                <span class="pg-kbd-cue" aria-hidden="true"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · <kbd>H</kbd> hint · <kbd>Enter</kbd> check</span>
                 <button type="button" class="btn skipbtn" data-variant="outline" data-size="sm" data-skip-btn>Skip</button>
               </div>
 
@@ -182,7 +181,7 @@ import P from '../components/ProductIcon.astro'
                 </div>
                 <div class="pg-done-recap">
                   <b>Remember</b>
-                  Every generated course ships this exact player in one self-contained HTML file.
+                  Every course uses this same player inside one offline HTML file.
                 </div>
                 <div class="pg-done-actions">
                   <a href="#cards" class="btn pg-explore-btn" data-variant="outline">Explore 7 formats</a>
@@ -211,19 +210,19 @@ import P from '../components/ProductIcon.astro'
     <section id="cards" class="wrap pg-wb-section">
       <div class="section-head">
         <h2>Short cards that explain every answer.</h2>
-        <p class="lede">Try each card format to see how a course checks recall, gives hints, and handles retries. The same formats work for any subject, including code.</p>
+        <p class="lede">Try each format to see how cards check answers and explain mistakes. Every format works for prose, math, and code.</p>
       </div>
 
       <div class="pg-wb" id="pg-workbench">
         <div class="pg-wb-rail" role="tablist" aria-label="Card formats" data-wb-tablist>
           {[
-            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one option; misses return at the end.' },
-            { id: 'order', name: 'Order', sub: 'Arrange steps of a process or story in sequence.' },
-            { id: 'blanks', name: 'Fill the blanks', sub: 'Place chips into multiple slots with distractors.' },
+            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Missed cards come back at the end.' },
+            { id: 'order', name: 'Order', sub: 'Put the steps of a process in order.' },
+            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill several blanks from a word bank that includes wrong choices.' },
             { id: 'type', name: 'Typed answer', sub: 'Recall a key term, formula, or command.' },
-            { id: 'visual', name: 'Interactive visuals', sub: 'Compare scenarios, tweak inputs, and inspect diagrams.' },
-            { id: 'flashcards', name: 'Flashcards', sub: '3D flip cards scheduled across 1 to 30 days.' },
-            { id: 'playground', name: 'Playground', sub: 'Create your own problems or wire logic gates with live checks.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Switch cases, change inputs, and inspect diagrams.' },
+            { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards scheduled across 1, 3, 7, 14, and 30 days.' },
+            { id: 'playground', name: 'Playground', sub: 'Build your own problems or wire logic gates with instant checks.' },
           ].map((t, i) => (
             <button
               type="button"
@@ -242,13 +241,13 @@ import P from '../components/ProductIcon.astro'
           ))}
         </div>
 
-        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one option; misses return at the end.</p>
+        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one answer. Missed cards come back at the end.</p>
 
         <div class="pg-wb-stage well">
           <div class="cfl pg-wb-card is-on" id="wb-panel-mcq" role="tabpanel" aria-labelledby="wb-tab-mcq" data-wb-panel="mcq">
             <div class="kicker">Quick check</div>
             <div class="q">
-              You read a chapter twice and feel fluent, yet blank on the quiz a week later. Pick the cause.
+              You read a chapter twice and feel ready, then draw a blank on the quiz a week later. Pick the cause.
             </div>
             <div class="options" data-wb-mcq-opts>
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">1</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button>
@@ -256,10 +255,10 @@ import P from '../components/ProductIcon.astro'
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">3</span><span class="label">You studied the chapter in the wrong order</span></button>
             </div>
             <p class="pg-g-row">
-              Term in course: <button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button>
+              Look up <button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button>
             </p>
             <p class="pg-wb-msg" data-wb-mcq-msg role="status" aria-live="polite">
-              Pick an option to see instant feedback.
+              Pick an option to check your answer.
             </p>
             <div class="pg-g-pop" data-g-pop role="region" aria-label="Glossary definition" hidden>
               <div class="pg-g-head">
@@ -268,7 +267,7 @@ import P from '../components/ProductIcon.astro'
                   <P name="x" size={14} />
                 </button>
               </div>
-              <span>Retrieving an answer from memory instead of re-reading. Every course includes a searchable glossary and inline term popovers.</span>
+              <span>Pulling an answer from memory instead of re-reading. Every course includes a searchable glossary and inline definitions.</span>
             </div>
           </div>
 
@@ -276,7 +275,7 @@ import P from '../components/ProductIcon.astro'
             <div class="kicker">Put in order</div>
             <div class="q">Arrange the steps of a spaced-repetition study loop.</div>
             <div class="pg-slots is-empty" data-order-slots>
-              <p class="slots-empty" data-order-empty>Pick steps below to build the sequence.</p>
+              <p class="slots-empty" data-order-empty>Pick steps below to put them in order.</p>
             </div>
             <div class="pg-order-bank" data-order-bank>
               <button type="button" class="pg-ochip" data-chip="Review again before forgetting"><span class="tx">Review again before forgetting</span></button>
@@ -292,14 +291,14 @@ import P from '../components/ProductIcon.astro'
             <p class="cloze">
               When demand <button type="button" class="blank slot is-next" data-wb-b="0" aria-label="First blank">&nbsp;</button> and supply stays fixed, price <button type="button" class="blank slot" data-wb-b="1" aria-label="Second blank">&nbsp;</button>.
             </p>
-            <p class="pg-crit">2 blanks · 2 spare chips</p>
+            <p class="pg-crit">2 blanks, 2 extra words</p>
             <div class="pg-chip-bank" data-blanks-bank>
               <button type="button" class="pg-chip" data-bchip="rises">rises</button>
               <button type="button" class="pg-chip" data-bchip="falls">falls</button>
               <button type="button" class="pg-chip" data-bchip="increases">increases</button>
               <button type="button" class="pg-chip" data-bchip="freezes">freezes</button>
             </div>
-            <p class="pg-wb-msg" data-blanks-msg role="status" aria-live="polite"><span>Choose two chips below to fill the blanks. </span><button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
+            <p class="pg-wb-msg" data-blanks-msg role="status" aria-live="polite"><span>Pick two words below to fill the blanks. </span><button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
           </div>
 
           <div class="cfl pg-wb-card" id="wb-panel-type" role="tabpanel" aria-labelledby="wb-tab-type" data-wb-panel="type" hidden>
@@ -310,7 +309,7 @@ import P from '../components/ProductIcon.astro'
             </div>
             <div id="wb-type-panel" role="tabpanel" aria-labelledby="type-tab-concept" data-wb-type-panel>
               <div class="q" data-wb-type-q>Name the two-word study habit of testing yourself from memory instead of re-reading.</div>
-              <p class="pg-crit" data-wb-type-crit>2 words · case-insensitive</p>
+              <p class="pg-crit" data-wb-type-crit>Two words. Case does not matter.</p>
               <div class="pg-type-row">
                 <label class="entry" data-wb-entry>
                   <span class="prompt" data-wb-type-prompt hidden>$</span>
@@ -318,7 +317,7 @@ import P from '../components/ProductIcon.astro'
                 </label>
                 <button type="button" class="btn" data-size="sm" data-wb-type-check>Check</button>
               </div>
-              <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">Accepts valid wordings and trims extra spaces.</p>
+              <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">The checker accepts alternate wordings and ignores extra spaces.</p>
             </div>
           </div>
 
@@ -353,7 +352,7 @@ import P from '../components/ProductIcon.astro'
                   <path class="pg-curve pg-curve-spaced is-hi" data-curve-spaced d="M20 56 L104 72 L112 56 L196 68 L206 56 L300 63" />
                 </svg>
               </div>
-              <div class="viz-out" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 keep recall strong on Day 30.</div>
+              <div class="viz-out" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 hold recall high on Day 30.</div>
             </div>
           </div>
 
@@ -371,7 +370,7 @@ import P from '../components/ProductIcon.astro'
                       <span data-fc-box>Box 2 · 3 days</span>
                     </span>
                   </div>
-                  <div class="fc-body">Explain why reviewing right before you forget beats re-reading immediately.</div>
+                  <div class="fc-body">Explain why reviewing right before you forget beats re-reading right away.</div>
                   <div class="fc-tap">Flip card</div>
                 </div>
                 <div class="fc-face fc-back">
@@ -384,7 +383,7 @@ import P from '../components/ProductIcon.astro'
                       <span data-fc-box-back>Box 2 · 3 days</span>
                     </span>
                   </div>
-                  <div class="fc-body">Effortful retrieval strengthens the memory trace. Easy re-reading builds familiarity without recall.</div>
+                  <div class="fc-body">Working to remember strengthens the memory. Re-reading feels easy, so it builds familiarity without recall.</div>
                   <div class="fc-tap">Rate how well you knew it</div>
                 </div>
               </div>
@@ -393,7 +392,7 @@ import P from '../components/ProductIcon.astro'
               <button type="button" class="btn fc-again" data-variant="outline" data-fc-rate="again">Again <small>Re-queue today</small></button>
               <button type="button" class="btn fc-good" data-fc-rate="good">Got it <small data-fc-next>Next in 7 days</small></button>
             </div>
-            <p class="pg-wb-msg" data-fc-msg role="status" aria-live="polite">Flip the card, then rate recall (keys 1 and 2).</p>
+            <p class="pg-wb-msg" data-fc-msg role="status" aria-live="polite">Flip the card, then rate how well you knew it using keys 1 or 2.</p>
           </div>
 
           <div class="cfl pg-wb-card" id="wb-panel-playground" role="tabpanel" aria-labelledby="wb-tab-playground" data-wb-panel="playground" hidden>
@@ -961,7 +960,7 @@ import P from '../components/ProductIcon.astro'
       if (incGap) incGap.disabled = gapVal >= 7
       const rWord = reviewsVal === 1 ? 'review' : 'reviews'
       const dWord = gapVal === 1 ? 'day' : 'days'
-      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart: ${d14}% day-14 recall`
+      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart gives ${d14}% recall on day 14.`
       syncCheckDisabled()
     }
 
@@ -984,7 +983,7 @@ import P from '../components/ProductIcon.astro'
         })
         h1Blank.classList.remove('is-next', 'is-filled', 'is-wrong')
         h1Blank.classList.add('is-done')
-        return 'Retrieving an idea right before you forget it builds stronger recall than re-reading.'
+        return 'Pulling an answer from memory right before you forget builds stronger recall than re-reading.'
       }
       if (slide === 1) {
         player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
@@ -1147,8 +1146,8 @@ import P from '../components/ProductIcon.astro'
           h1Blank.classList.remove('is-filled')
           h1Blank.classList.add('is-next')
           const tip = wrongChoice === 'highlight'
-            ? 'Highlighting feels fluent, yet passive review skips effortful memory retrieval.'
-            : 'Re-reading adds familiarity without forcing your brain to pull the answer back.'
+            ? 'Highlighting keeps the answer in front of you, so you never practice recalling it.'
+            : 'Re-reading builds familiarity, not the ability to pull the answer from memory.'
           showProbe(tip)
           return
         }
@@ -1159,7 +1158,7 @@ import P from '../components/ProductIcon.astro'
         })
         h1Blank.classList.remove('is-next', 'is-filled')
         h1Blank.classList.add(ok ? 'is-done' : 'is-wrong')
-        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Retrieving an idea right before you forget it builds stronger recall than re-reading.')
+        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Pulling an answer from memory right before you forget builds stronger recall than re-reading.')
       } else if (slide === 1) {
         const ok = sel2.has(1) && sel2.has(2) && sel2.size === 2
         if (!ok && !probedThisCard) {
@@ -1167,7 +1166,7 @@ import P from '../components/ProductIcon.astro'
             const i = Number(c.dataset.cell)
             if (sel2.has(i) && i !== 1 && i !== 2) c.querySelector('rect')!.classList.add('is-wrong')
           })
-          showProbe('Skimming, cramming, and copying are passive. Keep or pick active habits instead.')
+          showProbe('Skimming, cramming, and copying are passive. Pick the two habits that test recall over time.')
           return
         }
         player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
@@ -1283,8 +1282,8 @@ import P from '../components/ProductIcon.astro'
         msg.classList.toggle('is-ok', ok)
         msg.classList.toggle('is-no', !ok)
         msg.textContent = ok
-          ? 'Right. Re-reading creates familiarity, which feels like mastery until you test yourself.'
-          : 'Not quite. Familiarity during reading fades fast unless you pull the answer from memory.'
+          ? 'Right. Re-reading makes text look familiar, which hides gaps until you test yourself.'
+          : 'Not quite. Reading again makes the page feel familiar, but only recall from memory holds a week later.'
       })
     })
     mcqPanel?.addEventListener('keydown', (e) => {
@@ -1408,7 +1407,7 @@ import P from '../components/ProductIcon.astro'
             : 'Not quite. When demand rises and supply stays fixed, price increases. '
         } else {
           bMsg.classList.remove('is-ok', 'is-no')
-          bText.textContent = 'Choose two chips below to fill the blanks. '
+          bText.textContent = 'Pick two words below to fill the blanks. '
         }
       }
     }
@@ -1451,8 +1450,8 @@ import P from '../components/ProductIcon.astro'
       typeMsg?.classList.remove('is-ok', 'is-no')
       if (typeMsg) {
         typeMsg.textContent = typeMode === 'code'
-          ? 'Leading $ is optional. Spacing is normalized.'
-          : 'Accepts valid wordings and trims extra spaces.'
+          ? 'The checker ignores a leading $ and extra spaces.'
+          : 'The checker accepts alternate wordings and ignores extra spaces.'
       }
     }
     const checkType = () => {
@@ -1475,8 +1474,8 @@ import P from '../components/ProductIcon.astro'
       typeMsg.classList.toggle('is-ok', ok)
       typeMsg.classList.toggle('is-no', !ok)
       typeMsg.textContent = ok
-        ? (typeMode === 'code' ? 'Right. git status lists modified and untracked files.' : 'Accepted. Exact concept matched.')
-        : (typeMode === 'code' ? 'Not quite. Expect git status.' : 'Not quite. Hint: pulling memory out is active recall.')
+        ? (typeMode === 'code' ? 'Right. git status lists modified and untracked files.' : 'Right. Active recall and retrieval practice both count.')
+        : (typeMode === 'code' ? 'Not quite. Try git status.' : 'Not quite. The term is active recall.')
     }
     bindTablist(wb.querySelector('[data-type-tablist]'), (tab) => {
       typeMode = (tab.dataset.typeMode as 'concept' | 'code') ?? 'concept'
@@ -1487,7 +1486,7 @@ import P from '../components/ProductIcon.astro'
           ? 'Write the git command that lists modified and untracked files in your working tree.'
           : 'Name the two-word study habit of testing yourself from memory instead of re-reading.'
       }
-      if (typeCrit) typeCrit.textContent = isCode ? 'Shell command · leading $ optional' : '2 words · case-insensitive'
+      if (typeCrit) typeCrit.textContent = isCode ? 'Shell command. A leading $ is optional.' : 'Two words. Case does not matter.'
       if (typePrompt) typePrompt.hidden = !isCode
       entryEl?.classList.toggle('code', isCode)
       if (typeInput) {
@@ -1515,8 +1514,8 @@ import P from '../components/ProductIcon.astro'
       wb.querySelector('[data-curve-cram]')?.classList.toggle('is-hi', cram)
       wb.querySelector('[data-curve-cram]')?.classList.toggle('is-dim', !cram)
       wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
-        ? 'Cramming holds on Day 1, then drops sharply before Day 30.'
-        : 'Short reviews on Day 1 and Day 7 keep recall strong on Day 30.'
+        ? 'Cramming holds on Day 1, then fades before Day 30.'
+        : 'Short reviews on Day 1 and Day 7 hold recall high on Day 30.'
     })
 
     bindTablist(wb.querySelector('[data-pg-tablist]'), (btn) => {
@@ -1555,14 +1554,14 @@ import P from '../components/ProductIcon.astro'
       if (!/^\d+$/.test(aStr) || !/^\d+$/.test(bStr)) {
         pgVerdict.hidden = false
         pgVerdict.className = 'pg-verdict is-no'
-        pgVerdict.innerHTML = '<strong>Enter whole numbers</strong><p>Use digits 0–9 for both operands.</p>'
+        pgVerdict.innerHTML = '<strong>Enter whole numbers</strong><p>Use digits 0 to 9 for both inputs.</p>'
         return
       }
       const a = Number(aStr), b = Number(bStr), expected = a + b
       if (!/^-?\d+$/.test(ansStr)) {
         pgVerdict.hidden = false
         pgVerdict.className = 'pg-verdict is-no'
-        pgVerdict.innerHTML = '<strong>Enter an integer answer</strong><p>Enter a whole number as your sum.</p>'
+        pgVerdict.innerHTML = '<strong>Enter a whole number</strong><p>Use digits only for the sum.</p>'
         return
       }
       const got = Number(ansStr)
@@ -1693,8 +1692,8 @@ import P from '../components/ProductIcon.astro'
           fcMsg.classList.toggle('is-ok', good)
           fcMsg.classList.toggle('is-no', !good)
           fcMsg.textContent = good
-            ? `Moved to Box ${box}. Scheduled again in ${intervals[box]} ${intervals[box] === 1 ? 'day' : 'days'}.`
-            : 'Reset to Box 0 and re-queued for this session.'
+            ? `Moved to Box ${box}. Next review in ${intervals[box]} ${intervals[box] === 1 ? 'day' : 'days'}.`
+            : 'Back to Box 0. This card returns later in this session.'
         }
       })
     })

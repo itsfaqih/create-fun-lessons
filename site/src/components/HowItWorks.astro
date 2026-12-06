@@ -7,13 +7,13 @@ const steps = [
     num: '1',
     short: 'Ask',
     title: 'Open your AI agent and ask',
-    body: 'Open any AI agent, give it a book, a PDF, a new field, or a codebase, and pick your level (Beginner, Intermediate, or Master) and depth.',
+    body: 'Give any AI agent a book, a PDF, a codebase, or a topic. Pick Beginner, Intermediate, or Master, and set how deep to go.',
   },
   {
     num: '2',
     short: 'Map',
     title: 'Watch the agent map and build',
-    body: 'The agent maps every part in <code>syllabus.md</code>, reads your sources, and writes lessons of three to six cards until the build prints OK.',
+    body: 'The agent lists every topic in <code>syllabus.md</code>, reads your sources, and writes lessons of 3 to 6 cards until the build prints OK.',
   },
   {
     num: '3',
@@ -32,7 +32,7 @@ const steps = [
 <section id="how" class="wrap how-sec">
   <div class="section-head">
     <h2>How one prompt turns any subject into a course.</h2>
-    <p class="lede">One prompt takes you from an agent chat to a finished course running in your browser.</p>
+    <p class="lede">Start with one prompt in your AI agent. Open the finished HTML file in your browser.</p>
   </div>
 
   <div class="how-track" id="how-scrolly" data-step="0">
@@ -107,14 +107,14 @@ const steps = [
                   <!-- Beat 2: Tool steps -->
                   <ul class="ag-tools" data-ag-tools>
                     <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span>Mapped 4 areas in <code>syllabus.md</code></li>
-                    <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span>Researched sources &amp; wrote 12 lessons</li>
-                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><code>lessons.mjs build</code> printed OK (54 cards)</li>
+                    <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span>Read sources and wrote 12 lessons</li>
+                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><code>lessons.mjs build</code> printed OK for 54 cards</li>
                     <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><code>selfcheck</code> passed at 400px</li>
                   </ul>
 
                   <!-- Beat 3: Delivered file path -->
                   <div class="ag-deliver" data-ag-deliver>
-                    <p>Your course is ready (3 units, 12 lessons, 54 cards). Open it in your browser:</p>
+                    <p>Your course has 3 units, 12 lessons, and 54 cards. Open this file in your browser:</p>
                     <div class="ag-file-chip">
                       <span class="ag-file-path">how-memory-works/index.html</span>
                       <span class="ag-open-pill">Open in browser</span>

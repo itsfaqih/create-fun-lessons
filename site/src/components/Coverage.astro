@@ -6,12 +6,12 @@ import CoverageDemo from './CoverageDemo.astro'
     <div class="side">
       <div class="section-head">
         <h2>The check fails until the course covers the whole subject.</h2>
-        <p class="lede">AI summaries skip the hard chapters. Before writing a lesson, the agent maps every part of your topic or source material in <code>syllabus.md</code>. The build fails until every row has a lesson or a stated reason to skip it.</p>
+        <p class="lede">AI summaries skip the hard chapters. Before writing a lesson, the agent maps every part of your topic or source material in <code>syllabus.md</code>. The build fails until every row has a lesson or a reason to skip it.</p>
       </div>
       <ul class="facts">
-        <li><b>Every row maps to a lesson</b><span>Each Lessons cell lists real lesson ids, or reads <code>skip:</code> with a reason.</span></li>
-        <li><b>Every card and term is checked</b><span>The build confirms every card has an answer, explanation, and hint, and checks glossary links so terms are taught before they are quizzed.</span></li>
-        <li><b>The page runs</b><span>The course page must load with zero errors before anyone opens it.</span></li>
+        <li><b>Every row maps to a lesson</b><span>Each Lessons cell lists real lesson IDs, or reads <code>skip:</code> with a reason.</span></li>
+        <li><b>The build checks every card and term</b><span>It verifies that every card has an answer, explanation, and hint, and that glossary terms appear before a quiz tests them.</span></li>
+        <li><b>The page loads cleanly</b><span>The build opens the page in a headless browser and fails if any error appears.</span></li>
       </ul>
     </div>
     <CoverageDemo />

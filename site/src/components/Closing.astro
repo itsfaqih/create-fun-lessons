@@ -85,7 +85,7 @@ const navLinks = [
   }
   .closing-panel q {
     flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2);
-    quotes: '\201C' '\201D';
+    quotes: '"' '"';
   }
   .closing-copy {
     flex: none; display: inline-flex; align-items: center; gap: 6px;
@@ -163,7 +163,7 @@ const navLinks = [
   copyBtn?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(currentPrompt) } catch {}
     copyBtn.dataset.done = ''
-    if (statusEl) statusEl.textContent = 'Example prompt copied to clipboard.'
+    if (statusEl) statusEl.textContent = 'Example prompt copied.'
     clearTimeout(copyTimer)
     copyTimer = window.setTimeout(() => {
       delete copyBtn.dataset.done

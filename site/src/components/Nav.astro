@@ -12,7 +12,7 @@ import Icon from './Icon.astro'
       <a href="#coverage">Coverage</a>
     </nav>
     <div class="nav-acts">
-      <button type="button" class="theme-btn" data-theme-toggle aria-label="Theme: Auto. Switch theme.">
+      <button type="button" class="theme-btn" data-theme-toggle aria-label="Theme Auto. Switch theme.">
         <span class="th-ic th-auto"><Icon name="monitor" size={15} /></span>
         <span class="th-ic th-light"><Icon name="sun" size={15} /></span>
         <span class="th-ic th-dark"><Icon name="moon" size={15} /></span>
@@ -119,7 +119,7 @@ import Icon from './Icon.astro'
     const mode = readMode()
     const text = mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'Auto'
     if (lbl) lbl.textContent = text
-    if (btn) btn.setAttribute('aria-label', `Theme: ${text}. Switch theme.`)
+    if (btn) btn.setAttribute('aria-label', `Theme ${text}. Switch theme.`)
   }
 
   const applyMode = (mode: 'auto' | 'light' | 'dark') => {
