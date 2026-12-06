@@ -59,7 +59,7 @@ function attachErrorCollector(win, errors) {
   win.addEventListener('unhandledrejection', e => errors.push(e.reason?.message || String(e.reason)))
 }
 
-async function waitLoaded(iframe, errors) {
+async function waitLoaded(iframe, errors, { forceWait = false } = {}) {
   await new Promise((resolve, reject) => {
     const onLoad = () => {
       try {
@@ -69,7 +69,7 @@ async function waitLoaded(iframe, errors) {
       }
       resolve()
     }
-    if (iframe.contentDocument?.readyState === 'complete' && iframe.contentDocument.body?.children.length) {
+    if (!forceWait && iframe.contentDocument?.readyState === 'complete' && iframe.contentDocument.body?.children.length) {
       onLoad()
       return
     }
@@ -125,7 +125,8 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
     clickCenter(target) {
       const hit = handle.hitAtCenter(target)
       if (!hit.el) throw new Error('elementFromPoint returned null at target center')
-      hit.el.dispatchEvent(new getWin().MouseEvent('click', {
+      const win = getWin()
+      hit.el.dispatchEvent(new win.MouseEvent('click', {
         bubbles: true,
         cancelable: true,
         clientX: hit.x,
@@ -135,8 +136,9 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
     },
     type(target, value) {
       const el = resolveEl(getDoc(), target)
+      const win = getWin()
       el.value = value
-      el.dispatchEvent(new getWin().Event('input', { bubbles: true }))
+      el.dispatchEvent(new win.Event('input', { bubbles: true }))
       return el
     },
     press(key, { target } = {}) {
@@ -173,7 +175,7 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
       }
     },
     async reload() {
-      const p = waitLoaded(iframe, errors)
+      const p = waitLoaded(iframe, errors, { forceWait: true })
       getWin().location.reload()
       await p
     },
@@ -345,11 +347,11 @@ export async function mountCard(card, opts = {}) {
     h.win.renderCard()
   }
   await h.waitForFrame()
-  return Object.assign(h, {
+  return Object.defineProperties(h, Object.getOwnPropertyDescriptors({
     get panel() { return h.q('.panel') },
     get footer() { return h.q('#footer') },
     get cta() { return h.q('#cta') },
-  })
+  }))
 }
 
 /**
@@ -372,10 +374,10 @@ export async function mountViz(vizOrHtml, opts = {}) {
     },
     opts
   )
-  return Object.assign(h, {
+  return Object.defineProperties(h, Object.getOwnPropertyDescriptors({
     get fig() { return h.q('.panel figure') },
     get svg() { return h.q('.panel figure svg') },
-  })
+  }))
 }
 
 /**
@@ -393,9 +395,9 @@ export async function mountPlayground(pgOrSpec, opts = {}) {
       h: opts.heading || 'Inline Playground',
       body: `<p>Try the lab below.</p>\n${figHtml}`,
     }, opts)
-    return Object.assign(h, {
+    return Object.defineProperties(h, Object.getOwnPropertyDescriptors({
       get fig() { return h.q('.panel figure[data-viz="playground"]') },
-    })
+    }))
   }
   const pg = pgOrSpec.spec
     ? pgOrSpec
@@ -403,9 +405,9 @@ export async function mountPlayground(pgOrSpec, opts = {}) {
   const h = await mountCourse({ ...opts, playgrounds: [pg] })
   h.cfl.startPlayground(0)
   await h.waitForFrame()
-  return Object.assign(h, {
+  return Object.defineProperties(h, Object.getOwnPropertyDescriptors({
     get fig() { return h.q('#pg-fig') },
-  })
+  }))
 }
 
 /**

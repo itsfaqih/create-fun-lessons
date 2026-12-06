@@ -1,0 +1,444 @@
+import { describe, expect, test } from 'vitest'
+import { VIEWPORTS, encodeVizFigure, mountCard, mountCourse } from './harness.mjs'
+
+describe('lesson card components', () => {
+  test('learn card renders helpers, syntax-highlighted code, and advances on Continue', async () => {
+    const c = await mountCard(
+      {
+        t: 'learn',
+        h: 'Routing basics',
+        body: `<p>Every request runs top to bottom.</p>
+<div class="flow"><div class="step">Request</div><div class="arrow">↓</div><div class="step">Handler</div></div>
+<div class="where"><code>src/app.ts</code></div>
+<div class="tip">Order matters.</div>
+<pre><code>const port = 3000</code></pre>`,
+      },
+      {
+        cards: [
+          {
+            t: 'learn',
+            h: 'Routing basics',
+            body: `<p>Every request runs top to bottom.</p>
+<div class="flow"><div class="step">Request</div><div class="arrow">↓</div><div class="step">Handler</div></div>
+<div class="where"><code>src/app.ts</code></div>
+<div class="tip">Order matters.</div>
+<pre><code>const port = 3000</code></pre>`,
+          },
+          { t: 'learn', h: 'Second card', body: '<p>Done.</p>' },
+        ],
+      }
+    )
+
+    expect(c.q('.panel h3').textContent).toBe('Routing basics')
+    expect(c.q('.flow')).not.toBeNull()
+    expect(c.q('.where').textContent).toContain('src/app.ts')
+    expect(c.q('.tip').textContent).toContain('Order matters.')
+
+    const code = c.q('pre code')
+    const baseColor = c.win.getComputedStyle(code).color
+    const hlTokens = c.qa('pre code [class*="hljs-"]')
+    expect(hlTokens.length).toBeGreaterThan(0)
+    expect(hlTokens.some(el => c.win.getComputedStyle(el).color !== baseColor)).toBe(true)
+    expect(c.auditLayout()).toEqual([])
+
+    c.click('#cta')
+    expect(c.q('.panel h3').textContent).toBe('Second card')
+    expect(c.errors).toEqual([])
+  })
+
+  test('mcq supports selection, keyboard shortcuts, hints, and skip retry behavior', async () => {
+    const c = await mountCard(
+      {
+        t: 'mcq',
+        q: 'Which verb creates a resource?',
+        o: ['<code>GET</code>', '<code>POST</code>', '<code>HEAD</code>'],
+        a: 1,
+        why: '<code>POST</code> submits new data.',
+      },
+      {
+        cards: [
+          {
+            t: 'mcq',
+            q: 'Which verb creates a resource?',
+            o: ['<code>GET</code>', '<code>POST</code>', '<code>HEAD</code>'],
+            a: 1,
+            hint: 'Think beyond reading.',
+            why: '<code>POST</code> submits new data.',
+          },
+          { t: 'learn', h: 'Next', body: '<p>End.</p>' },
+        ],
+      }
+    )
+
+    expect(c.cta.disabled).toBe(true)
+    c.press('2')
+    expect(c.q('.opt[data-i="1"]').classList.contains('sel')).toBe(true)
+    expect(c.cta.disabled).toBe(false)
+
+    c.click('#hintbtn')
+    expect(c.q('#hints .hint-item').textContent).toContain('Think beyond reading.')
+    c.click('#hintbtn')
+    expect(c.qa('.opt.gone').length).toBe(1)
+
+    c.click('#skipbtn')
+    expect(c.q('#footer').classList.contains('no')).toBe(true)
+    expect(c.q('#fb').textContent).toContain('Skipped')
+    expect(c.state().L.queue.length).toBe(3)
+    c.click('#cta')
+    c.click('#cta')
+
+    expect(c.q('#footer')).not.toBeNull()
+    c.click('#skipbtn')
+    expect(c.state().L.queue.length).toBe(3)
+    c.click('#cta')
+    expect(c.q('.done h2').textContent).toBe('Lesson complete')
+    expect(c.errors).toEqual([])
+  })
+
+  test('Socratic probe bounds bulb icon, supports dismiss/Escape, preserves Box 0 on 2nd-try recovery, and skips probe on 2-option cards', async () => {
+    for (const [vp, theme] of [
+      [VIEWPORTS.desktop, 'light'],
+      [VIEWPORTS.mobile, 'dark'],
+    ]) {
+      const c = await mountCard(
+        {
+          t: 'mcq',
+          q: 'Why does a CDN return 304?',
+          o: ['The server crashed', 'Cached response matches ETag', 'DNS failed'],
+          a: 1,
+          wrong: {
+            0: 'A server crash returns 5xx, not 304.',
+            2: 'DNS errors prevent any HTTP status from arriving.',
+          },
+          why: '304 Not Modified revalidates a cached copy.',
+        },
+        { viewport: vp, theme }
+      )
+
+      for (const svgHtml of Object.values(c.cfl.I)) {
+        const probeBox = c.doc.createElement('div')
+        probeBox.innerHTML = svgHtml
+        const svg = probeBox.firstElementChild
+        expect(Number(svg.getAttribute('width'))).toBeLessThanOrEqual(24)
+        expect(Number(svg.getAttribute('height'))).toBeLessThanOrEqual(24)
+      }
+
+      c.click('.opt[data-i="0"]')
+      c.click('#cta')
+
+      expect(c.state().L.phase).toBe('probe')
+      expect(c.footer.classList.contains('probe')).toBe(true)
+      expect(c.q('#fb').textContent).toContain('A server crash returns 5xx')
+      expect(c.q('#fb').textContent).not.toContain('Answer:')
+      expect(c.q('#fb-close')).not.toBeNull()
+      expect(c.q('#fb-reveal')).not.toBeNull()
+      expect(c.cta.disabled).toBe(true)
+      expect(c.cta.textContent.trim()).toBe('Pick another choice')
+      expect(c.q('#skipbtn').textContent.trim()).toBe('Show answer')
+
+      const bulbSvg = c.q('#fb strong svg')
+      const bulbRect = bulbSvg.getBoundingClientRect()
+      expect(bulbRect.width).toBeLessThanOrEqual(24)
+      expect(bulbRect.height).toBeLessThanOrEqual(24)
+      expect(c.footer.getBoundingClientRect().height).toBeLessThanOrEqual(vp.height * 0.55)
+      expect(c.auditLayout()).toEqual([])
+
+      c.press('Escape')
+      expect(c.footer.classList.contains('probe')).toBe(false)
+      expect(c.state().L.phase).toBe('probe')
+      expect(c.q('.opt[data-i="0"]').disabled).toBe(true)
+
+      c.click('.opt[data-i="1"]')
+      expect(c.cta.disabled).toBe(false)
+      expect(c.cta.textContent.trim()).toBe('Check')
+      c.click('#cta')
+
+      expect(c.footer.classList.contains('ok')).toBe(true)
+      expect(c.q('#fb').textContent).toContain('Right on the second try')
+      c.click('#cta')
+
+      expect(c.q('.done .tile b').textContent).toBe('0%')
+      const srVals = Object.values(c.state().S.sr)
+      expect(srVals.length).toBe(1)
+      expect(srVals[0][0]).toBe(0)
+      expect(c.errors).toEqual([])
+      await c.unmount()
+    }
+
+    const twoOpt = await mountCard({
+      t: 'mcq',
+      q: 'Binary guard test',
+      o: ['Wrong', 'Right'],
+      a: 1,
+      wrong: { 0: 'Should reveal straight away.' },
+      why: 'Two options never enter a second-choice probe.',
+    })
+    twoOpt.click('.opt[data-i="0"]')
+    twoOpt.click('#cta')
+    expect(twoOpt.state().L.phase).toBe('feedback')
+    expect(twoOpt.footer.classList.contains('no')).toBe(true)
+    expect(twoOpt.q('#fb').textContent).toContain('Answer:')
+  })
+
+  test('fill card updates and syntax-highlights #fillcode live and supports Show answer from probe', async () => {
+    const c = await mountCard({
+      t: 'fill',
+      q: 'Return early when empty.',
+      lang: 'javascript',
+      code: 'if (!items.____) return []',
+      o: ['push', 'length', 'map'],
+      a: 1,
+      wrong: { 0: '<code>push</code> mutates the array.' },
+      why: '<code>length</code> is 0 for an empty array.',
+    })
+
+    c.click('.opt[data-i="0"]')
+    expect(c.q('#fillcode .blank').textContent).toBe('push')
+    c.click('#cta')
+    expect(c.state().L.phase).toBe('probe')
+
+    c.click('#fb-reveal')
+    expect(c.state().L.phase).toBe('feedback')
+    expect(c.footer.classList.contains('no')).toBe(true)
+    expect(c.q('#fb').textContent).toContain('Answer:')
+    expect(c.q('#fb').textContent).toContain('length')
+
+    c.click('#cta')
+    expect(c.q('#fillcode')).not.toBeNull()
+    c.click('.opt[data-i="1"]')
+    expect(c.q('#fillcode .blank').textContent).toBe('length')
+    c.click('#cta')
+    expect(c.footer.classList.contains('ok')).toBe(true)
+    expect(c.errors).toEqual([])
+  })
+
+  test('order card supports tap placement, arrow-key reordering, Enter return, hints, and miss feedback', async () => {
+    const c = await mountCard({
+      t: 'order',
+      q: 'Order the request lifecycle.',
+      items: ['Parse', 'Validate', 'Save'],
+      why: 'Parse bytes before validating and saving.',
+    })
+
+    const shuffled = [...c.state().L.queue[0]._shuffled]
+    for (const idx of shuffled.slice().reverse()) {
+      c.click(`#bank .chip[data-i="${idx}"]`)
+    }
+    const placedBefore = c.qa('#slots .chip').map(el => +el.dataset.i)
+    expect(placedBefore.length).toBe(3)
+
+    const firstPlaced = c.q('#slots .chip')
+    firstPlaced.focus()
+    c.press('ArrowRight', { target: firstPlaced })
+    const placedAfterArrow = c.qa('#slots .chip').map(el => +el.dataset.i)
+    expect(placedAfterArrow[1]).toBe(placedBefore[0])
+
+    c.click(c.q(`#slots .chip[data-i="${placedAfterArrow[0]}"]`))
+    expect(c.qa('#slots .chip').length).toBe(2)
+    expect(c.cta.disabled).toBe(true)
+
+    c.click('#hintbtn')
+    expect(c.qa('#slots .chip').map(el => +el.dataset.i)).toEqual([0])
+
+    c.click(`#bank .chip[data-i="2"]`)
+    c.click(`#bank .chip[data-i="1"]`)
+    c.click('#cta')
+    expect(c.footer.classList.contains('no')).toBe(true)
+    expect(c.q('#fb').textContent).toContain('Correct order:')
+    expect(c.errors).toEqual([])
+  })
+
+  test('blanks card shows blank count, locks hint blanks, and grades per blank', async () => {
+    const c = await mountCard({
+      t: 'blanks',
+      q: 'Keep active items.',
+      lang: 'javascript',
+      code: 'const out = list.____(x => x.active ____ true)',
+      answers: ['filter', '==='],
+      extra: ['map'],
+      why: '<code>filter</code> selects matching items using <code>===</code>.',
+    })
+
+    expect(c.q('.expect').textContent).toContain('Fill all 2 blanks')
+    expect(c.q('.expect').textContent).toContain('1 chip is spare.')
+
+    const pool = [...c.state().L.queue[0].answers, ...c.state().L.queue[0].extra]
+    const mapIdx = pool.indexOf('map')
+    const filterIdx = pool.indexOf('filter')
+    const eqIdx = pool.indexOf('===')
+
+    c.click(`#bank .chip[data-i="${mapIdx}"]`)
+    expect(c.q('#cloze .slot[data-b="0"]').textContent).toBe('map')
+
+    c.click('#cloze .slot[data-b="0"]')
+    expect(c.q('#cloze .slot[data-b="0"]').textContent).toBe('')
+
+    c.click('#hintbtn')
+    expect(c.q('#cloze .slot[data-b="0"]').classList.contains('given')).toBe(true)
+    expect(c.q('#cloze .slot[data-b="0"]').textContent).toBe('filter')
+
+    c.click(`#bank .chip[data-i="${mapIdx}"]`)
+    c.click('#cta')
+    expect(c.footer.classList.contains('no')).toBe(true)
+    expect(c.q('#cloze .slot[data-b="0"]').classList.contains('right')).toBe(true)
+    expect(c.q('#cloze .slot[data-b="1"]').classList.contains('wrong')).toBe(true)
+    expect(c.q('#fb').textContent).toContain('Correct fill:')
+
+    c.click('#cta')
+    c.click(`#bank .chip[data-i="${filterIdx}"]`)
+    c.click(`#bank .chip[data-i="${eqIdx}"]`)
+    c.click('#cta')
+    expect(c.footer.classList.contains('ok')).toBe(true)
+    expect(c.errors).toEqual([])
+  })
+
+  test('type card normalizes shell prompts, accepts regex, and blocks identical resubmission in probe', async () => {
+    const c = await mountCard({
+      t: 'type',
+      q: 'List all files including dotfiles in long format.',
+      lang: 'shell',
+      accept: ['ls -la', 'ls -al', '/^ls -l -a$|^ls -a -l$/'],
+      expect: 'One command, flags in any order.',
+      hint: ['Start with <code>ls</code>.', 'Combine <code>-l</code> and <code>-a</code>.'],
+      why: '<code>-l</code> shows long details and <code>-a</code> includes hidden entries.',
+    })
+
+    expect(c.q('#expect').textContent).toContain('One command, flags in any order.')
+    expect(c.q('#expect').textContent).toContain('leading $ are ignored')
+
+    c.type('#entry', 'pwd')
+    c.click('#cta')
+    expect(c.state().L.phase).toBe('probe')
+    expect(c.cta.disabled).toBe(true)
+    expect(c.cta.textContent.trim()).toBe('Edit answer to retry')
+
+    c.type('#entry', '  pwd  ')
+    expect(c.cta.disabled).toBe(true)
+
+    c.type('#entry', '$   ls   -a -l')
+    expect(c.cta.disabled).toBe(false)
+    c.click('#cta')
+    expect(c.footer.classList.contains('ok')).toBe(true)
+    expect(c.errors).toEqual([])
+  })
+
+  test('hotspot handles center label clicks via <g data-id>, styles light/dark states, and flags bare/ungrouped SVGs', async () => {
+    const validSvg = `<figure class="viz"><svg viewBox="0 0 320 72" role="img" aria-label="Three pipeline stages">
+  <g data-id="a"><rect class="box" x="10" y="14" width="88" height="36" rx="8"/><text x="54" y="32" dy=".35em" text-anchor="middle">Input</text></g>
+  <path class="edge" d="M98 32H114"/>
+  <g data-id="b"><rect class="box" x="116" y="14" width="88" height="36" rx="8"/><text x="160" y="32" dy=".35em" text-anchor="middle">Filter</text></g>
+  <path class="edge" d="M204 32H220"/>
+  <g data-id="c"><rect class="box" x="222" y="14" width="88" height="36" rx="8"/><text x="266" y="32" dy=".35em" text-anchor="middle">Save</text></g>
+</svg></figure>`
+
+    for (const theme of ['light', 'dark']) {
+      const c = await mountCard(
+        {
+          t: 'hotspot',
+          q: `<p>Tap the stage that drops invalid rows.</p>${validSvg}`,
+          targets: ['a: Input', 'b: Filter', 'c: Save'],
+          a: [1],
+          why: 'Filter removes invalid records.',
+        },
+        { theme }
+      )
+
+      expect(c.auditLayout()).toEqual([])
+      const groupB = c.q('g[data-id="b"]')
+      const hit = c.clickCenter(groupB)
+      expect(hit.el === groupB || groupB.contains(hit.el)).toBe(true)
+      expect(groupB.classList.contains('is-sel')).toBe(true)
+      expect(c.cta.disabled).toBe(false)
+
+      c.click('#hintbtn')
+      expect(c.qa('.panel svg .is-gone').length).toBe(1)
+
+      c.click('#cta')
+      expect(c.footer.classList.contains('ok')).toBe(true)
+      expect(groupB.classList.contains('is-right')).toBe(true)
+      const rectFill = c.win.getComputedStyle(groupB.querySelector('.box')).fill
+      const textFill = c.win.getComputedStyle(groupB.querySelector('text')).fill
+      expect(rectFill).not.toBe('rgb(0, 0, 0)')
+      expect(textFill).not.toBe(rectFill)
+      expect(c.auditLayout()).toEqual([])
+      await c.unmount()
+    }
+
+    const bareBroken = await mountCourse()
+    bareBroken.app.innerHTML = `<div class="lesson wrap"><div class="panel"><svg viewBox="0 0 320 60" role="img" aria-label="Bare diagram"><rect class="box" x="10" y="10" width="80" height="30"/><path class="edge" d="M90 25H140"/></svg></div></div>`
+    const bareIssues = bareBroken.auditLayout()
+    expect(bareIssues.some(m => m.includes('not inside <figure class="viz">'))).toBe(true)
+    expect(bareIssues.some(m => m.includes('black fill') || m.includes('non-none fill'))).toBe(true)
+
+    const ungroupedBroken = await mountCard({
+      t: 'hotspot',
+      q: `<p>Broken target grouping.</p><figure class="viz"><svg viewBox="0 0 320 60" role="img" aria-label="Ungrouped">
+        <rect class="box" data-id="a" x="10" y="12" width="90" height="34" rx="8"/><text x="55" y="29" dy=".35em" text-anchor="middle">Input</text>
+        <rect class="box" data-id="b" x="120" y="12" width="90" height="34" rx="8"/><text x="165" y="29" dy=".35em" text-anchor="middle">Save</text>
+      </svg></figure>`,
+      targets: ['a: Input', 'b: Save'],
+      a: [0],
+      why: 'Grouped targets avoid text blocking clicks.',
+    })
+    const ungroupedIssues = ungroupedBroken.auditLayout()
+    expect(ungroupedIssues.some(m => m.includes('center tap is blocked') || m.includes('outside <g data-id>'))).toBe(true)
+  })
+
+  test('challenge card evaluates param and machine specs, shows hints, and grades goals', async () => {
+    const paramFig = encodeVizFigure({
+      type: 'param',
+      kind: 'cells',
+      items: ['a', 'b', 'c', 'd'],
+      highlight: 'i >= start && i < end',
+      pointers: [{ label: 'start', at: 'start', hi: true }, { label: 'end', at: 'end' }],
+      controls: [
+        { id: 'start', label: 'start', kind: 'stepper', min: 0, max: 4, value: 0 },
+        { id: 'end', label: 'end', kind: 'stepper', min: 0, max: 4, value: 1 },
+      ],
+      output: 'slice({start}, {end}) -> {selected}',
+    })
+    const cParam = await mountCard({
+      t: 'challenge',
+      q: `<p>Select b and c.</p>${paramFig}`,
+      goal: 'start === 1 && end === 3',
+      solution: 'start=1, end=3',
+      why: 'slice(1, 3) takes indexes 1 and 2.',
+    })
+
+    cParam.click('[data-ctrl-id="start"] [data-step="1"]')
+    expect(cParam.cta.disabled).toBe(false)
+    cParam.click('#cta')
+    expect(cParam.footer.classList.contains('no')).toBe(true)
+    expect(cParam.q('#fb').textContent).toContain('Answer:')
+
+    cParam.click('#cta')
+    cParam.click('#hintbtn')
+    expect(cParam.q('#hints').textContent).toContain('Hint set')
+    cParam.click('[data-ctrl-id="end"] [data-step="1"]')
+    cParam.click('[data-ctrl-id="end"] [data-step="1"]')
+    cParam.click('#cta')
+    expect(cParam.footer.classList.contains('ok')).toBe(true)
+
+    const machineFig = encodeVizFigure({
+      type: 'machine',
+      states: [
+        { id: 'closed', label: 'Closed', note: 'Traffic passes.' },
+        { id: 'open', label: 'Open', note: 'Calls rejected.' },
+      ],
+      initial: 'closed',
+      events: [{ id: 'trip', label: 'Trip' }],
+      transitions: [{ from: 'closed', event: 'trip', to: 'open', note: 'Tripped open.' }],
+    })
+    const cMach = await mountCard({
+      t: 'challenge',
+      q: `<p>Open the breaker.</p>${machineFig}`,
+      goal: 'state === "open"',
+      solution: 'trip',
+      why: 'Trip opens the breaker.',
+    })
+    cMach.click('.viz-ev[data-ev="trip"]')
+    cMach.click('#cta')
+    expect(cMach.footer.classList.contains('ok')).toBe(true)
+    expect(cMach.errors).toEqual([])
+  })
+})
