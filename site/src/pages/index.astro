@@ -16,23 +16,15 @@ import P from '../components/ProductIcon.astro'
   <Nav />
 
   <main id="main" class="pg" tabindex="-1">
-    <!-- HERO: Playable mini-course matching template.html + subtle Bayer dither field -->
+    <!-- HERO: Playable mini-course matching template.html -->
     <section class="pg-hero" id="top">
-      <div class="pg-dither-wrap" aria-hidden="true">
-        <canvas id="pg-dither"></canvas>
-      </div>
       <div class="wrap pg-hero-grid">
         <div class="pg-hero-copy">
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
             Give your AI agent a book, a PDF, a codebase, or a topic. It writes one offline HTML file with quizzes, interactive diagrams, playgrounds, and a build check that blocks missing chapters.
           </p>
-          <ul class="pg-proof pg-in" style="--i:1" aria-label="Course guarantees">
-            <li>1 HTML file</li>
-            <li>Works offline</li>
-            <li>No account</li>
-            <li>Open source</li>
-          </ul>
+          <p class="pg-meta pg-in" style="--i:1">1 HTML file · Works offline · No account · Open source</p>
           <div class="pg-get pg-in" style="--i:2">
             <Install />
             <div class="pg-prompt-wrap">
@@ -61,7 +53,7 @@ import P from '../components/ProductIcon.astro'
           <div class="cfl pg-player" id="pg-hero-player">
             <div class="pg-lesson-top">
               <span class="pg-step-label" data-step-label>Card 1 of 3</span>
-              <div class="progress pg-prog"><span data-prog-fill style="width: 33%"></span></div>
+              <div class="progress pg-prog"><span data-prog-fill style="--p: 0.333"></span></div>
               <button type="button" class="pg-reset-mini" data-reset-lesson title="Restart mini lesson">Reset</button>
             </div>
 
@@ -69,7 +61,7 @@ import P from '../components/ProductIcon.astro'
               <!-- Card 1: Fill the blank (real p.cloze + .blank.slot) -->
               <div class="pg-slide is-active" data-slide="0">
                 <div class="kicker">Fill the blank</div>
-                <div class="q">Complete the core rule behind spaced repetition.</div>
+                <div class="q">Complete the core rule behind spaced repetition</div>
                 <p class="cloze">
                   Review an idea right before you <span class="pg-cloze-tail"><span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span>&nbsp;it.</span>
                 </p>
@@ -84,7 +76,7 @@ import P from '../components/ProductIcon.astro'
               <!-- Card 2: Diagram hotspot -->
               <div class="pg-slide" data-slide="1">
                 <div class="kicker">Interactive diagram</div>
-                <div class="q">Pick the 2 habits that move facts into long-term memory.</div>
+                <div class="q">Pick the 2 habits that move facts into long-term memory</div>
                 <div class="pg-viz-top">
                   <span>Study habits</span>
                   <span class="pg-sel-count" data-h2-count>0 / 2 selected</span>
@@ -107,14 +99,14 @@ import P from '../components/ProductIcon.astro'
                     ))}
                   </svg>
                 </div>
-                <p class="pg-crit">Pick 2 habits above.</p>
+                <p class="pg-crit">Pick 2 habits above</p>
                 <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spacing sessions apart beat passive reading.</div></div></div>
               </div>
 
               <!-- Card 3: Interactive challenge (real .viz-ix + .viz-ctrls + .viz-out) -->
               <div class="pg-slide" data-slide="2">
                 <div class="kicker">Interactive challenge</div>
-                <div class="q">Adjust reviews and spacing to reach at least 85% recall on day 14.</div>
+                <div class="q">Adjust reviews and spacing to reach at least 85% recall on day 14</div>
                 <div class="viz viz-ix">
                   <div class="viz-stage">
                     <svg viewBox="0 0 320 90" aria-hidden="true">
@@ -152,7 +144,7 @@ import P from '../components/ProductIcon.astro'
                       </span>
                     </div>
                   </div>
-                  <div class="viz-out" data-ch-out>1 review, 1 day apart gives 48% recall on day 14.</div>
+                  <div class="viz-out" data-ch-out>1 review, 1 day apart gives 48% recall on day 14</div>
                 </div>
                 <div class="collapse" data-h3-hint-box><div><div class="hint-item">Try at least 3 reviews spaced 3 to 5 days apart.</div></div></div>
               </div>
@@ -176,7 +168,7 @@ import P from '../components/ProductIcon.astro'
                   <div>
                     <small>Mini lesson</small>
                     <b>3 / 3</b>
-                    <div class="progress pg-done-bar"><span style="width: 100%"></span></div>
+                    <div class="progress pg-done-bar"><span style="--p: 1"></span></div>
                   </div>
                 </div>
                 <div class="pg-done-recap">
@@ -209,7 +201,7 @@ import P from '../components/ProductIcon.astro'
     <!-- INTERACTIVE WORKBENCH: Real template.html card UI with equal-height stage (0px shift) -->
     <section id="cards" class="wrap pg-wb-section">
       <div class="section-head">
-        <h2>Short cards that explain every answer.</h2>
+        <h2>Short cards that explain every answer</h2>
         <p class="lede">Try each format to see how cards check answers and explain mistakes. Every format works for prose, math, and code.</p>
       </div>
 
@@ -273,7 +265,7 @@ import P from '../components/ProductIcon.astro'
 
           <div class="cfl pg-wb-card" id="wb-panel-order" role="tabpanel" aria-labelledby="wb-tab-order" data-wb-panel="order" hidden>
             <div class="kicker">Put in order</div>
-            <div class="q">Arrange the steps of a spaced-repetition study loop.</div>
+            <div class="q">Arrange the steps of a spaced-repetition study loop</div>
             <div class="pg-slots is-empty" data-order-slots>
               <p class="slots-empty" data-order-empty>Pick steps below to put them in order.</p>
             </div>
@@ -287,7 +279,7 @@ import P from '../components/ProductIcon.astro'
 
           <div class="cfl pg-wb-card" id="wb-panel-blanks" role="tabpanel" aria-labelledby="wb-tab-blanks" data-wb-panel="blanks" hidden>
             <div class="kicker">Fill the blanks</div>
-            <div class="q">Complete the basic supply-and-demand rule.</div>
+            <div class="q">Complete the basic supply-and-demand rule</div>
             <p class="cloze">
               When demand <button type="button" class="blank slot is-next" data-wb-b="0" aria-label="First blank">&nbsp;</button> and supply stays fixed, price <button type="button" class="blank slot" data-wb-b="1" aria-label="Second blank">&nbsp;</button>.
             </p>
@@ -323,7 +315,7 @@ import P from '../components/ProductIcon.astro'
 
           <div class="cfl pg-wb-card" id="wb-panel-visual" role="tabpanel" aria-labelledby="wb-tab-visual" data-wb-panel="visual" hidden>
             <div class="kicker">Interactive visual</div>
-            <div class="q">Compare cramming with spaced review over 30 days.</div>
+            <div class="q">Compare cramming with spaced review over 30 days</div>
             <div class="viz viz-ix">
               <div class="viz-tabs" role="tablist" aria-label="Study schedules" data-study-tablist>
                 <button type="button" role="tab" id="study-tab-spaced" aria-controls="wb-visual-panel" aria-selected="true" tabindex="0" class="viz-tab is-on" data-study-mode="spaced">Spaced review</button>
@@ -493,45 +485,33 @@ import P from '../components/ProductIcon.astro'
 </Base>
 
 <style>
-  .pg-hero { position: relative; padding: clamp(28px, 4.5vw, 56px) 0 clamp(48px, 6.5vw, 84px); overflow: hidden; }
-  .pg-dither-wrap {
-    position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
-    -webkit-mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
-  }
-  #pg-dither { width: 100%; height: 100%; display: block; image-rendering: pixelated; opacity: 0.44; }
+  .pg-hero { position: relative; padding: clamp(32px, 5vw, 64px) 0 clamp(48px, 6.5vw, 84px); overflow: hidden; }
 
   .pg-hero-grid {
-    position: relative; z-index: 1;
+    position: relative;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
     gap: clamp(32px, 5vw, 72px); align-items: center;
   }
-  .pg-hero-copy h1 { font-size: clamp(38px, 4.8vw, 60px); line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 18px; }
-  .pg-proof {
-    list-style: none; margin: 16px 0 0; padding: 0;
-    display: flex; flex-wrap: wrap; gap: 6px;
-  }
-  .pg-proof li {
-    display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
-    border-radius: 999px; border: 1px solid var(--rule); background: var(--surface);
-    color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+  .pg-hero-copy h1 { font-size: clamp(36px, 4.8vw, 60px); line-height: 1.04; letter-spacing: -0.03em; margin-bottom: 20px; }
+  .pg-meta {
+    margin: 16px 0 0; font: 400 13px/1.5 var(--mono); color: var(--ink-3);
   }
   .pg-get { display: grid; gap: 12px; margin-top: 24px; max-width: 520px; }
-  .pg-prompt-wrap { display: grid; gap: 6px; }
+  .pg-prompt-wrap { display: grid; gap: 8px; }
   .pg-then-lbl { font-size: 13.5px; color: var(--ink-2); }
   .pg-prompt-chip {
-    display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
+    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
     border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
   }
   .pg-prompt-chip q { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); quotes: '"' '"'; }
   .pg-prompt-copy {
-    flex: none; display: inline-flex; align-items: center; gap: 5px;
-    height: 30px; padding: 0 10px; border-radius: 8px;
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 8px;
     border: 1px solid var(--rule); background: var(--well); color: var(--ink);
     font: 500 12.5px/1 var(--sans); cursor: pointer;
-    transition: background-color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+    transition: background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
-  .pg-prompt-copy:active { transform: scale(0.96); }
+  .pg-prompt-copy:active { transform: scale(0.98); }
   .pg-prompt-copy .ico-d { display: none; color: var(--dot-text); }
   .pg-prompt-copy[data-done] .ico-c { display: none; }
   .pg-prompt-copy[data-done] .ico-d { display: inline-flex; }
@@ -540,16 +520,16 @@ import P from '../components/ProductIcon.astro'
     .pg-prompt-copy:hover { background: var(--rule); }
   }
 
-  .pg-in { animation: pg-rise var(--duration-slow) var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 65ms); }
+  .pg-in { animation: pg-rise var(--duration-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 65ms); }
   @keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
 
   /* Playable hero shell: fixed height -> zero layout shift on any card, hint, or verdict */
   .pg-player-shell {
-    background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
     box-shadow: var(--shadow-hero); overflow: hidden;
   }
   .pg-player-head {
-    display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px;
+    display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
     background: var(--well); border-bottom: 1px solid var(--rule);
   }
   .pg-player-dots { display: flex; gap: 6px; }
@@ -557,61 +537,59 @@ import P from '../components/ProductIcon.astro'
   .pg-player-url { font: 500 12px var(--mono); color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pg-live-pill {
     margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 600; color: var(--dot-text);
-    padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--dot) 12%, transparent);
+    font: 500 12px var(--mono); color: var(--dot-text);
   }
-  .pg-live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); animation: pg-pulse 1.8s ease-in-out 3; }
-  @keyframes pg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .pg-live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
 
   .pg-player {
     position: relative; display: flex; flex-direction: column;
-    height: 516px; background: var(--background); overflow: hidden;
+    height: 520px; background: var(--background); overflow: hidden;
   }
   .pg-lesson-top {
     flex: none; display: flex; align-items: center; gap: 12px;
-    height: 48px; padding: 0 18px;
+    height: 48px; padding: 0 16px;
   }
   .pg-step-label { font: 500 12px var(--mono); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .pg-prog { flex: 1; height: 7px; }
+  .pg-prog { flex: 1; height: 8px; }
   .pg-reset-mini {
     border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer;
-    min-height: 28px; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
-    transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease;
+    min-height: 28px; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 6px;
+    transition: color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease);
   }
   .pg-reset-mini[hidden] { display: none; }
   @media (hover: hover) and (pointer: fine) { .pg-reset-mini:hover { color: var(--foreground); background: var(--muted); } }
   @media (pointer: coarse) { .pg-reset-mini { min-height: 36px; padding: 6px 12px; } }
 
   .pg-panel-body {
-    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 96px;
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 96px;
   }
   .pg-player.is-graded .pg-panel-body, .pg-player.is-probing .pg-panel-body { padding-bottom: 184px; }
   .pg-player.is-done .pg-panel-body { padding-bottom: 24px; }
   .pg-cloze-tail { white-space: nowrap; }
 
   .pg-slide { display: none; }
-  .pg-slide.is-active { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
+  .pg-slide.is-active { display: block; animation: pg-card-in 240ms var(--ease); }
   .pg-slide .q code, .pg-wb-card .q code { font-size: 0.82em; font-weight: 500; }
-  .pg-slide .collapse > div { padding-top: 10px; }
-  @keyframes pg-card-in { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+  .pg-slide .collapse > div { padding-top: 12px; }
+  @keyframes pg-card-in { from { opacity: 0; transform: translateY(8px); } }
 
   .pg-opt-btn { width: 100%; text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
-  .pg-opt-btn:not(:disabled):active { transform: scale(0.96); }
+  .pg-opt-btn:not(:disabled):active { transform: scale(0.98); }
   @media (hover: hover) and (pointer: fine) {
     .pg-opt-btn:not(:disabled):not(.is-right):not(.is-wrong):hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
   }
-  .pg-crit { font-size: 13px; color: var(--muted-foreground); margin: 4px 0 10px; }
+  .pg-crit { font-size: 13px; color: var(--muted-foreground); margin: 4px 0 12px; }
 
   .pg-viz-top {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 6px; font-size: 12px; color: var(--muted-foreground);
+    margin-bottom: 8px; font-size: 12px; color: var(--muted-foreground);
   }
   .pg-sel-count {
-    font: 500 11.5px var(--mono); font-variant-numeric: tabular-nums;
-    padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--foreground);
+    font: 500 12px var(--mono); font-variant-numeric: tabular-nums;
+    padding: 2px 8px; border-radius: 6px; background: var(--muted); color: var(--foreground);
   }
   .pg-viz-play .pg-cell { cursor: pointer; }
-  .pg-viz-play .pg-cell .box { transition: fill var(--duration-quick) ease, stroke var(--duration-quick) ease; }
+  .pg-viz-play .pg-cell .box { transition: fill var(--duration-quick) var(--ease), stroke var(--duration-quick) var(--ease); }
   .pg-viz-play .pg-cell:focus-visible { outline: none; }
   .pg-viz-play .pg-cell:focus-visible .box { stroke: var(--primary); stroke-width: 2; }
   .pg-goal-tick { stroke: var(--foreground); stroke-width: 2; stroke-linecap: round; opacity: 0.72; }
@@ -619,42 +597,42 @@ import P from '../components/ProductIcon.astro'
   .pg-player .viz-stepper button {
     border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
     min-width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-    transition: background-color var(--duration-quick) ease, opacity var(--duration-quick) ease;
+    transition: background-color var(--duration-quick) var(--ease), opacity var(--duration-quick) var(--ease);
   }
   .pg-player .viz-stepper button:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) { .pg-player .viz-stepper button:not(:disabled):hover { background: var(--muted); } }
   @media (pointer: coarse) { .pg-player .viz-stepper button { min-width: 36px; height: 36px; } }
 
   .pg-kbd-cue {
-    font-size: 11.5px; color: var(--muted-foreground);
+    font-size: 12px; color: var(--muted-foreground);
     display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
   }
   .pg-kbd-cue kbd {
-    font: 500 10.5px/1 var(--mono); padding: 2px 5px; border-radius: 4px;
+    font: 500 11px/1 var(--mono); padding: 2px 6px; border-radius: 4px;
     border: 1px solid var(--border); background: var(--card); color: var(--foreground);
   }
   @media (hover: none), (max-width: 640px) { .pg-kbd-cue { display: none; } }
 
   /* Real template.html .done screen inside fixed player */
-  .pg-done-slide { text-align: center; padding: 14px 4px 0; }
+  .pg-done-slide { text-align: center; padding: 16px 4px 0; }
   .pg-done-trophy {
-    width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center;
+    width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
     background: var(--muted); border: 1px solid var(--border); color: var(--warn);
   }
   .pg-done-trophy :global(svg) { width: 30px; height: 30px; }
-  .pg-done-slide .h { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
-  .pg-done-sub { color: var(--muted-foreground); font-size: 14.5px; margin: 2px 0 18px; }
+  .pg-done-slide .h { font-size: 24px; font-weight: 500; letter-spacing: 0; }
+  .pg-done-sub { color: var(--muted-foreground); font-size: 14.5px; margin: 4px 0 16px; }
   .pg-done-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 400px; margin: 0 auto 12px; }
-  .pg-done-tiles > div { padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+  .pg-done-tiles > div { padding: 12px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
   .pg-done-tiles small { display: block; font-size: 12px; color: var(--muted-foreground); }
-  .pg-done-tiles b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .pg-done-bar { height: 6px; margin: 8px 4px 2px; }
+  .pg-done-tiles b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pg-done-bar { height: 8px; margin: 8px 4px 4px; }
   .pg-done-recap {
     max-width: 400px; margin: 4px auto 16px; text-align: left;
-    border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px;
     font-size: 14px; background: var(--card); line-height: 1.45;
   }
-  .pg-done-recap b { display: block; margin-bottom: 2px; font-weight: 600; }
+  .pg-done-recap b { display: block; margin-bottom: 4px; font-weight: 600; }
   .pg-done-actions { display: flex; gap: 8px; max-width: 400px; margin: 0 auto; }
   .pg-explore-btn, .pg-replay-btn { flex: 1; height: 42px; cursor: pointer; text-decoration: none; }
   @media (max-width: 400px) { .pg-done-actions { flex-direction: column-reverse; } }
@@ -662,7 +640,7 @@ import P from '../components/ProductIcon.astro'
   /* Pinned bottom footer -> expanding .fb overlaps reserved bottom space, 0px outer shift */
   .pg-footer {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
-    padding: 14px 18px 16px;
+    padding: 16px;
   }
   .pg-fb-collapse .fb { padding-bottom: 12px; }
   .pg-check-btn { cursor: pointer; }
@@ -670,33 +648,33 @@ import P from '../components/ProductIcon.astro'
 
   /* Workbench: fixed stage height -> 0px shift when switching tabs or grading */
   .pg-wb { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: stretch; }
-  .pg-wb-rail { display: grid; gap: 6px; align-content: start; }
+  .pg-wb-rail { display: grid; gap: 8px; align-content: start; }
   .pg-wb-tab {
-    text-align: left; padding: 11px 15px; border-radius: 14px; border: 1px solid var(--rule);
-    background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 2px;
-    transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
+    text-align: left; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 4px;
+    transition: border-color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
-  .pg-wb-tab:active { transform: scale(0.96); }
-  .pg-wb-tab strong { font-family: var(--display); font-size: 15.5px; font-weight: 600; }
+  .pg-wb-tab:active { transform: scale(0.98); }
+  .pg-wb-tab strong { font-family: var(--display); font-size: 15.5px; font-weight: 500; }
   .pg-wb-tab span { font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
   .pg-wb-tab.is-on { border-color: var(--ink); background: var(--well); }
   @media (hover: hover) and (pointer: fine) {
     .pg-wb-tab:not(.is-on):hover { border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); }
   }
-  .pg-wb-mobile-sub { display: none; font-size: 14px; color: var(--ink-2); line-height: 1.45; margin: -6px 0 0; }
+  .pg-wb-mobile-sub { display: none; font-size: 14px; color: var(--ink-2); line-height: 1.45; margin: -4px 0 0; }
 
   .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; min-height: 560px; height: 100%; }
   .pg-demo-pane[hidden], .pg-wb-card[hidden] { display: none; }
   .pg-wb-card {
     position: relative; display: none; max-width: 560px; width: 100%; margin: 0 auto;
-    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-    padding: 22px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), var(--shadow-satellite);
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), var(--shadow-satellite);
   }
   .pg-g-row { margin-top: 12px; font-size: 13.5px; color: var(--muted-foreground); }
   .pg-g-inline { border: 0; background: none; padding: 0; font: inherit; color: var(--foreground); }
   .pg-g-pop {
-    position: absolute; left: 22px; right: 22px; bottom: 54px; z-index: 5;
-    padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    position: absolute; left: 24px; right: 24px; bottom: 56px; z-index: 5;
+    padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
     box-shadow: var(--shadow-satellite); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45;
   }
   .pg-g-pop[hidden] { display: none; }
@@ -704,55 +682,55 @@ import P from '../components/ProductIcon.astro'
   .pg-g-head strong { font-size: 14px; color: var(--foreground); }
   .pg-g-close { width: 28px; height: 28px; padding: 0; }
   .pg-g-pop span { color: var(--muted-foreground); }
-  .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
+  .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease); }
   .pg-wb-opt { width: 100%; text-align: left; cursor: pointer; color: inherit; font-family: inherit; }
-  .pg-wb-msg { margin-top: 10px; min-height: 2.6em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) ease; }
+  .pg-wb-msg { margin-top: 12px; min-height: 2.6em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) var(--ease); }
   .pg-wb-msg.is-ok { color: var(--ok-text); font-weight: 500; }
   .pg-wb-msg.is-no { color: var(--bad-text); font-weight: 500; }
   .pg-link-btn { border: 0; background: none; color: var(--foreground); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; padding: 0 4px; }
 
   /* Real template.html .slots + .bank order UI (zero bank reflow via visibility:hidden) */
   .pg-slots {
-    min-height: 54px; border: 1px dashed var(--border); border-radius: var(--radius);
-    padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;
-    transition: background-color 0.2s, border-color 0.2s;
+    min-height: 56px; border: 1px dashed var(--border); border-radius: var(--radius);
+    padding: 8px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+    transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
   }
-  .slots-empty { margin: 0; color: var(--muted-foreground); font-size: 13.5px; padding: 7px 6px; }
+  .slots-empty { margin: 0; color: var(--muted-foreground); font-size: 13.5px; padding: 8px; }
   .slots-empty[hidden] { display: none; }
   .pg-slots.is-right { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
   .pg-slots.is-wrong { border-style: solid; border-color: var(--bad); background: var(--bad-soft); }
-  .pg-order-bank { display: flex; flex-direction: column; gap: 6px; }
+  .pg-order-bank { display: flex; flex-direction: column; gap: 8px; }
   :global(.pg-ochip) {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 8px 12px; min-height: 38px; font-size: 13.5px; font-weight: 500;
-    cursor: pointer; text-align: left; display: flex; gap: 10px; align-items: center;
+    padding: 8px 12px; min-height: 40px; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; text-align: left; display: flex; gap: 12px; align-items: center;
     color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 4%); font-family: inherit;
-    transition: background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
+    transition: background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
-  :global(.pg-ochip:active) { transform: scale(0.96); }
+  :global(.pg-ochip:active) { transform: scale(0.98); }
   :global(.pg-ochip.is-used) { visibility: hidden; pointer-events: none; }
   :global(.pg-ochip .n) {
     flex: none; width: 20px; height: 20px; border-radius: 50%;
     background: var(--primary); color: var(--primary-foreground);
-    display: grid; place-items: center; font: 600 11px var(--mono);
+    display: grid; place-items: center; font: 500 11px var(--mono);
   }
   :global(.pg-ochip .tx) { flex: 1; min-width: 0; }
-  :global(.pg-ochip .rm) { color: var(--muted-foreground); font-size: 15px; line-height: 1; padding: 0 2px; }
+  :global(.pg-ochip .rm) { color: var(--muted-foreground); font-size: 15px; line-height: 1; padding: 0 4px; }
 
-  .pg-subtabs { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 12px; padding: 4px 6px 0; }
-  .pg-type-row { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+  .pg-subtabs { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; padding: 4px 8px 0; }
+  .pg-type-row { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
   .pg-type-row .entry { flex: 1; min-width: 0; margin-top: 0; }
-  .pg-type-row .btn { height: auto; min-height: 44px; padding: 0 14px; cursor: pointer; }
+  .pg-type-row .btn { height: auto; min-height: 44px; padding: 0 16px; cursor: pointer; }
 
   .pg-curve-axis { stroke: var(--border); stroke-width: 1; }
-  .pg-curve { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.2s, stroke 0.2s; }
+  .pg-curve { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity 200ms var(--ease), stroke 200ms var(--ease); }
   .pg-curve-spaced { stroke: var(--uc); }
   .pg-curve-cram { stroke: var(--muted-foreground); }
   .pg-curve.is-dim { opacity: 0.28; }
   .pg-curve-cram.is-hi { stroke: var(--bad-text); opacity: 1; }
 
   .pg-carry-dot { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
-  .pg-carry-t { fill: var(--ok-text); font-weight: 700; font-size: 10.5px !important; }
+  .pg-carry-t { fill: var(--ok-text); font-weight: 600; font-size: 10.5px !important; }
 
   /* Real template.html .chips bank for blanks (dashed placeholder preserves layout) */
   .pg-chip-bank { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -761,9 +739,9 @@ import P from '../components/ProductIcon.astro'
     border: 1px solid var(--border); background: var(--card); color: var(--foreground);
     font-size: 13.5px; font-weight: 500; cursor: pointer; font-family: inherit;
     box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
-    transition: transform var(--duration-quick) var(--ease-out-quad), border-color var(--duration-quick) ease;
+    transition: transform var(--duration-quick) var(--ease), border-color var(--duration-quick) var(--ease);
   }
-  .pg-chip:active { transform: scale(0.96); }
+  .pg-chip:active { transform: scale(0.98); }
   .pg-chip.is-used { color: transparent; background: none; box-shadow: none; border-style: dashed; pointer-events: none; }
 
   .pg-wb-card .viz-tab { cursor: pointer; background: transparent; font-family: inherit; }
@@ -771,98 +749,28 @@ import P from '../components/ProductIcon.astro'
 
   @media (max-width: 960px) {
     .pg-hero-grid { grid-template-columns: minmax(0, 1fr); }
-    .pg-dither-wrap {
-      mask-image: radial-gradient(ellipse 85% 48% at 50% 82%, #000 0%, transparent 74%);
-      -webkit-mask-image: radial-gradient(ellipse 85% 48% at 50% 82%, #000 0%, transparent 74%);
-    }
-    #pg-dither { opacity: 0.24; }
-    .pg-wb { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .pg-wb { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .pg-wb-rail {
-      display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px;
+      display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 4px;
       scrollbar-width: none;
     }
     .pg-wb-rail::-webkit-scrollbar { display: none; }
-    .pg-wb-tab { flex: none; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+    .pg-wb-tab { flex: none; padding: 8px 16px; border-radius: 8px; white-space: nowrap; }
     .pg-wb-tab strong { font-size: 13.5px; }
     .pg-wb-tab span { display: none; }
     .pg-wb-mobile-sub { display: block; }
     .pg-wb-stage { min-height: 460px; height: auto; }
   }
   @media (max-width: 560px) {
-    .pg-player { height: 536px; }
+    .pg-player { height: 540px; }
     .pg-wb-stage { min-height: 460px; height: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pg-in, .pg-slide.is-active, .pg-wb-card.is-on, .pg-live-pill i { animation: none !important; }
+    .pg-in, .pg-slide.is-active, .pg-wb-card.is-on { animation: none !important; }
   }
 </style>
 
 <script>
-  // 1) Ordered Bayer 4x4 dither canvas in hero
-  const canvas = document.getElementById('pg-dither') as HTMLCanvasElement | null
-  if (canvas) {
-    const ctx = canvas.getContext('2d')
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-    const bayer = [
-      [0, 8, 2, 10],
-      [12, 4, 14, 6],
-      [3, 11, 1, 9],
-      [15, 7, 13, 5],
-    ]
-    let w = 0, h = 0, visible = true, raf = 0
-    let px = 0.72, py = 0.45, tx = 0.72, ty = 0.45
-    const cell = 6
-    const resize = () => {
-      w = Math.max(1, Math.ceil(canvas.clientWidth / cell))
-      h = Math.max(1, Math.ceil(canvas.clientHeight / cell))
-      canvas.width = w
-      canvas.height = h
-    }
-    const draw = (t: number) => {
-      if (!ctx) return
-      px += (tx - px) * 0.06
-      py += (ty - py) * 0.06
-      const isDark = document.documentElement.dataset.theme === 'dark' ||
-        (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)
-      ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = isDark ? 'rgba(52, 192, 138, 0.42)' : 'rgba(31, 157, 107, 0.28)'
-      for (let y = 0; y < h; y++) {
-        const ny = y / h
-        for (let x = 0; x < w; x++) {
-          const nx = x / w
-          const dx = (nx - px) * (w / Math.max(1, h))
-          const dy = ny - py
-          const dist = Math.hypot(dx, dy)
-          const wave = 0.5 + 0.5 * Math.sin(dist * 11 - t * 0.65 + Math.cos(nx * 4 + t * 0.2))
-          const env = Math.max(0, 1 - dist * 1.15)
-          const tone = wave * env * 0.65
-          const thresh = (bayer[y & 3][x & 3] + 0.5) / 16
-          if (tone > thresh) ctx.fillRect(x, y, 1, 1)
-        }
-      }
-    }
-    new ResizeObserver(() => { resize(); draw(2.2) }).observe(canvas)
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop() }).observe(canvas)
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) loop() })
-    window.addEventListener('pointermove', (e) => {
-      const r = canvas.getBoundingClientRect()
-      if (!r.width || !r.height) return
-      tx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
-      ty = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
-    }, { passive: true })
-    const t0 = performance.now()
-    const loop = () => {
-      cancelAnimationFrame(raf)
-      if (reduce.matches) { draw(2.2); return }
-      raf = requestAnimationFrame(function frame(now) {
-        if (!visible || document.hidden) return
-        draw((now - t0) / 1000)
-        raf = requestAnimationFrame(frame)
-      })
-    }
-    window.addEventListener('cfl-theme-change', () => draw(2.2))
-    resize(); draw(2.2); loop()
-  }
 
   document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((btn) => {
     let t: ReturnType<typeof setTimeout> | undefined
@@ -960,7 +868,7 @@ import P from '../components/ProductIcon.astro'
       if (incGap) incGap.disabled = gapVal >= 7
       const rWord = reviewsVal === 1 ? 'review' : 'reviews'
       const dWord = gapVal === 1 ? 'day' : 'days'
-      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart gives ${d14}% recall on day 14.`
+      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart gives ${d14}% recall on day 14`
       syncCheckDisabled()
     }
 
@@ -1008,7 +916,7 @@ import P from '../components/ProductIcon.astro'
       assistRow.style.display = done ? 'none' : ''
       topResetBtn.hidden = done
       stepLabel.textContent = done ? 'Complete' : `Card ${slide + 1} of 3`
-      progFill.style.width = `${done ? 100 : ((slide + 1) / 3) * 100}%`
+      progFill.style.setProperty('--p', String(done ? 1 : (slide + 1) / 3))
       phase = 'idle'
       probedThisCard = false
       usedHintThisCard = false

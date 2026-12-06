@@ -16,10 +16,9 @@ const rows = [
   <div class="cov-controls" role="group" aria-label="Coverage animation controls">
     <button type="button" class="stage-ctl" data-cov-jump="fail">Fail</button>
     <button type="button" class="stage-ctl" data-cov-jump="fixed">Fixed</button>
-    <button type="button" class="stage-ctl cov-toggle" data-cov-toggle aria-pressed="false" aria-label="Pause coverage animation">
-      <span class="cov-ic-pause"><Icon name="pause" size={12} /></span>
-      <span class="cov-ic-play"><Icon name="play" size={12} /></span>
-      <span>Pause</span>
+    <button type="button" class="stage-ctl" data-cov-replay aria-label="Replay coverage animation">
+      <Icon name="replay" size={12} />
+      <span>Replay</span>
     </button>
   </div>
   <div class="ss-stage cfl cov-stage" id="coverage-demo" role="img" aria-label="The build reports that Choice architecture has no lessons. A row is added to syllabus.md, and the build prints OK.">
@@ -55,16 +54,12 @@ const rows = [
 <style is:global>
   .cov-well { height: auto; }
   .cov-controls {
-    position: relative; z-index: 4; display: flex; justify-content: flex-end; gap: 6px;
+    position: relative; z-index: 4; display: flex; justify-content: flex-end; gap: 8px;
     padding: 12px 16px 0;
   }
-  .cov-ic-play { display: none; }
-  .cov-toggle[aria-pressed='true'] .cov-ic-pause { display: none; }
-  .cov-toggle[aria-pressed='true'] .cov-ic-play { display: inline-flex; }
-  .cov-ic-pause, .cov-ic-play { align-items: center; }
   .cov-stage {
     position: relative; display: flex; flex-direction: column; gap: 12px;
-    padding: 10px 18px 18px; overflow: hidden;
+    padding: 12px 16px 16px; overflow: hidden;
   }
   .cov-stage .cov-win { position: relative; left: auto; right: auto; top: auto; flex: 0 0 auto; min-height: 316px; height: auto; }
   .cov-stage .md { padding: 16px 18px; }
@@ -108,14 +103,14 @@ const rows = [
   .cov-stage .is-off { opacity: 0; }
 
   @media (max-width: 560px) {
-    .cov-well { border-radius: 20px; }
-    .cov-controls { padding: 12px 14px 0; }
-    .cov-stage { padding: 10px 14px 14px; gap: 10px; }
+    .cov-well { border-radius: 16px; }
+    .cov-controls { padding: 12px 16px 0; }
+    .cov-stage { padding: 12px 16px 16px; gap: 12px; }
     .cov-stage .cov-win { min-height: 416px; height: auto; }
-    .cov-stage .md { padding: 14px; }
+    .cov-stage .md { padding: 16px; }
     .cov-stage .md-h { font-size: 13.5px; }
     /* Compact: sources sit under their area; two columns instead of three */
-    .cov-stage .tr { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 9px 10px; font-size: 13.5px; }
+    .cov-stage .tr { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 12px; font-size: 13.5px; }
     .cov-stage .tr > span:nth-child(2) { grid-row: 2; grid-column: 1; }
     .cov-stage .tr > span:nth-child(3) { grid-row: 1 / span 2; grid-column: 2; max-width: 10em; text-align: right; }
     .cov-stage .th > span:nth-child(2) { display: none; }
@@ -133,8 +128,7 @@ const rows = [
   const ctrl = stage(root, {
     initial: { step: 0 },
     poster: { step: 5 },
-    loop: true,
-    loopPauseMs: 3000,
+    loop: false,
     render(_, d) {
       // 0 empty prompt, 1 typing, 2 problem, 3 row added, 4 run again, 5 OK
       const step = Number(d.step ?? 5)
@@ -146,48 +140,37 @@ const rows = [
       $('.o-ok').classList.toggle('is-off', step < 5)
     },
     async script(a) {
-      await a.wait(700)
+      await a.wait(400)
       a.mark('type')
       a.set({ step: 1 })
-      await a.type('cmd1', 'node lessons.mjs build .', 38)
-      await a.wait(350)
+      await a.type('cmd1', 'node lessons.mjs build .', 32)
+      await a.wait(280)
       a.mark('problem')
       a.set({ step: 2 })
-      await a.wait(1900)
+      await a.wait(1200)
       a.mark('row')
       a.set({ step: 3 })
-      await a.wait(1300)
+      await a.wait(900)
       a.mark('rerun')
       a.set({ step: 4 })
-      await a.wait(500)
+      await a.wait(360)
       a.mark('ok')
       a.set({ step: 5 })
-      await a.wait(1200)
     },
   })
 
-  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-cov-toggle]')
+  const replayBtn = document.querySelector<HTMLButtonElement>('[data-cov-replay]')
   const jumpBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-cov-jump]')]
-  const syncToggleLabel = (paused: boolean) => {
-    if (!toggleBtn) return
-    toggleBtn.setAttribute('aria-pressed', String(paused))
-    toggleBtn.setAttribute('aria-label', paused ? 'Play coverage animation' : 'Pause coverage animation')
-    const lbl = toggleBtn.querySelector('span')
-    if (lbl) lbl.textContent = paused ? 'Play' : 'Pause'
-  }
   jumpBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.covJump
       jumpBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
       if (target === 'fail') ctrl.jumpTo({ step: 2 }, 'problem')
       else ctrl.jumpTo({ step: 5 }, 'ok')
-      syncToggleLabel(true)
     })
   })
-  toggleBtn?.addEventListener('click', () => {
+  replayBtn?.addEventListener('click', () => {
     jumpBtns.forEach((b) => b.removeAttribute('aria-pressed'))
-    if (ctrl.isPaused()) ctrl.resume()
-    else ctrl.pause()
-    syncToggleLabel(ctrl.isPaused())
+    ctrl.replay()
   })
 </script>

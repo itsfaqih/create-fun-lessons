@@ -34,63 +34,63 @@ import P from './ProductIcon.astro'
 </div>
 
 <style is:global>
-  .done-well { height: 580px; }
+  .done-well { height: 576px; }
   .done-stage { position: absolute; inset: 0; overflow: hidden; }
   .done-stage .done-win { position: absolute; left: 48px; right: 48px; top: 48px; height: 600px; }
   .done-stage .topbar {
     display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--border);
   }
-  .done-stage .logo { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .done-stage .logo { flex: 1; min-width: 0; font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .done-stage .logo span { color: var(--muted-foreground); }
 
   .done-stage .done { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 24px; }
   .done-stage .trophy {
-    display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; margin-bottom: 14px;
+    display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; margin-bottom: 16px;
     background: var(--muted); border: 1px solid var(--border); color: var(--warn);
-    transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s;
+    transition: transform 420ms var(--ease), opacity 280ms var(--ease);
   }
   .done-stage .trophy svg { width: 30px; height: 30px; }
-  .done-stage .h { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
-  .done-stage .titles p { margin: 2px 0 20px; color: var(--muted-foreground); }
+  .done-stage .h { font-size: 24px; font-weight: 500; letter-spacing: 0; }
+  .done-stage .titles p { margin: 4px 0 20px; color: var(--muted-foreground); }
   .done-stage .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; max-width: 440px; margin-bottom: 12px; }
-  .done-stage .tile { padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+  .done-stage .tile { padding: 12px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
   .done-stage .tile small { display: block; font-size: 12px; color: var(--muted-foreground); }
-  .done-stage .tile b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 30px; height: 30px; }
+  .done-stage .tile b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 30px; height: 30px; }
 
-  .done-stage .tile .progress { height: 6px; margin: 8px 4px 2px; }
-  .done-stage .tile .progress > span { width: 50%; transition: width 0.6s cubic-bezier(0.45, 0, 0.1, 1); }
-  .done-stage .t-course.is-up .progress > span { width: 58.33%; }
-  .done-stage .recap { width: 100%; max-width: 440px; text-align: left; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 4px 0 18px; font-size: 14.5px; background: var(--card); }
-  .done-stage .recap b { display: block; margin-bottom: 2px; font-weight: 600; }
+  .done-stage .tile .progress { height: 8px; margin: 8px 4px 4px; }
+  .done-stage .tile .progress > span { --p: 0.5; }
+  .done-stage .t-course.is-up .progress > span { --p: 0.5833; }
+  .done-stage .recap { width: 100%; max-width: 440px; text-align: left; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 4px 0 16px; font-size: 14.5px; background: var(--card); }
+  .done-stage .recap b { display: block; margin-bottom: 4px; font-weight: 600; }
   .done-stage .next { width: 100%; max-width: 440px; height: 40px; }
 
   /* Arrival: each group rises in place; nothing moves its neighbours */
-  .done-stage .titles, .done-stage .tile, .done-stage .recap, .done-stage .next { transition: opacity 0.3s, transform 0.38s cubic-bezier(0.25, 0.8, 0.25, 1); }
-  .done-stage .tile:nth-child(2) { transition-delay: 0.06s; }
-  .done-stage .next { transition-delay: 0.08s; }
+  .done-stage .titles, .done-stage .tile, .done-stage .recap, .done-stage .next { transition: opacity 280ms var(--ease), transform 360ms var(--ease); }
+  .done-stage .tile:nth-child(2) { transition-delay: 50ms; }
+  .done-stage .next { transition-delay: 60ms; }
   .done-stage:not([data-step]) .trophy, .done-stage[data-step='0'] .trophy { opacity: 0; transform: scale(0.8); }
   .done-stage .is-hidden { opacity: 0; transform: translateY(8px); }
   .done-stage .roll > span { transform: translateY(calc(var(--i, 0) * -1lh)); }
 
   .stage-ctl {
-    display: inline-flex; align-items: center; gap: 5px;
-    min-height: 28px; padding: 0 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 28px; padding: 0 12px; border-radius: 8px;
     border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
     font: 500 12px/1 var(--sans); cursor: pointer;
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-    transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease, border-color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+    transition: color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease), border-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
-  .stage-ctl:active { transform: scale(0.96); }
-  .stage-ctl[aria-pressed='true'] { border-color: var(--ink); background: var(--well); color: var(--ink); font-weight: 600; }
+  .stage-ctl:active { transform: scale(0.98); }
+  .stage-ctl[aria-pressed='true'] { border-color: var(--ink); background: var(--well); color: var(--ink); font-weight: 500; }
   @media (hover: hover) and (pointer: fine) { .stage-ctl:hover { color: var(--ink); border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); } }
   @media (pointer: coarse) { .stage-ctl { min-height: 36px; padding: 0 12px; } }
-  .done-replay { position: absolute; top: 12px; right: 14px; z-index: 4; }
+  .done-replay { position: absolute; top: 12px; right: 16px; z-index: 4; }
   @media (prefers-reduced-motion: reduce) { .done-replay { display: none; } }
 
   @media (max-width: 560px) {
-    .done-well { height: 600px; border-radius: 20px; }
+    .done-well { height: 600px; border-radius: 16px; }
     .done-stage .done-win { left: 16px; right: 16px; top: 24px; height: 640px; }
-    .done-stage .topbar { padding: 0 14px; }
+    .done-stage .topbar { padding: 0 16px; }
     .done-stage .done { padding: 28px 16px; }
   }
 </style>
