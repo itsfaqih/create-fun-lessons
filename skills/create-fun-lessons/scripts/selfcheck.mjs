@@ -43,17 +43,20 @@ const LEARN_HEIGHTS = `(async () => {
 const DESKTOP_AUDIT = `(async () => {
   await document.fonts.ready
   const issues = []
-  const checkState = (lbl) => {
+  const checkState = (lbl, root = document.body) => {
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, sw = document.documentElement.scrollWidth
     if (sw > vw + 1) issues.push(lbl + ': page overflows horizontally (' + sw + 'px in ' + vw + 'px)')
-    document.querySelectorAll('svg').forEach(svg => {
+    if (typeof auditSvgs === 'function') {
+      for (const m of auditSvgs(root)) issues.push(lbl + ': ' + m)
+    }
+    root.querySelectorAll('svg').forEach(svg => {
       if (svg.closest('.viz') || svg.getAttribute('role') === 'img' || (svg.getAttribute('width') === '0' && svg.getAttribute('height') === '0')) return
       const st = getComputedStyle(svg)
       if (st.display === 'none' || st.visibility === 'hidden') return
       const r = svg.getBoundingClientRect()
       if (r.width > 44 || r.height > 44) issues.push(lbl + ': oversized UI SVG (' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px)')
     })
-    document.querySelectorAll('.viz-replay').forEach(btn => {
+    root.querySelectorAll('.viz-replay').forEach(btn => {
       const st = getComputedStyle(btn)
       if (st.display === 'none' || st.visibility === 'hidden') return
       const r = btn.getBoundingClientRect(), svg = btn.querySelector('svg'), sr = svg?.getBoundingClientRect()
@@ -74,37 +77,72 @@ const DESKTOP_AUDIT = `(async () => {
   }
   S = fresh(); save(); renderHome()
   checkState('home')
-  if (GLOSSARY.length) { openSidebar(); checkState('glossary'); closeSidebar() }
-  const first = ALL[0]
-  if (first) {
-    startLesson(first.id)
-    checkState(first.id + ' start')
-    const gt = document.querySelector('.panel .g-term')
-    if (gt) { gt.click(); checkState(first.id + ' popover'); closePop() }
-    let probedOnce = false
+  if (GLOSSARY.length) {
+    gSidebar.style.transition = 'none'
+    openSidebar()
+    gSidebar.offsetWidth
+    checkState('glossary', gSidebar)
+    if (typeof probeVizRoot === 'function') probeVizRoot(gSidebar, 'glossary', l => checkState(l, gSidebar))
+    closeSidebar()
+    gSidebar.style.transition = ''
+  }
+  let checkedPop = false, probedOnce = false
+  for (const lesson of ALL) {
+    startLesson(lesson.id)
+    checkState(lesson.id + ' start')
+    if (!checkedPop) {
+      const gt = document.querySelector('.panel .g-term')
+      if (gt) { checkedPop = true; gt.click(); checkState(lesson.id + ' popover', document.getElementById('g-pop') || document.body); closePop() }
+    }
     const nCards = L.queue.length
     for (let i = 0; i < nCards; i++) {
       L.pos = i; renderCard()
       const c = L.queue[L.pos]
-      checkState(first.id + ' card ' + (i + 1))
+      const cardLbl = lesson.id + ' card ' + (i + 1)
+      checkState(cardLbl)
+      const panel = document.querySelector('.panel')
+      if (typeof probeVizRoot === 'function' && panel) probeVizRoot(panel, cardLbl, l => checkState(l, panel))
       if (!probedOnce && (c.t === 'mcq' || c.t === 'fill') && Array.isArray(c.o) && c.o.length >= 2) {
         const wrongBtn = document.querySelector('.opt:not([data-i="' + c.a + '"])')
         if (wrongBtn) {
           wrongBtn.click(); document.getElementById('cta')?.click()
           if (L.phase === 'probe') {
             probedOnce = true
-            checkState(first.id + ' card ' + (i + 1) + ' probe')
+            checkState(cardLbl + ' probe')
             document.getElementById('fb-reveal')?.click()
-            checkState(first.id + ' card ' + (i + 1) + ' feedback')
+            checkState(cardLbl + ' feedback')
           } else {
-            checkState(first.id + ' card ' + (i + 1) + ' feedback')
+            checkState(cardLbl + ' feedback')
           }
         }
       }
     }
-    L.pos = L.queue.length; renderCard(); checkState(first.id + ' complete')
+    L.pos = L.queue.length; renderCard(); checkState(lesson.id + ' complete')
   }
-  if (FLASHCARDS.length) { startFlashcards('all'); checkState('flashcards front'); flipCard(); checkState('flashcards back'); F = null }
+  if (FLASHCARDS.length) {
+    const flipInstant = () => {
+      const inner = document.querySelector('.fc-inner')
+      if (inner) { inner.style.transition = 'none'; inner.offsetWidth }
+      flipCard()
+      document.querySelector('.fc-inner')?.offsetWidth
+    }
+    const fcScopes = (typeof AUTHORED_FC !== 'undefined' && AUTHORED_FC.length && typeof GLOSSARY_FC !== 'undefined' && GLOSSARY_FC.length) ? ['all', 'glossary'] : ['all']
+    for (const sc of fcScopes) {
+      startFlashcards(sc)
+      for (let i = 0; i < F.queue.length; i++) {
+        F.pos = i; F.flipped = false; renderFlashcard()
+        const fLbl = 'flashcard ' + sc + ' ' + (i + 1)
+        checkState(fLbl + ' front')
+        const fFront = document.querySelector('.fc-front')
+        if (typeof probeVizRoot === 'function' && fFront) probeVizRoot(fFront, fLbl + ' front', l => checkState(l, fFront))
+        flipInstant()
+        checkState(fLbl + ' back')
+        const fBack = document.querySelector('.fc-back')
+        if (typeof probeVizRoot === 'function' && fBack) probeVizRoot(fBack, fLbl + ' back', l => checkState(l, fBack))
+      }
+    }
+    F = null
+  }
   if (QUIZ_ITEMS.length) { startReview('all'); checkState('review'); L = null }
   return issues
 })()`

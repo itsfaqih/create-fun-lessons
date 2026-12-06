@@ -98,6 +98,7 @@ export const CARD_TYPES = {
         else seen.add(id)
         if (!ids.has(id)) err(`target "${id}" matches no data-id in q's <svg>`, 'targets')
       })
+      checkInteractiveSvgTargets(svg, seen, err, 'q')
       if (Array.isArray(c.a) && c.a.length >= c.targets.length) err('mark at least one wrong target [ ] so there is a choice', 'targets')
     },
   },
@@ -176,6 +177,7 @@ export function validateLesson(l, { languages = [], glossary } = {}) {
   if (typeof l?.recap === 'string') {
     for (const p of shownProblems(l.recap)) problems.push({ lesson, field: 'recap', msg: p.msg, shown: true })
     checkTermLinks(l.recap, { glossary, err: (msg, find) => problems.push({ lesson, field: 'recap', find, msg }) })
+    checkSvg(l.recap, msg => problems.push({ lesson, field: 'recap', msg }))
   }
   if (l?.flashcards !== undefined) {
     if (!Array.isArray(l.flashcards) || !l.flashcards.length) {
@@ -193,6 +195,7 @@ export function validateLesson(l, { languages = [], glossary } = {}) {
             forbidden: 'a flashcard (cards flip on tap)',
             err: (msg, find) => problems.push({ lesson, field: 'flashcards', find, msg }),
           })
+          checkSvg(s, msg => problems.push({ lesson, field: 'flashcards', msg }))
         }
         const frontText = plainHtml(fc[0]), normFront = frontText.toLowerCase()
         if (seenFronts.has(normFront)) problems.push({ lesson, field: 'flashcards', find: frontText, msg: `duplicate flashcard front "${frontText}" in this lesson` })
@@ -323,12 +326,88 @@ function checkTermLinks(html, { glossary, forbidden, err }) {
   }
 }
 
-// Visuals are inline SVG that scale to a phone and carry a text alternative.
+const svgAttr = (tag, name) => {
+  const attrs = tag.replace(/^<\s*[a-z][\w-]*/i, '')
+  const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(attrs)
+  return m ? (m[1] ?? m[2]) : null
+}
+const svgNum = (tag, name) => {
+  const v = svgAttr(tag, name)
+  if (v === null || !v.trim()) return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+// Visuals are inline SVG inside <figure class="viz"> that scale to a phone and carry a text alternative.
 function checkSvg(html, err) {
-  for (const [tag] of html.matchAll(/<svg\b[^>]*>/g)) {
+  if (typeof html !== 'string' || !/<svg\b/i.test(html)) return
+  const figureStack = []
+  for (const [tag] of html.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (tag.startsWith('<!--') || tag.startsWith('<!')) continue
+    const closeM = /^<\/([a-z][\w-]*)/i.exec(tag)
+    if (closeM) {
+      if (closeM[1].toLowerCase() === 'figure') figureStack.pop()
+      continue
+    }
+    const openM = /^<([a-z][\w-]*)\b/i.exec(tag)
+    if (!openM) continue
+    const name = openM[1].toLowerCase()
+    if (name === 'figure') {
+      if (!/\/\s*>$/.test(tag)) {
+        const classes = (svgAttr(tag, 'class') ?? '').split(/\s+/).filter(Boolean)
+        figureStack.push({ isViz: classes.includes('viz'), hasAnim: /\bdata-anim\b/i.test(tag) })
+      }
+      continue
+    }
+    if (name !== 'svg') continue
+    if (!figureStack.some(f => f.isViz) && !figureStack.some(f => f.hasAnim)) {
+      err('an <svg> must be wrapped in <figure class="viz">…</figure> so diagram styles and theme colours apply (see references/visuals.md)')
+    }
     if (!/\sviewBox="\s*-?[\d.]+(?:[\s,]+-?[\d.]+){3}\s*"/.test(tag)) err('an <svg> needs a viewBox so it scales to the card (see references/visuals.md)')
     if (!/\srole="img"/.test(tag) || !/\saria-label="[^"]+"/.test(tag)) err('an <svg> needs role="img" and an aria-label describing what it shows')
     if (/\swidth="\d/.test(tag)) err('an <svg> takes its width from the card; drop the width attribute')
+  }
+}
+
+// Interactive targets with labels inside a <rect> must group shape and <text> in <g data-id="...">
+// so pointer hits on the label register and state classes style both together.
+function checkInteractiveSvgTargets(svg, targetIds, err, field) {
+  if (typeof svg !== 'string' || !targetIds.size) return
+  const groupStack = [], rects = [], texts = []
+  for (const [tag] of svg.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (tag.startsWith('<!--') || tag.startsWith('<!')) continue
+    const closeM = /^<\/([a-z][\w-]*)/i.exec(tag)
+    if (closeM) {
+      if (closeM[1].toLowerCase() === 'g') groupStack.pop()
+      continue
+    }
+    const openM = /^<([a-z][\w-]*)\b/i.exec(tag)
+    if (!openM) continue
+    const name = openM[1].toLowerCase()
+    const id = svgAttr(tag, 'data-id')
+    if (name === 'g') {
+      if (!/\/\s*>$/.test(tag)) groupStack.push({ isTarget: !!(id && targetIds.has(id)) })
+      continue
+    }
+    if (groupStack.some(g => g.isTarget)) continue
+    if (svgAttr(tag, 'transform') !== null) continue
+    if (name === 'rect' && id && targetIds.has(id)) {
+      const x = svgNum(tag, 'x'), y = svgNum(tag, 'y'), width = svgNum(tag, 'width'), height = svgNum(tag, 'height')
+      if (x !== null && y !== null && width !== null && height !== null && width > 0 && height > 0) {
+        rects.push({ id, x, y, width, height })
+      }
+    } else if (name === 'text' && (!id || !targetIds.has(id))) {
+      const x = svgNum(tag, 'x'), y = svgNum(tag, 'y')
+      if (x !== null && y !== null) texts.push({ x, y })
+    }
+  }
+  const reported = new Set()
+  for (const r of rects) {
+    if (reported.has(r.id)) continue
+    if (texts.some(t => t.x >= r.x && t.x <= r.x + r.width && t.y >= r.y && t.y <= r.y + r.height)) {
+      reported.add(r.id)
+      err(`target "${r.id}" puts data-id on <rect> while a label <text> sits outside it; wrap the shape and its <text> in <g data-id="${r.id}"> so clicks on the label register and state styles apply to both`, field)
+    }
   }
 }
 
@@ -798,6 +877,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         needIds(item.edges, `item "${id}" edges`)
         needIds(item.related, `item "${id}" related`)
       }
+      checkInteractiveSvgTargets(fig.svg, new Set(Object.keys(spec.items)), msg => err(`${pfx}: ${msg}`))
       if (spec.initial !== undefined && !(spec.initial in spec.items)) err(`${pfx}: initial "${spec.initial}" is not in items`)
     } else if (fig.type === 'switch') {
       if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }

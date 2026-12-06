@@ -248,8 +248,14 @@
 .cfl .viz .box.soft { fill: var(--muted); stroke: none; }
 .cfl .viz .edge { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; }
 .cfl .viz .edge.is-hi { stroke: var(--uc); stroke-width: 2; }
-.cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
-.cfl .viz .box.is-right { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+.cfl .viz .is-sel .box, .cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
+.cfl .viz .is-sel text:not(.sub):not(.on) { font-weight: 600; }
+.cfl .viz .is-right .box, .cfl .viz .box.is-right { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+.cfl .viz .is-right text:not(.sub):not(.on), .cfl .viz text.is-right { fill: var(--ok-text); font-weight: 600; }
+.cfl .viz .is-wrong .box, .cfl .viz .box.is-wrong { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+.cfl .viz .is-wrong text:not(.sub):not(.on), .cfl .viz text.is-wrong { fill: var(--bad-text); font-weight: 600; }
+.cfl .viz .is-miss .box, .cfl .viz .box.is-miss { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.75; stroke-dasharray: 4 3; }
+.cfl .viz .is-miss text:not(.sub):not(.on), .cfl .viz text.is-miss { fill: var(--ok-text); font-weight: 600; }
 .cfl .viz .fill { fill: var(--uc); transition: width 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), fill 0.2s, opacity 0.2s; }
 .cfl .viz-animbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .cfl .viz-animbar figcaption { margin: 0; flex: 1; min-width: 0; font-size: 12px; color: var(--muted-foreground); text-align: left; }

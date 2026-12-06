@@ -18,7 +18,7 @@ Patterns for drawing a concept inside a card: static diagrams, charts, and illus
 
 A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry.
 
-**Visual media on quizzes:** Attach an inline visual or structured media aid inside `q` (```` ```viz ```` `arithmetic`, `step`, `switch`, or `machine`, static `<figure class="viz"><svg>` or inline `<svg>`, compact `<table class="tbl">`, or aligned `<pre><code>`) whenever a quiz (`mcq`, `type`, `fill`, `order`, `blanks`, etc.) tests spatial layout, vertical column math, circuit/gate/pin connections, timing waveforms, bit positions, or state structure so the learner sees the arrangement directly. For stacked arithmetic quizzes (carries, borrows, 2's complement, multi-digit operations), attach a stacked `"type": "arithmetic"` block with `"?"` cells for the target output rather than horizontal prose alone (`build` warns on plain-text stacked or multi-bit column math quizzes). Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
+**Visual media on quizzes:** Attach an inline visual or structured media aid inside `q` (```` ```viz ```` `arithmetic`, `step`, `switch`, or `machine`, static `<figure class="viz"><svg>`, compact `<table class="tbl">`, or aligned `<pre><code>`) whenever a quiz (`mcq`, `type`, `fill`, `order`, `blanks`, etc.) tests spatial layout, vertical column math, circuit/gate/pin connections, timing waveforms, bit positions, or state structure so the learner sees the arrangement directly. For stacked arithmetic quizzes (carries, borrows, 2's complement, multi-digit operations), attach a stacked `"type": "arithmetic"` block with `"?"` cells for the target output rather than horizontal prose alone (`build` warns on plain-text stacked or multi-bit column math quizzes). Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
 
 ## The frame
 
@@ -28,9 +28,9 @@ A visual earns its card when the learner would otherwise hold the picture in the
 </svg><figcaption>One line saying what to notice.</figcaption></figure>
 ```
 
-- **Canvas.** Draw on a viewBox 320 units wide, the width of a 360px phone's card. The svg fills the card up to 400px wide; `style="--w:320px"` on the `figure` caps a small picture lower. Pick `H` to fit the shapes plus 4 units of margin.
+- **Canvas.** Wrap every static and `hotspot` `<svg>` inside `<figure class="viz">…</figure>` (`build` rejects bare `<svg>` outside `.viz` or ```` ```viz ````). Draw on a viewBox 320 units wide, the width of a 360px phone's card. The svg fills the card up to 400px wide; `style="--w:320px"` on the `figure` caps a small picture lower. Pick `H` to fit the shapes plus 4 units of margin.
 - **Text alternative.** `aria-label` says what a reader would take from the picture, with the numbers for a chart. The checker requires `viewBox`, `role="img"`, and `aria-label` on every svg, and rejects a fixed `width`.
-- **Labels.** Text renders at 12 units (11 for `sub` and `mono`), about 6.6 units per character, so a 112-wide box holds 15 characters. Centre text with `text-anchor="middle"` and `dy=".35em"` on the box's centre point. Write `<` in a label as `&lt;`.
+- **Labels.** Text renders at 12 units (11 for `sub` and `mono`), about 6.6 units per character, so a 112-wide box holds 15 characters. Centre text with `text-anchor="middle"` and `dy=".35em"` on the box's centre point. Keep every label inside its enclosing `.box`, inside the `viewBox`, and clear of other labels (`selfcheck` audits bounding boxes across all cards and states). Write `<` in a label as `&lt;`.
 - **Colour** comes from these classes, which read the theme's tokens; the accent is the unit's `color`.
 
 | Class | On | Draws |
@@ -204,7 +204,7 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 
 Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, a quiz `q`, or an indented `terms:` glossary entry. Separate its parts with `---`:
 
-```text
+````text
 ```viz
 { JSON spec }
 ---
@@ -212,9 +212,9 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, 
 ---
 // JS widget body                                           (widget mode only)
 ```
-```
+````
 
-- **Target elements by `data-id`.** Give any SVG `<rect>`, `<path>`, `<text>`, or `<g>` a `data-id="name"` attribute so `step`, `inspect`, `switch`, `param` (`custom`), `machine`, or `hotspot` can highlight, dim, hide, or update it.
+- **Target elements by `data-id`.** Wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi`, `.is-dim`, `.is-gone`, and feedback classes style both shape and text. Put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`.
 - **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
 - **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
 - **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, or `arithmetic` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
@@ -238,9 +238,9 @@ Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). 
 }
 ---
 <svg viewBox="0 0 320 96" role="img" aria-label="App checks Cache, misses to Database, and saves the row.">
-  <rect class="box" data-id="app" x="8" y="24" width="76" height="34" rx="8"/><text x="46" y="41" dy=".35em" text-anchor="middle">App</text>
-  <rect class="box" data-id="cache" x="122" y="24" width="76" height="34" rx="8"/><text x="160" y="41" dy=".35em" text-anchor="middle">Cache</text>
-  <rect class="box soft" data-id="db" x="236" y="24" width="76" height="34" rx="8"/><text x="274" y="41" dy=".35em" text-anchor="middle">DB</text>
+  <g data-id="app"><rect class="box" x="8" y="24" width="76" height="34" rx="8"/><text x="46" y="41" dy=".35em" text-anchor="middle">App</text></g>
+  <g data-id="cache"><rect class="box" x="122" y="24" width="76" height="34" rx="8"/><text x="160" y="41" dy=".35em" text-anchor="middle">Cache</text></g>
+  <g data-id="db"><rect class="box soft" x="236" y="24" width="76" height="34" rx="8"/><text x="274" y="41" dy=".35em" text-anchor="middle">DB</text></g>
   <path class="edge" data-id="e1" d="M84 35H120"/>
   <path class="edge" data-id="e2" d="M198 41H234"/>
   <path class="edge back" data-id="e3" d="M122 49H86"/>
@@ -251,7 +251,7 @@ Frame-by-frame walkthrough (`Prev` / `Next` / `Play`, plus `←` / `→` keys). 
 
 ### Inspect
 
-Tap-to-inspect hotspots (`items` maps `data-id` -> `{ title, detail, where?, edges?, related? }`, optional `"initial"` and `"dimOthers": true|false`).
+Tap-to-inspect hotspots (`items` maps `data-id` -> `{ title, detail, where?, edges?, related? }`, optional `"initial"` and `"dimOthers": true|false`). Wrap each inspectable box and its `<text>` in `<g data-id="...">`.
 
 ````md
 ```viz
@@ -266,9 +266,9 @@ Tap-to-inspect hotspots (`items` maps `data-id` -> `{ title, detail, where?, edg
 }
 ---
 <svg viewBox="0 0 320 60" role="img" aria-label="Router forwards requests to Handlers.">
-  <rect class="box" data-id="router" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Router</text>
+  <g data-id="router"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Router</text></g>
   <path class="edge" data-id="e-rh" d="M120 30H198"/>
-  <rect class="box" data-id="handlers" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Handlers</text>
+  <g data-id="handlers"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Handlers</text></g>
 </svg>
 ```
 ````

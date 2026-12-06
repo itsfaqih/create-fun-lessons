@@ -1247,7 +1247,7 @@ test('all six interactive modes, hotspot, and challenge round-trip through init 
     '',
     '## hotspot',
     'q: Tap the node that connects to DB.',
-    '<svg viewBox="0 0 320 60" role="img" aria-label="API calls DB"><rect class="box" data-id="api" x="20" y="10" width="90" height="36" rx="8"/><text x="65" y="28" dy=".35em" text-anchor="middle">API</text><path class="edge" d="M110 28H198"/><rect class="box" data-id="db" x="200" y="10" width="90" height="36" rx="8"/><text x="245" y="28" dy=".35em" text-anchor="middle">DB</text></svg>',
+    '<figure class="viz"><svg viewBox="0 0 320 60" role="img" aria-label="API calls DB"><g data-id="api"><rect class="box" x="20" y="10" width="90" height="36" rx="8"/><text x="65" y="28" dy=".35em" text-anchor="middle">API</text></g><path class="edge" d="M110 28H198"/><g data-id="db"><rect class="box" x="200" y="10" width="90" height="36" rx="8"/><text x="245" y="28" dy=".35em" text-anchor="middle">DB</text></g></svg></figure>',
     'targets:',
     '- [x] api: API',
     '- [ ] db: DB',
@@ -2467,7 +2467,7 @@ test('glossary coverage stats and explanation completeness warnings detect gaps 
     '<p>Start with [[Carry]], [[Carry lookahead]], and the [[OR]] gate. QuizOnlyTerm appears here as plain prose.</p>',
     '',
     '## type',
-    'q: Compare carry lookahead with a ripple carry and `Carry` inside code, plus [[Carry]] once before plain Carry. Also <svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15">Carry</text></svg>.',
+    'q: Compare carry lookahead with a ripple carry and `Carry` inside code, plus [[Carry]] once before plain Carry.<figure class="viz"><svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15" dy=".35em" text-anchor="middle">Carry</text></svg></figure>',
     'accept:',
     '- parallel',
     'expect: Describe the Carry optimization using OR timing.',
@@ -2522,7 +2522,7 @@ test('glossary coverage stats and explanation completeness warnings detect gaps 
     '<p>Start with [[Carry]], [[Carry lookahead]], [[OR]], Direct Memory Access (DMA), and [[QuizOnlyTerm]].</p>',
     '',
     '## type',
-    'q: Compare [[carry lookahead]] with a ripple [[Carry]] and `Carry` inside code, plus <svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15">Carry</text></svg>.',
+    'q: Compare [[carry lookahead]] with a ripple [[Carry]] and `Carry` inside code.<figure class="viz"><svg viewBox="0 0 80 30" role="img" aria-label="Carry block"><text x="40" y="15" dy=".35em" text-anchor="middle">Carry</text></svg></figure>',
     'accept:',
     '- parallel',
     'expect: Describe the [[Carry]] optimization using [[OR]] timing.',
@@ -4673,4 +4673,483 @@ test('all 8 animated visual illustration templates in references/visuals.md buil
     assert.equal(ix.machineFxDots, 1, 'machine should trace only the single fired transition dot')
     assert.ok(ix.machineFx > 0, 'machine should trace transition edge with .viz-fx')
   })
+})
+
+test('schema rejects bare <svg> outside <figure class="viz"> and ungrouped <rect data-id> targets in hotspot and inspect', () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  const cleanHtml = read(dir, 'index.html')
+  const cleanMd = read(dir, 'lessons/u1.md')
+
+  const badMdCases = [
+    ['learn body', s => s.replace('<div class="tip">A highlighted tip.</div>', '<svg viewBox="0 0 120 40" role="img" aria-label="Bare"><rect class="box" x="10" y="5" width="100" height="30" rx="6"/></svg>'), /wrapped in <figure class="viz">/],
+    ['hotspot q', s => s.replace('<figure class="viz"><svg viewBox="0 0 320 76"', '<svg viewBox="0 0 320 76"').replace('</svg></figure>', '</svg>'), /wrapped in <figure class="viz">/],
+    ['mcq q', s => s.replace('q: Which [[card]]', 'q: <svg viewBox="0 0 120 40" role="img" aria-label="Bare"><rect class="box" x="10" y="5" width="100" height="30"/></svg> Which [[card]]'), /wrapped in <figure class="viz">/],
+    ['terms glossary', s => s.replace("- Card: One screen of a lesson", "- Card: <svg viewBox=\"0 0 120 40\" role=\"img\" aria-label=\"Bare\"><rect class=\"box\" x=\"10\" y=\"5\" width=\"100\" height=\"30\"/></svg> One screen of a lesson"), /wrapped in <figure class="viz">/],
+    ['recap', s => s.replace('recap: learn teaches;', 'recap: <svg viewBox="0 0 120 40" role="img" aria-label="Bare"><rect class="box" x="10" y="5" width="100" height="30"/></svg> learn teaches;'), /wrapped in <figure class="viz">/],
+    ['flashcards', s => s.replace('- What does `learn` do compared to quiz cards? ::', '- What does `learn` do? <svg viewBox="0 0 120 40" role="img" aria-label="Bare"><rect class="box" x="10" y="5" width="100" height="30"/></svg> ::'), /wrapped in <figure class="viz">/],
+    ['ungrouped hotspot', s => s.replace('<g data-id="c0"><rect class="box" x="40" y="8" width="48" height="40"/><text class="mono" x="64" y="28" dy=".35em" text-anchor="middle">\'a\'</text></g>', '<rect class="box" data-id="c0" x="40" y="8" width="48" height="40"/><text class="mono" x="64" y="28" dy=".35em" text-anchor="middle">\'a\'</text>'), /wrap the shape and its <text> in <g data-id="c0">/],
+    ['ungrouped inspect', s => s.replace('<g data-id="router"><rect class="box" x="40" y="74" width="100" height="36" rx="8"/><text x="90" y="92" dy=".35em" text-anchor="middle">Router</text></g>', '<rect class="box" data-id="router" x="40" y="74" width="100" height="36" rx="8"/><text x="90" y="92" dy=".35em" text-anchor="middle">Router</text>'), /wrap the shape and its <text> in <g data-id="router">/],
+  ]
+
+  for (const [label, mutate, expected] of badMdCases) {
+    const mutated = mutate(cleanMd)
+    assert.notEqual(mutated, cleanMd, `fixture mutation changed source for ${label}`)
+    writeFileSync(join(dir, 'lessons/u1.md'), mutated)
+    const r = lessons(root, 'build', 'course')
+    assert.equal(r.code, 1, `build must fail for ${label}`)
+    assert.match(r.out, expected, `build error for ${label}`)
+  }
+
+  writeFileSync(join(root, 'syllabus.md'), read(dir, 'syllabus.md'))
+  const barePage = cleanHtml.replace('<figure class=\\"viz\\"><svg viewBox=\\"0 0 320 76\\"', '<svg viewBox=\\"0 0 320 76\\"').replace('</svg></figure>', '</svg>')
+  assert.notEqual(barePage, cleanHtml)
+  writeFileSync(join(root, 'bare.html'), barePage)
+  const bareChk = run(root, CHECK, 'bare.html')
+  assert.equal(bareChk.code, 1)
+  assert.match(bareChk.out, /wrapped in <figure class="viz">/)
+
+  const ungroupedPage = cleanHtml.replace('<g data-id=\\"c0\\"><rect class=\\"box\\" x=\\"40\\" y=\\"8\\" width=\\"48\\" height=\\"40\\"/><text class=\\"mono\\" x=\\"64\\" y=\\"28\\" dy=\\".35em\\" text-anchor=\\"middle\\">\'a\'</text></g>', '<rect class=\\"box\\" data-id=\\"c0\\" x=\\"40\\" y=\\"8\\" width=\\"48\\" height=\\"40\\"/><text class=\\"mono\\" x=\\"64\\" y=\\"28\\" dy=\\".35em\\" text-anchor=\\"middle\\">\'a\'</text>')
+  assert.notEqual(ungroupedPage, cleanHtml)
+  writeFileSync(join(root, 'ungrouped.html'), ungroupedPage)
+  const ungroupedChk = run(root, CHECK, 'ungrouped.html')
+  assert.equal(ungroupedChk.code, 1)
+  assert.match(ungroupedChk.out, /wrap the shape and its <text> in <g data-id="c0">/)
+})
+
+test('hotspot and inspect register real center label taps and style shape and text states in light and dark mode', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  await withChrome(TEMPLATE, async ({ send, evalJs }) => {
+    for (const vp of [{ width: 400, height: 860, mobile: true }, { width: 1280, height: 860, mobile: false }]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile })
+      for (const scheme of ['light', 'dark']) {
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] })
+        await sleep(40)
+
+        await evalJs('S = fresh(); startLesson("u1l3", { restart: true }); L.pos = 1; renderCard()')
+        const inspectTarget = await evalJs(`(() => {
+          const hits = [...document.querySelectorAll('.panel svg .viz-hit')]
+          const centers = hits.map(el => {
+            const bx = el.querySelector('.box') || el
+            const r = bx.getBoundingClientRect()
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+            const hit = document.elementFromPoint(cx, cy)
+            return { id: el.dataset.id, ok: !!hit && (el === hit || el.contains(hit)), cx: Math.round(cx), cy: Math.round(cy) }
+          })
+          const handlersTxt = document.querySelector('[data-id="handlers"] text').getBoundingClientRect()
+          return { centers, hx: Math.round(handlersTxt.left + handlersTxt.width / 2), hy: Math.round(handlersTxt.top + handlersTxt.height / 2) }
+        })()`)
+        assert.ok(inspectTarget.centers.every(c => c.ok), `inspect center hit blocked at ${vp.width}/${scheme}: ${JSON.stringify(inspectTarget.centers)}`)
+
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: inspectTarget.hx, y: inspectTarget.hy, button: 'left', clickCount: 1 })
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: inspectTarget.hx, y: inspectTarget.hy, button: 'left', clickCount: 1 })
+        await sleep(260)
+        const inspectAfter = await evalJs(`(() => {
+          const h = document.querySelector('[data-id="handlers"]')
+          const b = document.querySelector('[data-id="browser"]')
+          const bt = b.querySelector('text')
+          return {
+            title: document.querySelector('.viz-note-head b')?.textContent,
+            hHi: h.classList.contains('is-hi'),
+            bDim: b.classList.contains('is-dim'),
+            bOpacity: parseFloat(getComputedStyle(b).opacity),
+            btOpacity: parseFloat(getComputedStyle(bt).opacity),
+          }
+        })()`)
+        assert.equal(inspectAfter.title, 'Handlers')
+        assert.equal(inspectAfter.hHi, true)
+        assert.equal(inspectAfter.bDim, true)
+        assert.ok(inspectAfter.bOpacity < 0.5, `browser group should dim, got ${inspectAfter.bOpacity}`)
+
+        await evalJs('L.pos = 4; renderCard()')
+        const hotCenters = await evalJs(`(() => {
+          const hits = [...document.querySelectorAll('.panel svg .viz-hit')]
+          return hits.map(el => {
+            const bx = el.querySelector('.box') || el
+            bx.scrollIntoView({ block: 'center', inline: 'center' })
+            const r = bx.getBoundingClientRect()
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+            const hit = document.elementFromPoint(cx, cy)
+            return { id: el.dataset.id, ok: !!hit && (el === hit || el.contains(hit)), cx: Math.round(cx), cy: Math.round(cy) }
+          })
+        })()`)
+        assert.equal(hotCenters.length, 5)
+        assert.ok(hotCenters.every(c => c.ok), `hotspot center hit blocked at ${vp.width}/${scheme}: ${JSON.stringify(hotCenters)}`)
+
+        await evalJs("document.getElementById('hintbtn').click()")
+        await sleep(260)
+        const goneState = await evalJs(`(() => {
+          const gone = document.querySelector('.panel svg .is-gone')
+          return {
+            goneId: gone?.dataset.id || '',
+            goneOpacity: gone ? parseFloat(getComputedStyle(gone).opacity) : 1,
+            goneEvents: gone ? getComputedStyle(gone).pointerEvents : '',
+          }
+        })()`)
+        assert.ok(goneState.goneId, 'hint should dim one distractor target')
+        assert.ok(goneState.goneOpacity < 0.5, `gone target opacity=${goneState.goneOpacity}`)
+        assert.equal(goneState.goneEvents, 'none')
+
+        const activeWrong = ['c0', 'c3', 'c4'].filter(id => id !== goneState.goneId)
+        const [wrongId, neutralId] = activeWrong
+        assert.ok(wrongId && neutralId, `expected two active distractors, got ${JSON.stringify(activeWrong)}`)
+
+        const tapTargets = await evalJs(`(() => {
+          const svg = document.querySelector('.panel svg')
+          svg.scrollIntoView({ block: 'center', inline: 'center' })
+          return ${JSON.stringify([wrongId, 'c1'])}.map(id => {
+            const el = document.querySelector('.panel svg [data-id="' + id + '"]')
+            const r = (el.querySelector('.box') || el).getBoundingClientRect()
+            return { id, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }
+          })
+        })()`)
+        for (const t of tapTargets) {
+          await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: t.cx, y: t.cy, button: 'left', clickCount: 1 })
+          await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: t.cx, y: t.cy, button: 'left', clickCount: 1 })
+        }
+        await sleep(260)
+
+        const selState = await evalJs(`(() => {
+          const gw = document.querySelector('[data-id="${wrongId}"]')
+          const tw = gw.querySelector('text'), bw = gw.querySelector('.box')
+          return {
+            isSel: gw.classList.contains('is-sel'),
+            boxFill: getComputedStyle(bw).fill,
+            fontWeight: Number(getComputedStyle(tw).fontWeight),
+          }
+        })()`)
+        assert.equal(selState.isSel, true)
+        assert.notEqual(selState.boxFill, 'rgb(0, 0, 0)')
+        assert.ok(selState.fontWeight >= 600, `selected label fontWeight=${selState.fontWeight}`)
+
+        await evalJs(`(() => {
+          document.getElementById('cta').click()
+          if (L.phase === 'probe') document.getElementById('fb-reveal').click()
+        })()`)
+        await sleep(260)
+        const gradedState = await evalJs(`(() => {
+          const gw = document.querySelector('[data-id="${wrongId}"]')
+          const g1 = document.querySelector('[data-id="c1"]')
+          const g2 = document.querySelector('[data-id="c2"]')
+          const gn = document.querySelector('[data-id="${neutralId}"]')
+          const rootStyles = getComputedStyle(document.documentElement)
+          return {
+            wrongTextFill: getComputedStyle(gw.querySelector('text')).fill,
+            wrongBoxFill: getComputedStyle(gw.querySelector('.box')).fill,
+            rightTextFill: getComputedStyle(g1.querySelector('text')).fill,
+            rightBoxFill: getComputedStyle(g1.querySelector('.box')).fill,
+            missTextFill: getComputedStyle(g2.querySelector('text')).fill,
+            neutralTextFill: getComputedStyle(gn.querySelector('text')).fill,
+            okTextToken: rootStyles.getPropertyValue('--ok-text').trim(),
+            badTextToken: rootStyles.getPropertyValue('--bad-text').trim(),
+          }
+        })()`)
+        assert.notEqual(gradedState.wrongTextFill, gradedState.wrongBoxFill)
+        assert.notEqual(gradedState.rightTextFill, gradedState.rightBoxFill)
+        assert.notEqual(gradedState.wrongTextFill, gradedState.neutralTextFill)
+        assert.notEqual(gradedState.rightTextFill, gradedState.neutralTextFill)
+        assert.notEqual(gradedState.missTextFill, gradedState.neutralTextFill)
+      }
+    }
+  })
+})
+
+test('buildMachineSvg self-loops and edge labels stay clear of boxes, edges, and viewBox across 2- to 5-state machines', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Machine Loops',
+    logoHtml: 'Machine <span>Loops</span>',
+    heading: 'State machine layouts',
+    subtitle: 'Self-loops everywhere.',
+    storageKey: 'machine-loops-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Machines.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Machines | `template.html` | |\n')
+  const machineBlock = spec => ['```viz', JSON.stringify({ type: 'machine', ...spec }, null, 2), '```'].join('\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# State machines with self-loops',
+    'id: u1l1',
+    'recap: Every state machine [[self-loop]] stays legible without overlapping transitions.',
+    'covers: Machines',
+    'terms:',
+    '- Self-loop: Transition whose source and destination state are the same.',
+    '',
+    '## learn: Two-state and three-state machines',
+    '<p>Even a [[self-loop]] on a bottom state clears incoming transitions.</p>',
+    machineBlock({
+      caption: '2 states with self-loops.',
+      ariaLabel: 'Two-state machine',
+      initial: 'a',
+      states: [{ id: 'a', label: 'Ready' }, { id: 'b', label: 'Busy' }],
+      events: [{ id: 'go', label: 'go()' }, { id: 'tick', label: 'tick()' }, { id: 'done', label: 'done()' }],
+      transitions: [
+        { from: 'a', event: 'tick', to: 'a' },
+        { from: 'a', event: 'go', to: 'b' },
+        { from: 'b', event: 'tick', to: 'b' },
+        { from: 'b', event: 'done', to: 'a' },
+      ],
+    }),
+    machineBlock({
+      caption: '3 states with bottom self-loop.',
+      ariaLabel: 'Three-state machine',
+      initial: 'a',
+      states: [{ id: 'a', label: 'Init' }, { id: 'b', label: 'Check' }, { id: 'c', label: 'Active' }],
+      events: [{ id: 'go', label: 'go()' }, { id: 'ping', label: 'ping()' }],
+      transitions: [
+        { from: 'a', event: 'go', to: 'b' },
+        { from: 'a', event: 'ping', to: 'c' },
+        { from: 'b', event: 'go', to: 'c' },
+        { from: 'c', event: 'ping', to: 'c' },
+      ],
+    }),
+    '',
+    '## learn: Four-state machine with bottom-right self-loop',
+    '<p>The bottom-right state keeps its [[self-loop]] below the state box.</p>',
+    machineBlock({
+      caption: '4 states with incoming vertical edge and self-loop on state 2.',
+      ariaLabel: 'Four-state machine',
+      initial: 's0',
+      states: [{ id: 's0', label: 'Idle' }, { id: 's1', label: 'Fetch' }, { id: 's2', label: 'Retry' }, { id: 's3', label: 'Done' }],
+      events: [{ id: 'go', label: 'go()' }, { id: 'retry', label: 'retry()' }, { id: 'ok', label: 'ok()' }],
+      transitions: [
+        { from: 's0', event: 'go', to: 's1' },
+        { from: 's1', event: 'go', to: 's0' },
+        { from: 's1', event: 'retry', to: 's2' },
+        { from: 's2', event: 'retry', to: 's2' },
+        { from: 's2', event: 'ok', to: 's3' },
+        { from: 's3', event: 'ok', to: 's2' },
+        { from: 's3', event: 'go', to: 's0' },
+      ],
+    }),
+    '',
+    '## learn: Five-state machine with center and corner self-loops',
+    '<p>Center and corner self-loops stay clear of every branch.</p>',
+    machineBlock({
+      caption: '5 states with center self-loop.',
+      ariaLabel: 'Five-state machine',
+      initial: 's0',
+      states: [{ id: 's0', label: 'Open' }, { id: 's1', label: 'Auth' }, { id: 's2', label: 'Queue' }, { id: 's3', label: 'Run' }, { id: 's4', label: 'Close' }],
+      events: [{ id: 'ev1', label: 'step()' }, { id: 'ev2', label: 'hold()' }, { id: 'ev3', label: 'alt()' }],
+      transitions: [
+        { from: 's0', event: 'hold', to: 's0' },
+        { from: 's0', event: 'ev1', to: 's1' },
+        { from: 's1', event: 'ev1', to: 's0' },
+        { from: 's1', event: 'ev2', to: 's2' },
+        { from: 's2', event: 'hold', to: 's2' },
+        { from: 's2', event: 'ev3', to: 's3' },
+        { from: 's2', event: 'ev1', to: 's4' },
+        { from: 's3', event: 'ev1', to: 's4' },
+        { from: 's4', event: 'ev1', to: 's3' },
+        { from: 's4', event: 'hold', to: 's4' },
+      ].map(t => ({ ...t, event: t.event === 'hold' ? 'ev2' : t.event })),
+    }),
+    '',
+    '## mcq',
+    'q: Where does a bottom-row [[self-loop]] curve in a 4-state diagram?',
+    'o:',
+    '- [x] Below the state box',
+    '- [ ] Across the center edge',
+    '- [ ] Inside the box border',
+    'why: Drawing bottom-row self-loops downward keeps incoming edges and labels unobstructed.',
+    '',
+  ].join('\n'))
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/)
+  assert.match(sc.out, /Resume OK\./)
+  assert.doesNotMatch(sc.out, /^FAIL:/m)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    const geom = await evalJs(`(() => {
+      startLesson('u1l1'); L.pos = 1; renderCard()
+      const svg = document.querySelector('.panel svg')
+      const s2Box = svg.querySelector('[data-id="s2"] .box').getBBox()
+      const texts = [...svg.querySelectorAll('text')].map(t => ({ text: t.textContent, b: t.getBBox() }))
+      const selfLbl = texts.find(t => t.text === 'retry' && t.b.y > s2Box.y + s2Box.height)
+      const edgeLbl = texts.find(t => t.text === 'retry' && t.b.y < s2Box.y)
+      return { hasBelowSelfLoop: !!selfLbl, hasAboveEdge: !!edgeLbl, issues: auditSvgs(document.querySelector('.panel')) }
+    })()`)
+    assert.equal(geom.hasBelowSelfLoop, true)
+    assert.equal(geom.hasAboveEdge, true)
+    assert.deepEqual(geom.issues, [])
+  })
+})
+
+test('selfcheck catches bare <svg>, ungrouped targets, and SVG overflow/overlap across switch tabs, glossary, and flashcards at 400px and 1280px', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Audit Repro',
+    logoHtml: 'Audit <span>Repro</span>',
+    heading: 'SVG checks',
+    subtitle: 'All surfaces.',
+    storageKey: 'audit-repro-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Checks.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Checks | `template.html` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Clean baseline',
+    'id: u1l1',
+    'recap: Diagrams on every surface follow `.viz` rules.',
+    'covers: Checks',
+    'terms:',
+    '- Node: One component box inside a diagram.',
+    '  <figure class="viz"><svg viewBox="0 0 320 44" role="img" aria-label="Single node"><g data-id="gnode"><rect class="box" x="100" y="6" width="120" height="32" rx="8"/><text x="160" y="22" dy=".35em" text-anchor="middle">Node</text></g></svg></figure>',
+    'flashcards:',
+    '- What wraps every diagram? :: <figure class="viz"><svg viewBox="0 0 320 44" role="img" aria-label="Card diagram"><rect class="box" x="100" y="6" width="120" height="32" rx="8"/><text x="160" y="22" dy=".35em" text-anchor="middle">Box</text></svg></figure>',
+    '',
+    '## learn: Inspect and switch',
+    '<p>Inspect each [[node]] and switch tabs.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'inspect',
+      initial: 'a',
+      items: {
+        a: { title: 'Alpha', detail: 'First node.' },
+        b: { title: 'Beta', detail: 'Second node.' },
+      },
+    }),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Alpha and Beta"><g data-id="a"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Alpha</text></g><g data-id="b"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Beta</text></g></svg>',
+    '```',
+    '```viz',
+    JSON.stringify({
+      type: 'switch',
+      views: [
+        { label: 'Short', note: 'Fits box.', text: { lbl: 'Fit' } },
+        { label: 'Wide', note: 'Second view.', text: { lbl: 'Short2' } },
+      ],
+    }),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Switchable box"><rect class="box" x="120" y="12" width="80" height="36" rx="8"/><text data-id="lbl" x="160" y="30" dy=".35em" text-anchor="middle">Fit</text></svg>',
+    '```',
+    '',
+    '## hotspot',
+    'q: Tap the Alpha box.',
+    '<figure class="viz"><svg viewBox="0 0 320 60" role="img" aria-label="Alpha or Beta"><g data-id="ha"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Alpha</text></g><g data-id="hb"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Beta</text></g></svg></figure>',
+    'targets:',
+    '- [x] ha: Alpha',
+    '- [ ] hb: Beta',
+    'hint: Pick the left box.',
+    'why: Alpha sits on the left.',
+    '',
+    '## mcq',
+    'q: Which class styles a [[node]] diagram?',
+    'o:',
+    '- [x] `.viz`',
+    '- [ ] `.card`',
+    'hint: Look at the wrapper class.',
+    'why: `.viz` scopes every diagram rule.',
+    '',
+  ].join('\n'))
+
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+  const cleanHtml = read(dir, 'index.html')
+  const cleanSc = await selfcheck(join(dir, 'index.html'))
+  assert.match(cleanSc.report, /^Self-check PASS/, cleanSc.report)
+  assert.deepEqual(cleanSc.desktop, [])
+
+  const writeMutated = (name, fn) => {
+    const out = fn(cleanHtml)
+    assert.notEqual(out, cleanHtml, `mutation changed html for ${name}`)
+    const p = join(root, `${name}.html`)
+    writeFileSync(p, out)
+    return p
+  }
+
+  const barePage = writeMutated('bare-svg', h =>
+    h.replace('<figure class=\\"viz\\"><svg viewBox=\\"0 0 320 60\\" role=\\"img\\" aria-label=\\"Alpha or Beta\\">', '<svg viewBox=\\"0 0 320 60\\" role=\\"img\\" aria-label=\\"Alpha or Beta\\"><path class=\\"edge\\" d=\\"M120 30H198\\"/>')
+      .replace('</svg></figure>', '</svg>')
+  )
+  const bareRes = await selfcheck(barePage)
+  assert.match(bareRes.report, /Self-check FAIL/)
+  assert.match(bareRes.report, /not inside <figure class="viz">/)
+  assert.match(bareRes.report, /black fill/)
+  assert.match(bareRes.report, /non-none fill/)
+  assert.ok(bareRes.desktop.some(s => /not inside <figure class="viz">/.test(s)), JSON.stringify(bareRes.desktop))
+  assert.ok(bareRes.desktop.some(s => /black fill/.test(s)), JSON.stringify(bareRes.desktop))
+
+  const blockedPage = writeMutated('blocked-hit', h =>
+    h.replace('<g data-id=\\"ha\\"><rect class=\\"box\\" x=\\"20\\" y=\\"12\\" width=\\"100\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"70\\" y=\\"30\\" dy=\\".35em\\" text-anchor=\\"middle\\">Alpha</text></g>', '<rect class=\\"box\\" data-id=\\"ha\\" x=\\"20\\" y=\\"12\\" width=\\"100\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"70\\" y=\\"30\\" dy=\\".35em\\" text-anchor=\\"middle\\">Alpha</text>')
+  )
+  const blockedRes = await selfcheck(blockedPage)
+  assert.match(blockedRes.report, /center tap is blocked by text/)
+  assert.match(blockedRes.report, /outside <g data-id>/)
+  assert.ok(blockedRes.desktop.some(s => /center tap is blocked by text/.test(s)), JSON.stringify(blockedRes.desktop))
+
+  const pointerNonePage = writeMutated('pointer-none-inspect', h =>
+    h.replace('<g data-id=\\"a\\"><rect class=\\"box\\" x=\\"20\\" y=\\"12\\" width=\\"100\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"70\\" y=\\"30\\" dy=\\".35em\\" text-anchor=\\"middle\\">Alpha</text></g>', '<rect class=\\"box\\" data-id=\\"a\\" x=\\"20\\" y=\\"12\\" width=\\"100\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"70\\" y=\\"30\\" dy=\\".35em\\" text-anchor=\\"middle\\" pointer-events=\\"none\\">Alpha</text>')
+  )
+  const pointerNoneRes = await selfcheck(pointerNonePage)
+  assert.match(pointerNoneRes.report, /outside <g data-id>/)
+  assert.ok(pointerNoneRes.desktop.some(s => /outside <g data-id>/.test(s)), JSON.stringify(pointerNoneRes.desktop))
+
+  const geomPage = writeMutated('geom-bugs', h =>
+    h.replace('Short2', 'TextFarWiderThanEightyUnitsBox')
+      .replace('x=\\"160\\" y=\\"22\\" dy=\\".35em\\" text-anchor=\\"middle\\">Node</text>', 'x=\\"318\\" y=\\"22\\" dy=\\".35em\\" text-anchor=\\"start\\">ClippedRightEdgeText</text>')
+      .replace('Box</text>', 'LineOne</text><text x=\\"160\\" y=\\"23\\" dy=\\".35em\\" text-anchor=\\"middle\\">LineTwo</text>')
+  )
+  const geomRes = await selfcheck(geomPage)
+  assert.match(geomRes.report, /overflows its enclosing \.box/)
+  assert.match(geomRes.report, /overflows viewBox/)
+  assert.match(geomRes.report, /overlap/)
+  assert.ok(geomRes.desktop.some(s => /overflows its enclosing \.box/.test(s)), JSON.stringify(geomRes.desktop))
+  assert.ok(geomRes.desktop.some(s => /overflows viewBox/.test(s)), JSON.stringify(geomRes.desktop))
+  assert.ok(geomRes.desktop.some(s => /overlap/.test(s)), JSON.stringify(geomRes.desktop))
+})
+
+test('every example in references/lessons.md and Step/Inspect templates in references/visuals.md pass selfcheck', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const extractMd = doc => {
+    const lines = doc.split('\n'), blocks = []
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^(`{3,})(\w*)$/.exec(lines[i])
+      if (!m) continue
+      const end = lines.indexOf(m[1], i + 1)
+      blocks.push({ info: m[2], text: lines.slice(i + 1, end).join('\n') })
+      i = end
+    }
+    return blocks
+  }
+  const lessonsBlocks = extractMd(read(SKILL, 'references/lessons.md'))
+  const md = lessonsBlocks.filter(b => b.info === 'md').map(b => b.text)
+  const visualsMdBlocks = extractMd(read(SKILL, 'references/visuals.md')).filter(b => b.info === 'md').map(b => b.text)
+  const stepAndInspect = ['"type": "step"', '"type": "inspect"'].map(t => {
+    const b = visualsMdBlocks.find(x => x.includes(t))
+    assert.ok(b, `missing visuals.md example for ${t}`)
+    return b
+  })
+  const root = tmp(), dir = join(root, 'docs')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  const course = JSON.parse(lessonsBlocks.find(b => b.info === 'json').text)
+  gitRepo(join(dir, course.repo), ['src/server.ts'])
+  course.units[0].lessons.push('u1l3', 'u1l4')
+  writeFileSync(join(dir, 'course.json'), JSON.stringify(course))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| HTTP routing | `src/` | |\n| Request lifecycle | `src/` | |\n| Caching | `src/` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), md.find(t => t.startsWith('# ')))
+  const examples = md.filter(t => t.startsWith('## '))
+  const half = Math.ceil(examples.length / 2)
+  const lesson = (id, cards) => [`# Cards from ${id}`, `id: ${id}`, 'recap: Card examples.', 'covers: Caching', '', ...cards].join('\n')
+  writeFileSync(join(dir, 'lessons/u2.md'), [
+    lesson('u1l3', [...examples.slice(0, half), `## learn: Visuals step and inspect\n${stepAndInspect.join('\n')}`]),
+    lesson('u1l4', examples.slice(half)),
+  ].join('\n'))
+  const built = lessons(root, 'build', 'docs')
+  assert.equal(built.code, 0, built.out)
+  const sc = lessons(root, 'selfcheck', 'docs')
+  if (!sc.out.includes('highlight.js did not load')) {
+    assert.equal(sc.code, 0, sc.out)
+    assert.match(sc.out, /^Self-check PASS/)
+    assert.match(sc.out, /Resume OK\./)
+  }
 })

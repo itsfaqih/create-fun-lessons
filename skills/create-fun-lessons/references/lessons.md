@@ -81,7 +81,7 @@ why: `src/routes.ts` maps each path to its [[handler]]; the server only starts l
 
 ## fill
 q: Fill the blank so the [[route]] serves `GET` requests.
-code: router.____(path, getOrder)
+code: router.____('/orders/:id', getOrder)
 o:
 - [x] get
 - [ ] post
@@ -290,13 +290,13 @@ A one-line answer, checked automatically. It passes when, with whitespace trimme
 ```md
 ## hotspot
 q: Tap the part that reads from Redis.
-<svg viewBox="0 0 320 110" role="img" aria-label="Router forwards to Handlers, which read Redis.">
-  <rect class="box" data-id="router" x="12" y="14" width="90" height="34" rx="8"/><text x="57" y="31" dy=".35em" text-anchor="middle" pointer-events="none">Router</text>
+<figure class="viz"><svg viewBox="0 0 320 110" role="img" aria-label="Router forwards to Handlers, which read Redis.">
+  <g data-id="router"><rect class="box" x="12" y="14" width="90" height="34" rx="8"/><text x="57" y="31" dy=".35em" text-anchor="middle">Router</text></g>
   <path class="edge" d="M102 31H134"/>
-  <rect class="box" data-id="handlers" x="136" y="14" width="90" height="34" rx="8"/><text x="181" y="31" dy=".35em" text-anchor="middle" pointer-events="none">Handlers</text>
+  <g data-id="handlers"><rect class="box" x="136" y="14" width="90" height="34" rx="8"/><text x="181" y="31" dy=".35em" text-anchor="middle">Handlers</text></g>
   <path class="edge" d="M181 48V70"/>
-  <rect class="box soft" data-id="redis" x="136" y="72" width="90" height="34" rx="8"/><text x="181" y="89" dy=".35em" text-anchor="middle" pointer-events="none">Redis</text>
-</svg>
+  <g data-id="redis"><rect class="box soft" x="136" y="72" width="90" height="34" rx="8"/><text x="181" y="89" dy=".35em" text-anchor="middle">Redis</text></g>
+</svg></figure>
 targets:
 - [ ] router: Router
 - [x] handlers: Handlers
@@ -304,7 +304,7 @@ targets:
 why: Only `Handlers` has an outgoing arrow into `Redis`.
 ```
 
-`q` is HTML containing an `<svg>` where each candidate element carries `data-id`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. Above the card or below the question the page states how many parts to tap (or `expect`).
+`q` is HTML holding `<figure class="viz"><svg>` where each candidate wraps its shape and `<text>` label in `<g data-id="...">`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. Above the card or below the question the page states how many parts to tap (or `expect`).
 
 ### challenge
 
@@ -383,7 +383,7 @@ Shape each unit and lesson as a causal progression rather than an inventory of f
   - Link `[[Term]]` / `[[display|Term]]` across `learn` and quiz fields per **HTML fields** above so terms remain hoverable during quizzes.
   - Run `build` and resolve every `WARN:` (`build` checks unused `terms:`, missing `learn` coverage, unlinked terms in quizzes/`recap`, quizzed-before-taught terms, unexplained acronyms, and unexplained `<code>` tokens).
 - **Flashcards.** Author 1–3 high-signal `flashcards:` per lesson (`- <front> :: <back>`) targeting key rules, commands, tradeoffs, or failure modes alongside glossary `terms:`.
-- **Visuals.** Picture spatial, flow, comparison, or numeric concepts in both `learn` and quiz cards using the copy-ready templates in [`visuals.md`](visuals.md): default `learn` walkthroughs to interactive step-by-step `viz` blocks over prose-heavy static SVGs, add `data-anim="..."` on single-glance illustrations when showing movement, sequence, or growth helps (avoiding `data-anim` on `hotspot` prompts), and attach an inline visual or media aid (`viz`, `<svg>`, `<table>`, or `<pre><code>`) inside `q` whenever a quiz tests spatial layout, vertical column math, circuits/pins, waveforms, bit positions, or state structure (attach a stacked `"type": "arithmetic"` block with `"?"` cells rather than writing column math as horizontal prose; `build` warns on prose-heavy static `learn` diagrams, plain-text stacked math quizzes, and shifted single-column carries).
+- **Visuals.** Picture spatial, flow, comparison, or numeric concepts in both `learn` and quiz cards using the copy-ready templates in [`visuals.md`](visuals.md): default `learn` walkthroughs to interactive step-by-step `viz` blocks over prose-heavy static SVGs, add `data-anim="..."` on single-glance illustrations when showing movement, sequence, or growth helps (avoiding `data-anim` on `hotspot` prompts), and attach an inline visual or media aid (`viz`, `<figure class="viz"><svg>`, `<table>`, or `<pre><code>`) inside `q` whenever a quiz tests spatial layout, vertical column math, circuits/pins, waveforms, bit positions, or state structure (attach a stacked `"type": "arithmetic"` block with `"?"` cells rather than writing column math as horizontal prose; `build` warns on prose-heavy static `learn` diagrams, plain-text stacked math quizzes, and shifted single-column carries).
 - **Recall over recognition.** Progress from recognition (`mcq`, `fill`, `hotspot`) to assembly (`order`, `blanks`, `challenge`) and exact recall (`type`).
 - **Socratic quiz archetypes.** Test reasoning on fresh inputs, scenarios, or claims across five moves: predict an outcome on concrete code or inputs, explain the causal mechanism in `why`, find the flaw in a plausible claim or broken snippet, apply an invariant to a novel scenario, and probe a boundary edge case right after a core check.
 - **Second angle and callbacks.** Re-test important invariants from a second card type later in the unit (`mcq` prediction → `challenge`/`blanks`/`type`), and weave brief interleaved callback questions from earlier units into later lessons without preceding recap cards.
