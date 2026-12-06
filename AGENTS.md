@@ -9,7 +9,7 @@ This repo ships the `create-fun-lessons` skill in `skills/create-fun-lessons/`.
 - Keep `scripts/schema.mjs` as the single registry for card and playground validation (SVGs, `ANIM_PRESETS` animated `data-anim` visuals, interactive `viz` including `"type": "playground"`, `PLAYGROUND_KINDS`, languages, `>` diagnostics, and 41-col code width in glossary entries), multi-line `terms:` parsing, and coverage/quality `WARN:` audits.
 - Require hard, plausible distractors on `mcq`, `fill`, and `blanks` (matched length, specificity, and grammar; rationales in `why:` rather than inline clauses or meta giveaways; optional `  > ` misconception diagnostics on wrong `mcq`/`fill` choices), enforced in `schema.mjs` and tests.
 - Require full subject coverage in `syllabus.md` (every area mapped via `covers` or `skip: <reason>`, enforced by `lessons.mjs build` and `check.mjs`).
-- Changes to card/lesson schema update `template.html`, `scripts/schema.mjs`, `scripts/lessons.mjs`, `references/lessons.md`, and `SKILL.md` together. Verify with `node --test test/lessons.test.mjs`.
+- Changes to card/lesson schema update `template.html`, `scripts/schema.mjs`, `scripts/lessons.mjs`, `references/lessons.md`, and `SKILL.md` together. Verify with `node --test test/lessons.test.mjs` and `vp run test:components` (Vitest Browser suites in `test/components/`).
 - Code boxes fit `CODE_COLUMNS.pre` (`41` cols at 400px viewport); remeasure in headless Chrome if code font size, padding, or page gutter changes.
 
 ## Engine & UI
