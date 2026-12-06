@@ -87,6 +87,13 @@ describe('lesson card components', () => {
     )
 
     expect(c.cta.disabled).toBe(true)
+    await c.flush()
+    const opt0 = c.q('.opt[data-i="0"]')
+    opt0.focus()
+    c.press('ArrowDown', { target: opt0 })
+    expect(c.doc.activeElement).toBe(c.q('.opt[data-i="1"]'))
+    expect(c.q('.opt[data-i="1"]').classList.contains('sel')).toBe(true)
+
     c.press('2')
     expect(c.q('.opt[data-i="1"]').classList.contains('sel')).toBe(true)
     expect(c.cta.disabled).toBe(false)
@@ -383,6 +390,15 @@ describe('lesson card components', () => {
 
       expect(c.auditLayout()).toEqual([])
       const groupB = c.q('g[data-id="b"]')
+      const groupA = c.q('g[data-id="a"]')
+      const groupC = c.q('g[data-id="c"]')
+      await c.flush()
+      groupA.focus()
+      c.press('ArrowRight', { target: groupA })
+      expect(c.doc.activeElement).toBe(groupB)
+      c.press('ArrowRight', { target: groupB })
+      expect(c.doc.activeElement).toBe(groupC)
+
       const hit = c.clickCenter(groupB)
       expect(hit.el === groupB || groupB.contains(hit.el)).toBe(true)
       expect(groupB.classList.contains('is-sel')).toBe(true)

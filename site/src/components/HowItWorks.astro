@@ -41,31 +41,37 @@ const steps = [
       <div class="how-rail" aria-hidden="true">
         <span class="how-rail-fill" data-how-fill></span>
       </div>
-      <ol class="how-steps">
-        {steps.map((s, i) => (
-          <li class:list={['how-step', i === 0 && 'is-on']} data-how-step={i}>
-            <button type="button" class="how-step-btn" data-how-jump={i} aria-current={i === 0 ? 'step' : undefined}>
-              <span class="num">{s.num}</span>
-              <span class="how-step-text">
-                <h3>{s.title}</h3>
-                <p set:html={s.body} />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <ui-toolbar orientation="vertical" aria-label="Walkthrough steps" style="display: contents">
+        <ol class="how-steps">
+          {steps.map((s, i) => (
+            <li class:list={['how-step', i === 0 && 'is-on']} data-how-step={i}>
+              <ui-toolbar-button>
+                <button type="button" class="how-step-btn" data-how-jump={i} aria-current={i === 0 ? 'step' : undefined}>
+                  <span class="num">{s.num}</span>
+                  <span class="how-step-text">
+                    <h3>{s.title}</h3>
+                    <p set:html={s.body} />
+                  </span>
+                </button>
+              </ui-toolbar-button>
+            </li>
+          ))}
+        </ol>
+      </ui-toolbar>
     </div>
 
     <!-- Right column: sticky fixed-height visual stage (0px layout shift) -->
     <div class="how-sticky">
       <div class="how-mobile-controls">
-        <div class="how-pill-row" role="group" aria-label="Walkthrough steps">
+        <ui-toolbar orientation="horizontal" aria-label="Walkthrough steps" class="how-pill-row">
           {steps.map((s, i) => (
-            <button type="button" class:list={['how-pill', i === 0 && 'is-on']} data-how-pill={i} aria-current={i === 0 ? 'step' : undefined}>
-              <span>{s.num}.</span> {s.short}
-            </button>
+            <ui-toolbar-button>
+              <button type="button" class:list={['how-pill', i === 0 && 'is-on']} data-how-pill={i} aria-current={i === 0 ? 'step' : undefined}>
+                <span>{s.num}.</span> {s.short}
+              </button>
+            </ui-toolbar-button>
           ))}
-        </div>
+        </ui-toolbar>
         <div class="how-mobile-card" data-how-mobile-card>
           <h3 data-how-mobile-title>{steps[0].title}</h3>
           <p data-how-mobile-body set:html={steps[0].body} />
@@ -430,6 +436,8 @@ const steps = [
 </style>
 
 <script>
+  import { announce as say } from '../scripts/ui-sdk'
+
   const track = document.getElementById('how-scrolly')
   if (track) {
     const fill = track.querySelector<HTMLElement>('[data-how-fill]')
@@ -460,7 +468,11 @@ const steps = [
       const srcBody = stepEls[idx]?.querySelector('p')?.innerHTML ?? ''
       if (mobileTitle) mobileTitle.textContent = srcTitle
       if (mobileBody) mobileBody.innerHTML = srcBody
-      if (userTriggered && announce) announce.textContent = `Step ${idx + 1}: ${srcTitle}`
+      if (userTriggered) {
+        const msg = `Step ${idx + 1}: ${srcTitle}`
+        if (announce) announce.textContent = msg
+        say(msg)
+      }
     }
 
     const updateFromScroll = () => {

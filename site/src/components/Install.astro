@@ -7,10 +7,15 @@ const cut = command.lastIndexOf(' ') + 1
 <div class="install" data-install>
   <span class="sr-only">{label}: </span>
   <code><span class="prompt" aria-hidden="true">$</span>{command.slice(0, cut)}<span class="nw">{command.slice(cut)}</span></code>
-  <button type="button" class="copy" data-copy={command} aria-label="Copy install command">
-    <span class="ico ico-copy"><Icon name="copy" size={16} /></span>
-    <span class="ico ico-done"><Icon name="check" size={16} /></span>
-  </button>
+  <ui-tooltip>
+    <ui-tooltip-trigger>
+      <button type="button" class="copy" data-copy={command} aria-label="Copy install command">
+        <span class="ico ico-copy"><Icon name="copy" size={16} /></span>
+        <span class="ico ico-done"><Icon name="check" size={16} /></span>
+      </button>
+    </ui-tooltip-trigger>
+    <ui-tooltip-content>Copy command</ui-tooltip-content>
+  </ui-tooltip>
   <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
 </div>
 
@@ -43,6 +48,8 @@ const cut = command.lastIndexOf(' ') + 1
 </style>
 
 <script>
+  import { announce } from '../scripts/ui-sdk'
+
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
     let t: ReturnType<typeof setTimeout> | undefined
     const status = btn.closest('[data-install]')?.querySelector<HTMLElement>('[data-copy-status]')
@@ -51,6 +58,7 @@ const cut = command.lastIndexOf(' ') + 1
       btn.dataset.done = ''
       btn.setAttribute('aria-label', 'Install command copied')
       if (status) status.textContent = 'Install command copied'
+      announce('Install command copied')
       clearTimeout(t)
       t = setTimeout(() => {
         delete btn.dataset.done

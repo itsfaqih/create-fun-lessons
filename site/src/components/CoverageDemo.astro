@@ -13,14 +13,18 @@ const rows = [
 ] as const
 ---
 <div class="well cov-well">
-  <div class="cov-controls" role="group" aria-label="Coverage animation controls">
-    <button type="button" class="stage-ctl" data-cov-jump="fail">Fail</button>
-    <button type="button" class="stage-ctl" data-cov-jump="fixed">Fixed</button>
-    <button type="button" class="stage-ctl" data-cov-replay aria-label="Replay coverage animation">
-      <Icon name="replay" size={12} />
-      <span>Replay</span>
-    </button>
-  </div>
+  <ui-toolbar class="cov-controls" aria-label="Coverage animation controls">
+    <ui-toggle-group aria-label="Coverage state" style="display: contents" deselectable="false">
+      <ui-toggle value="fail"><button type="button" class="stage-ctl" data-cov-jump="fail">Fail</button></ui-toggle>
+      <ui-toggle value="fixed"><button type="button" class="stage-ctl" data-cov-jump="fixed">Fixed</button></ui-toggle>
+    </ui-toggle-group>
+    <ui-toolbar-button>
+      <button type="button" class="stage-ctl" data-cov-replay aria-label="Replay coverage animation">
+        <Icon name="replay" size={12} />
+        <span>Replay</span>
+      </button>
+    </ui-toolbar-button>
+  </ui-toolbar>
   <div class="ss-stage cfl cov-stage" id="coverage-demo" role="img" aria-label="The build reports that Choice architecture has no lessons. A row is added to syllabus.md, and the build prints OK.">
     <BrowserWindow url="syllabus.md" class="cov-win">
       <div class="md">
@@ -159,18 +163,19 @@ const rows = [
     },
   })
 
+  const covGroup = document.querySelector<HTMLElement & { value?: string[] }>('.cov-controls ui-toggle-group')
   const replayBtn = document.querySelector<HTMLButtonElement>('[data-cov-replay]')
   const jumpBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-cov-jump]')]
   jumpBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.covJump
-      jumpBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+      const target = btn.dataset.covJump ?? 'fail'
+      if (covGroup) covGroup.value = [target]
       if (target === 'fail') ctrl.jumpTo({ step: 2 }, 'problem')
       else ctrl.jumpTo({ step: 5 }, 'ok')
     })
   })
   replayBtn?.addEventListener('click', () => {
-    jumpBtns.forEach((b) => b.removeAttribute('aria-pressed'))
+    if (covGroup) covGroup.value = []
     ctrl.replay()
   })
 </script>

@@ -22,6 +22,11 @@ describe('flashcards review deck', () => {
     expect(c.q('#fc-card').classList.contains('is-flipped')).toBe(true)
     expect(c.q('#fc-again kbd.kbd-cue').textContent).toBe('1')
     expect(c.q('#fc-good kbd.kbd-cue').textContent).toBe('2')
+
+    const fcCard = c.q('#fc-card')
+    fcCard.focus()
+    fcCard.dispatchEvent(new c.win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    expect(fcCard.classList.contains('is-flipped')).toBe(false)
     expect(c.errors).toEqual([])
     await c.unmount()
 
@@ -118,11 +123,19 @@ describe('flashcards review deck', () => {
     expect(c.q('.done .tiles').textContent).toContain('67%')
     expect(c.state().S.fc[firstId][0]).toBe(1)
 
+    await c.flush()
     c.click('[data-fc-scope="due"]')
     expect(c.q('.done h2').textContent).toBe('All caught up')
 
+    await c.flush()
     c.click('[data-fc-scope="glossary"]')
     expect(c.q('.fc-front .fc-body').textContent).toBe('Term G')
+
+    await c.flush()
+    const fcTabG = c.q('[data-fc-scope="glossary"]')
+    fcTabG.focus()
+    c.press('ArrowLeft', { target: fcTabG })
+    expect(c.doc.activeElement).not.toBe(fcTabG)
 
     for (const [vp, theme] of [
       [VIEWPORTS.narrow, 'light'],

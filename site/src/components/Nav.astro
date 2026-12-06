@@ -3,36 +3,47 @@ import Icon from './Icon.astro'
 ---
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-  <div class="nav wrap">
-    <a class="mark" href="#top">create-fun-lessons</a>
-    <nav class="desk-nav" aria-label="Sections">
-      <a href="#how">How it works</a>
-      <a href="#cards">Cards</a>
-      <a href="#progress">Progress</a>
-      <a href="#coverage">Coverage</a>
-    </nav>
-    <div class="nav-acts">
-      <button type="button" class="theme-btn" data-theme-toggle aria-label="Theme Auto. Switch theme.">
-        <span class="th-ic th-auto"><Icon name="monitor" size={15} /></span>
-        <span class="th-ic th-light"><Icon name="sun" size={15} /></span>
-        <span class="th-ic th-dark"><Icon name="moon" size={15} /></span>
-        <span class="th-lbl" data-theme-label>Auto</span>
-      </button>
-      <a class="gh" href="https://github.com/itsfaqih/create-fun-lessons">
-        <Icon name="github" size={17} /><span>GitHub</span>
-      </a>
-      <button type="button" class="menu-btn" data-menu-btn aria-expanded="false" aria-controls="mobile-nav" aria-label="Open section menu">
-        <span class="menu-ic-open"><Icon name="list" size={18} /></span>
-        <span class="menu-ic-close"><Icon name="x" size={18} /></span>
-      </button>
+  <ui-collapsible id="mobile-nav-collapsible" style="display: contents">
+    <div class="nav wrap">
+      <a class="mark" href="#top">create-fun-lessons</a>
+      <nav class="desk-nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#cards">Cards</a>
+        <a href="#progress">Progress</a>
+        <a href="#coverage">Coverage</a>
+      </nav>
+      <div class="nav-acts">
+        <ui-tooltip>
+          <ui-tooltip-trigger>
+            <button type="button" class="theme-btn" data-theme-toggle aria-label="Theme Auto. Switch theme.">
+              <span class="th-ic th-auto"><Icon name="monitor" size={15} /></span>
+              <span class="th-ic th-light"><Icon name="sun" size={15} /></span>
+              <span class="th-ic th-dark"><Icon name="moon" size={15} /></span>
+              <span class="th-lbl" data-theme-label>Auto</span>
+            </button>
+          </ui-tooltip-trigger>
+          <ui-tooltip-content>Switch theme</ui-tooltip-content>
+        </ui-tooltip>
+        <a class="gh" href="https://github.com/itsfaqih/create-fun-lessons">
+          <Icon name="github" size={17} /><span>GitHub</span>
+        </a>
+        <ui-collapsible-trigger>
+          <button type="button" class="menu-btn" data-menu-btn aria-expanded="false" aria-controls="mobile-nav" aria-label="Open section menu">
+            <span class="menu-ic-open"><Icon name="list" size={18} /></span>
+            <span class="menu-ic-close"><Icon name="x" size={18} /></span>
+          </button>
+        </ui-collapsible-trigger>
+      </div>
     </div>
-  </div>
-  <nav id="mobile-nav" class="mob-nav wrap" aria-label="Mobile sections" hidden>
-    <a href="#how">How it works</a>
-    <a href="#cards">Cards</a>
-    <a href="#progress">Progress</a>
-    <a href="#coverage">Coverage</a>
-  </nav>
+    <ui-collapsible-panel as-child keep-mounted>
+      <nav id="mobile-nav" class="mob-nav wrap" aria-label="Mobile sections" hidden>
+        <a href="#how">How it works</a>
+        <a href="#cards">Cards</a>
+        <a href="#progress">Progress</a>
+        <a href="#coverage">Coverage</a>
+      </nav>
+    </ui-collapsible-panel>
+  </ui-collapsible>
 </header>
 
 <style>
@@ -112,56 +123,60 @@ import Icon from './Icon.astro'
 </style>
 
 <script>
-  const STORAGE_KEY = 'cfl-site-theme'
+  import { siteColorScheme, syncRootColorScheme } from '../scripts/ui-sdk'
+
   const root = document.documentElement
   const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')
   const lbl = document.querySelector<HTMLElement>('[data-theme-label]')
 
-  const readMode = (): 'auto' | 'light' | 'dark' => {
+  const readMode = (): 'system' | 'light' | 'dark' => {
     const attr = root.dataset.theme
-    return attr === 'light' || attr === 'dark' ? attr : 'auto'
+    return attr === 'light' || attr === 'dark' ? attr : 'system'
   }
 
-  const syncThemeUI = () => {
-    const mode = readMode()
+  const syncThemeUI = (mode: 'system' | 'light' | 'dark') => {
     const text = mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'Auto'
     if (lbl) lbl.textContent = text
     if (btn) btn.setAttribute('aria-label', `Theme ${text}. Switch theme.`)
   }
 
-  const applyMode = (mode: 'auto' | 'light' | 'dark') => {
-    root.classList.add('is-switching-theme')
-    if (mode === 'auto') {
-      delete root.dataset.theme
-      try { localStorage.removeItem(STORAGE_KEY) } catch {}
-    } else {
-      root.dataset.theme = mode
-      try { localStorage.setItem(STORAGE_KEY, mode) } catch {}
-    }
-    syncThemeUI()
-    void root.offsetWidth
-    requestAnimationFrame(() => root.classList.remove('is-switching-theme'))
-    window.dispatchEvent(new CustomEvent('cfl-theme-change', { detail: { mode } }))
+  const applyMode = (mode: 'system' | 'light' | 'dark') => {
+    siteColorScheme.set(mode)
+    syncRootColorScheme(mode)
+    syncThemeUI(mode)
+    window.dispatchEvent(new CustomEvent('cfl-theme-change', { detail: { mode: mode === 'system' ? 'auto' : mode } }))
   }
 
   btn?.addEventListener('click', () => {
     const cur = readMode()
-    const next = cur === 'auto' ? 'light' : cur === 'light' ? 'dark' : 'auto'
+    const next = cur === 'system' ? 'light' : cur === 'light' ? 'dark' : 'system'
     applyMode(next)
   })
-  syncThemeUI()
+  syncThemeUI(readMode())
 
   const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-btn]')
   const mobNav = document.getElementById('mobile-nav')
-  const setMenu = (open: boolean) => {
-    if (!menuBtn || !mobNav) return
-    mobNav.hidden = !open
-    menuBtn.setAttribute('aria-expanded', String(open))
-    menuBtn.setAttribute('aria-label', open ? 'Close section menu' : 'Open section menu')
+  const mobCollapsible = document.getElementById('mobile-nav-collapsible') as (HTMLElement & { open?: boolean }) | null
+  const syncMenuLabel = (open: boolean) => {
+    menuBtn?.setAttribute('aria-label', open ? 'Close section menu' : 'Open section menu')
   }
-  menuBtn?.addEventListener('click', () => setMenu(Boolean(mobNav?.hidden)))
-  mobNav?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)))
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mobNav && !mobNav.hidden) { setMenu(false); menuBtn?.focus() } })
+  const closeMenu = (restoreFocus = false) => {
+    if (!mobCollapsible) return
+    mobCollapsible.open = false
+    syncMenuLabel(false)
+    if (restoreFocus) menuBtn?.focus()
+  }
+  mobCollapsible?.addEventListener('openchange', (e) => {
+    const open = Boolean((e as CustomEvent<{ value: boolean }>).detail?.value)
+    syncMenuLabel(open)
+  })
+  mobNav?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => closeMenu()))
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobNav && !mobNav.hidden) closeMenu(true)
+  })
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 820 && mobNav && !mobNav.hidden) closeMenu()
+  }, { passive: true })
 
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.desk-nav a, .mob-nav a')]
   const sections = ['how', 'cards', 'progress', 'coverage']

@@ -1,0 +1,79 @@
+/* Shared @ui-sdk/web part styling aligned with global.css and product.css tokens. */
+:where(ui-tooltip, ui-tooltip-trigger, ui-popover, ui-popover-trigger, ui-popover-close, ui-tabs-tab, ui-toggle, ui-toolbar-button, ui-radio[as-child], ui-input) {
+  display: contents;
+}
+
+[data-slot="tooltip-content"] {
+  z-index: 80;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid color-mix(in oklab, var(--bg) 14%, var(--ink));
+  font: 500 12px/1.3 var(--sans);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  transition: opacity 140ms var(--ease);
+}
+[data-slot="tooltip-content"][hidden] {
+  display: none;
+}
+
+[data-slot="collapsible-panel"][hidden],
+[data-slot="tabs-panel"][hidden],
+[data-slot="popover-content"][hidden] {
+  display: none;
+}
+
+/* Reorderable placed steps in the interactive order card */
+cfl-order-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+cfl-order-item {
+  position: relative;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+cfl-order-item[data-moving] {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+cfl-order-item[data-dragging] {
+  z-index: 6;
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
+  transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) scale(1.01);
+  transition: none;
+}
+
+cfl-order-item .grab {
+  color: var(--muted-foreground);
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: -2px;
+}
+
+cfl-order-item:focus-visible,
+[data-slot="tabs-tab"] > button:focus-visible,
+[data-slot="radio"]:focus-visible,
+[data-slot="toggle"] > button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tooltip-content"],
+  cfl-order-item {
+    transition: none !important;
+  }
+}

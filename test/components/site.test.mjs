@@ -376,4 +376,93 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
       await s.unmount()
     }
   })
+
+  test('@ui-sdk integrations support tabs arrows, tooltips, mobile collapsible, radio arrows, order Space/drag reorder, and window.agent snapshot', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+
+    // Verbatim pitch lines + window.agent snapshot
+    const bodyText = s.doc.body.textContent
+    expect(bodyText).toContain("Turn any topic into a course you'll finish.")
+    expect(bodyText).toContain('Small wins, and a reason to come back tomorrow.')
+    const snap = s.win.agent.snapshot()
+    const kinds = new Set(snap.map(x => x.component))
+    expect(kinds.has('tabs')).toBe(true)
+    expect(kinds.has('tooltip')).toBe(true)
+    expect(kinds.has('radio')).toBe(true)
+
+    // <ui-tooltip> opens on keyboard focus and hides on blur
+    s.doc.dispatchEvent(new s.win.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    const themeBtn = s.q('[data-theme-toggle]')
+    themeBtn.focus()
+    await s.waitForFrame()
+    const themeTip = themeBtn.closest('ui-tooltip')?.querySelector('ui-tooltip-content')
+    expect(themeTip).not.toBeNull()
+    expect(themeTip.hidden).toBe(false)
+    themeBtn.blur()
+
+    // <ui-tabs> arrow navigation across Type subtabs and Closing tabs
+    s.click('[data-wb-tab="type"]')
+    const typeConcept = s.q('[data-type-mode="concept"]')
+    typeConcept.focus()
+    s.press('ArrowRight', { target: typeConcept })
+    expect(s.doc.activeElement).toBe(s.q('[data-type-mode="code"]'))
+
+    const closingFirst = s.q('[data-closing-tab]')
+    closingFirst.focus()
+    s.press('ArrowRight', { target: closingFirst })
+    expect(s.doc.activeElement?.getAttribute('data-closing-tab')).not.toBe(closingFirst.getAttribute('data-closing-tab'))
+
+    // <ui-radio-group> arrow navigation on Workbench MCQ
+    s.click('[data-wb-tab="mcq"]')
+    const mcqFirst = s.q('[data-wb-mcq-opts] .opt')
+    mcqFirst.focus()
+    s.press('ArrowDown', { target: mcqFirst })
+    const mcqSecond = s.qa('[data-wb-mcq-opts] .opt')[1]
+    expect(s.doc.activeElement).toBe(mcqSecond)
+    expect(mcqSecond.getAttribute('aria-checked')).toBe('true')
+
+    // <cfl-order-slots> Space+Arrow reorder and mouse pointer drag
+    s.click('[data-wb-tab="order"]')
+    s.click('[data-chip="Learn one concept"]')
+    s.click('[data-chip="Review again before forgetting"]')
+    s.click('[data-chip="Test yourself without notes"]')
+    await s.flush()
+    const beforeKbd = s.qa('cfl-order-item').map(el => el.getAttribute('value'))
+    const firstItem = s.q('cfl-order-item')
+    firstItem.focus()
+    s.press(' ', { target: firstItem })
+    expect(firstItem.hasAttribute('data-moving')).toBe(true)
+    s.press('ArrowDown', { target: firstItem })
+    s.press(' ', { target: firstItem })
+    const afterKbd = s.qa('cfl-order-item').map(el => el.getAttribute('value'))
+    expect(afterKbd[1]).toBe(beforeKbd[0])
+
+    await s.flush()
+    const dragItem = s.q('cfl-order-item')
+    const r0 = dragItem.getBoundingClientRect()
+    const sx = r0.left + r0.width / 2
+    const sy = r0.top + r0.height / 2
+    dragItem.dispatchEvent(new s.win.PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, clientX: sx, clientY: sy, pointerType: 'mouse', bubbles: true }))
+    s.doc.dispatchEvent(new s.win.PointerEvent('pointermove', { pointerId: 7, buttons: 1, clientX: sx, clientY: sy + r0.height + 16, pointerType: 'mouse', bubbles: true }))
+    await s.waitForFrame()
+    s.doc.dispatchEvent(new s.win.PointerEvent('pointerup', { pointerId: 7, button: 0, buttons: 0, clientX: sx, clientY: sy + r0.height + 16, pointerType: 'mouse', bubbles: true }))
+    await s.waitForFrame()
+    const afterDrag = s.qa('cfl-order-item').map(el => el.getAttribute('value'))
+    expect(afterDrag[0]).not.toBe(afterKbd[0])
+    expect(s.errors).toEqual([])
+    await s.unmount()
+
+    // Mobile collapsible nav open/close via <ui-collapsible>
+    const mob = await mountSite({ viewport: VIEWPORTS.siteMobile, theme: 'dark' })
+    expect(new Set(mob.win.agent.snapshot().map(x => x.component)).has('collapsible')).toBe(true)
+    expect(mob.q('#mobile-nav').hidden).toBe(true)
+    mob.click('[data-menu-btn]')
+    expect(mob.q('#mobile-nav').hidden).toBe(false)
+    mob.press('Escape', { target: mob.doc })
+    await mob.waitForFrame()
+    expect(mob.q('#mobile-nav').hidden).toBe(true)
+    expect(mob.auditLayout()).toEqual([])
+    expect(mob.errors).toEqual([])
+    await mob.unmount()
+  })
 })

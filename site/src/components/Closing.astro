@@ -19,24 +19,23 @@ const navLinks = [
     <h2>Finish the next thing you want to learn</h2>
     <p class="lede">Install the free skill in one command, open your AI agent, and ask for your first course.</p>
     <Install />
-    <div class="closing-prompts">
-      <div class="closing-tabs" role="tablist" aria-label="Example prompts by source" data-closing-tablist>
+    <ui-tabs class="closing-prompts" default-value={prompts[0].id} data-closing-tabs>
+      <ui-tabs-list class="closing-tabs" aria-label="Example prompts by source" data-closing-tablist>
         {prompts.map((p, i) => (
-          <button
-            type="button"
-            role="tab"
-            id={`closing-tab-${p.id}`}
-            aria-controls="closing-prompt-panel"
-            aria-selected={i === 0 ? 'true' : 'false'}
-            tabindex={i === 0 ? 0 : -1}
-            class:list={['closing-tab', i === 0 && 'is-on']}
-            data-closing-tab={p.id}
-            data-prompt={p.text}
-          >
-            {p.label}
-          </button>
+          <ui-tabs-tab value={p.id}>
+            <button
+              type="button"
+              id={`closing-tab-${p.id}`}
+              aria-controls="closing-prompt-panel"
+              class:list={['closing-tab', i === 0 && 'is-on']}
+              data-closing-tab={p.id}
+              data-prompt={p.text}
+            >
+              {p.label}
+            </button>
+          </ui-tabs-tab>
         ))}
-      </div>
+      </ui-tabs-list>
       <div class="closing-panel" id="closing-prompt-panel" role="tabpanel" aria-labelledby={`closing-tab-${prompts[0].id}`}>
         <q data-closing-prompt>{prompts[0].text}</q>
         <button type="button" class="closing-copy" data-closing-copy aria-label="Copy example prompt">
@@ -46,7 +45,7 @@ const navLinks = [
         </button>
       </div>
       <span class="sr-only" role="status" aria-live="polite" data-closing-status></span>
-    </div>
+    </ui-tabs>
   </div>
 </section>
 <footer class="wrap foot">
@@ -123,6 +122,9 @@ const navLinks = [
 </style>
 
 <script>
+  import { announce } from '../scripts/ui-sdk'
+
+  const tabsRoot = document.querySelector<HTMLElement>('[data-closing-tabs]')
   const tablist = document.querySelector<HTMLElement>('[data-closing-tablist]')
   const panel = document.getElementById('closing-prompt-panel')
   const promptEl = document.querySelector<HTMLElement>('[data-closing-prompt]')
@@ -131,32 +133,16 @@ const navLinks = [
   let currentPrompt = promptEl?.textContent ?? ''
   let copyTimer: number | undefined
 
-  if (tablist) {
-    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-    const activate = (tab: HTMLButtonElement, moveFocus = false) => {
-      tabs.forEach((t) => {
-        const on = t === tab
-        t.classList.toggle('is-on', on)
-        t.setAttribute('aria-selected', String(on))
-        t.tabIndex = on ? 0 : -1
-      })
-      if (moveFocus) tab.focus()
-      currentPrompt = tab.dataset.prompt ?? ''
+  if (tabsRoot && tablist) {
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[data-closing-tab]')]
+    tabsRoot.addEventListener('valuechange', (e) => {
+      const value = (e as CustomEvent<{ value: string | null }>).detail?.value
+      const active = tabs.find((t) => t.dataset.closingTab === value)
+      if (!active) return
+      tabs.forEach((t) => t.classList.toggle('is-on', t === active))
+      currentPrompt = active.dataset.prompt ?? ''
       if (promptEl) promptEl.textContent = currentPrompt
-      panel?.setAttribute('aria-labelledby', tab.id)
-    }
-    tabs.forEach((tab, idx) => {
-      tab.addEventListener('click', () => activate(tab))
-      tab.addEventListener('keydown', (e) => {
-        let next = -1
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length
-        else if (e.key === 'Home') next = 0
-        else if (e.key === 'End') next = tabs.length - 1
-        if (next < 0) return
-        e.preventDefault()
-        activate(tabs[next], true)
-      })
+      panel?.setAttribute('aria-labelledby', active.id)
     })
   }
 
@@ -164,6 +150,7 @@ const navLinks = [
     try { await navigator.clipboard.writeText(currentPrompt) } catch {}
     copyBtn.dataset.done = ''
     if (statusEl) statusEl.textContent = 'Example prompt copied.'
+    announce('Example prompt copied.')
     clearTimeout(copyTimer)
     copyTimer = window.setTimeout(() => {
       delete copyBtn.dataset.done

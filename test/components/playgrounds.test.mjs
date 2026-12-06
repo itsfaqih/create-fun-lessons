@@ -52,7 +52,11 @@ describe('playground components', () => {
     c.click('[data-pg-act="check"]')
     expect(verdict.classList.contains('is-ok')).toBe(true)
 
+    c.q('[data-pg-base="10"]').focus()
+    c.press('ArrowRight', { target: c.q('[data-pg-base="10"]') })
+    expect(c.doc.activeElement).toBe(c.q('[data-pg-base="2"]'))
     c.click('[data-pg-base="10"]')
+
     c.click('[data-pg-op="-"]')
     c.type('[data-pg-a]', '14')
     c.type('[data-pg-b]', '99')
@@ -349,6 +353,7 @@ describe('playground components', () => {
     const uLab = c.q('[data-open-pg="pg-a"]')
     expect(uLab.textContent).toContain('2 labs')
     uLab.click()
+    await c.flush()
 
     expect(c.q('.topbar #theme-toggle')).toBeNull()
     expect(c.q('.lesson-top #theme-toggle')).not.toBeNull()

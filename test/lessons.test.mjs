@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
-import { ANIM_PRESETS, validateCourse } from '../skills/create-fun-lessons/scripts/schema.mjs'
+import { ANIM_PRESETS, CODE_COLUMNS, validateCourse } from '../skills/create-fun-lessons/scripts/schema.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -5790,4 +5790,71 @@ test('formula, custom, inline viz Enter guard, and full selfcheck pass with all 
     assert.match(tmplSc.report, /^Self-check PASS/, tmplSc.report)
     assert.deepEqual(tmplSc.desktop, [])
   }
+})
+
+test('built index.html embeds offline <script data-ui-sdk>, exposes window.agent with data-agent-confirm safety over file://, and fits CODE_COLUMNS.pre at 400px', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  const codeLine = 'x'.repeat(CODE_COLUMNS.pre)
+  const u1Path = join(dir, 'lessons/u1.md')
+  writeFileSync(u1Path, readFileSync(u1Path, 'utf8') + `\n## learn: Column fit\n<p>Check 41-column code width.</p>\n\n\`\`\`text\n${codeLine}\n\`\`\`\n`)
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  const html = readFileSync(join(dir, 'index.html'), 'utf8')
+  assert.match(html, /<script data-ui-sdk>/)
+  assert.doesNotMatch(html, /https:\/\/ui-sdk\.dev|unpkg\.com\/@ui-sdk|esm\.sh\/@ui-sdk|cdn\.jsdelivr\.net\/npm\/@ui-sdk/)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 860, deviceScaleFactor: 1, mobile: false })
+    const offlineState = await evalJs(`(() => {
+      const res = performance.getEntriesByType('resource').map(e => e.name)
+      const uiSdkNet = res.filter(n => n.includes('ui-sdk'))
+      const snap = window.agent?.snapshot?.() || []
+      const tags = ['ui-dialog', 'ui-drawer', 'ui-progress', 'ui-tooltip'].map(t => !!customElements.get(t))
+      return {
+        proto: location.protocol,
+        uiSdkNet,
+        hasRuntime: !!window.__CFL_UISDK__,
+        hasAgent: !!window.agent,
+        tagsAllDefined: tags.every(Boolean),
+        snapCount: snap.length,
+        scrollWidth: document.documentElement.scrollWidth,
+      }
+    })()`)
+    assert.equal(offlineState.proto, 'file:')
+    assert.deepEqual(offlineState.uiSdkNet, [])
+    assert.equal(offlineState.hasRuntime, true)
+    assert.equal(offlineState.hasAgent, true)
+    assert.equal(offlineState.tagsAllDefined, true)
+    assert.ok(offlineState.snapCount > 0)
+    assert.ok(offlineState.scrollWidth <= 400)
+
+    const colCheck = await evalJs(`(() => {
+      const target = ALL.find(l => l.cards.some(c => c.h === 'Column fit'))
+      startLesson(target.id)
+      L.pos = L.queue.findIndex(c => c.h === 'Column fit')
+      renderCard()
+      const pre = [...document.querySelectorAll('.panel pre')].find(p => p.textContent.includes(${JSON.stringify(codeLine)}))
+      return pre ? { sw: pre.scrollWidth, cw: pre.clientWidth } : null
+    })()`)
+    assert.ok(colCheck)
+    assert.ok(colCheck.sw <= colCheck.cw + 1, `41-col pre overflowed: ${colCheck.sw} > ${colCheck.cw}`)
+
+    const guardCheck = await evalJs(`(async () => {
+      window.__resetFired = false
+      openConfirm({
+        title: 'Reset progress?',
+        desc: 'Deletes progress.',
+        confirmLabel: 'Reset progress',
+        onConfirm: () => { window.__resetFired = true },
+      })
+      const dlg = window.agent.snapshot().find(c => c.component === 'dialog' && c.open)
+      const res = dlg ? await window.agent.act({ steps: [{ ref: dlg.ref, action: 'press', args: ['Reset progress'] }] }) : { ok: false, error: { message: 'no dialog' } }
+      document.getElementById('cfl-dlg-cancel')?.click()
+      return { hasDlg: !!dlg, actOk: res.ok, err: res.error?.message || '', fired: window.__resetFired }
+    })()`)
+    assert.equal(guardCheck.hasDlg, true)
+    assert.equal(guardCheck.actOk, false)
+    assert.match(guardCheck.err, /Reset progress|person|refused/i)
+    assert.equal(guardCheck.fired, false)
+  })
 })

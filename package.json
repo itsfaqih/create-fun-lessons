@@ -7,10 +7,13 @@
     "test:unit": "node --test test/lessons.test.mjs",
     "test:components": "vitest run",
     "test:components:watch": "vitest",
+    "build:template-uisdk": "node scripts/build-template-uisdk.mjs",
     "build:site": "pnpm --dir site run build"
   },
   "devDependencies": {
     "@highlightjs/cdn-assets": "11.11.1",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/web": "0.1.0-beta.24",
     "@vitest/browser-playwright": "^5.1.2",
     "basecoat-css": "1.1.0",
     "playwright": "^1.65.2",

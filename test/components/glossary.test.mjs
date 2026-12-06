@@ -90,9 +90,16 @@ ${switchViz}
     c.click('#g-pop-close')
     expect(pop.hidden).toBe(true)
 
-    c.click('#g-open')
+    const gOpen = c.q('#g-open')
+    gOpen.focus()
+    c.click(gOpen)
     expect(c.q('#g-sidebar .viz-tab')).not.toBeNull()
     expect(c.auditLayout(c.q('#g-sidebar'))).toEqual([])
+    await c.waitForFrame()
+    c.press('Escape', { target: c.q('#g-sidebar') })
+    await c.waitForFrame()
+    expect(c.q('#g-sidebar').hidden).toBe(true)
+    expect(c.doc.activeElement).toBe(gOpen)
     expect(c.errors).toEqual([])
   })
 

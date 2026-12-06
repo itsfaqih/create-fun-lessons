@@ -174,6 +174,10 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
         await new Promise(r => getWin().requestAnimationFrame(r))
       }
     },
+    flush() {
+      const w = getWin()
+      return new Promise(r => w.queueMicrotask(() => w.queueMicrotask(r)))
+    },
     async reload() {
       const p = waitLoaded(iframe, errors, { forceWait: true })
       getWin().location.reload()

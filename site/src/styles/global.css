@@ -1,3 +1,5 @@
+@import "@ui-sdk/core/layer.css";
+
 /* The page wears the course's own look: shadcn/ui neutrals, Inter for text,
    Geist Mono for code, near-black buttons. Dark mode follows the system unless
    the user picks Light or Dark via the header theme switcher. The course
