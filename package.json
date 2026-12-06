@@ -1,0 +1,20 @@
+{
+  "name": "create-fun-lessons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/lessons.test.mjs && vitest run",
+    "test:unit": "node --test test/lessons.test.mjs",
+    "test:components": "vitest run",
+    "test:components:watch": "vitest",
+    "build:site": "pnpm --dir site run build"
+  },
+  "devDependencies": {
+    "@highlightjs/cdn-assets": "11.11.1",
+    "@vitest/browser-playwright": "^5.1.2",
+    "basecoat-css": "1.1.0",
+    "playwright": "^1.65.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+.pnpm-store/
+.vitest/
+coverage/
+eval-courses/
+.DS_Store
