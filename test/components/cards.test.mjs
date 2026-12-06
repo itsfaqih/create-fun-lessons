@@ -24,15 +24,29 @@ describe('lesson card components', () => {
 <div class="tip">Order matters.</div>
 <pre><code>const port = 3000</code></pre>`,
           },
-          { t: 'learn', h: 'Second card', body: '<p>Done.</p>' },
+          { t: 'learn', h: 'Second card', body: '<p>Done.</p><div class="where">📄 <code>src/legacy.ts</code></div>' },
         ],
       }
     )
 
     expect(c.q('.panel h3').textContent).toBe('Routing basics')
     expect(c.q('.flow')).not.toBeNull()
+    expect(c.q('.where .where-ic svg')).not.toBeNull()
     expect(c.q('.where').textContent).toContain('src/app.ts')
     expect(c.q('.tip').textContent).toContain('Order matters.')
+    expect(c.q('.lesson-top .step-count').textContent).toBe('1 / 2')
+    expect(Number(c.q('.lesson-top .progress').getAttribute('aria-valuenow'))).toBeGreaterThan(0)
+    expect(c.q('.code-wrap .code-lang').textContent).toBe('JS')
+
+    let copiedCode = ''
+    Object.defineProperty(c.win.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async v => { copiedCode = v } },
+    })
+    c.click('.code-wrap .code-copy')
+    await c.waitForFrame(2)
+    expect(copiedCode).toBe('const port = 3000')
+    expect(c.q('.code-wrap .code-copy').classList.contains('is-copied')).toBe(true)
 
     const code = c.q('pre code')
     const baseColor = c.win.getComputedStyle(code).color
@@ -43,6 +57,8 @@ describe('lesson card components', () => {
 
     c.click('#cta')
     expect(c.q('.panel h3').textContent).toBe('Second card')
+    expect(c.q('.where .where-ic svg')).not.toBeNull()
+    expect(c.q('.where').textContent).not.toContain('📄')
     expect(c.errors).toEqual([])
   })
 
@@ -88,10 +104,11 @@ describe('lesson card components', () => {
     c.click('#cta')
 
     expect(c.q('#footer')).not.toBeNull()
+    expect(c.q('.lesson-top .step-retry').textContent).toBe('Retry')
     c.click('#skipbtn')
     expect(c.state().L.queue.length).toBe(3)
     c.click('#cta')
-    expect(c.q('.done h2').textContent).toBe('Lesson complete')
+    expect(c.q('.done h2').textContent).toBe('Course complete')
     expect(c.errors).toEqual([])
   })
 
@@ -134,7 +151,9 @@ describe('lesson card components', () => {
       expect(c.q('#fb-reveal')).not.toBeNull()
       expect(c.cta.disabled).toBe(true)
       expect(c.cta.textContent.trim()).toBe('Pick another choice')
+      expect(c.q('#skipbtn').hidden).toBe(true)
       expect(c.q('#skipbtn').textContent.trim()).toBe('Show answer')
+      expect(c.q('#probe-note').textContent).toBe('Try another option or reveal')
 
       const bulbSvg = c.q('#fb strong svg')
       const bulbRect = bulbSvg.getBoundingClientRect()
@@ -146,6 +165,8 @@ describe('lesson card components', () => {
       c.press('Escape')
       expect(c.footer.classList.contains('probe')).toBe(false)
       expect(c.state().L.phase).toBe('probe')
+      expect(c.q('#skipbtn').hidden).toBe(false)
+      expect(c.q('#probe-note')).toBeNull()
       expect(c.q('.opt[data-i="0"]').disabled).toBe(true)
 
       c.click('.opt[data-i="1"]')
@@ -220,12 +241,21 @@ describe('lesson card components', () => {
       why: 'Parse bytes before validating and saving.',
     })
 
+    expect(c.q('#slots .slots-empty').textContent).toContain('Tap or drag the items below into order')
     const shuffled = [...c.state().L.queue[0]._shuffled]
     for (const idx of shuffled.slice().reverse()) {
       c.click(`#bank .chip[data-i="${idx}"]`)
     }
     const placedBefore = c.qa('#slots .chip').map(el => +el.dataset.i)
     expect(placedBefore.length).toBe(3)
+    const gripRect = c.q('#slots .chip .grip').getBoundingClientRect()
+    expect(gripRect.width).toBeGreaterThanOrEqual(40)
+    expect(gripRect.height).toBeGreaterThanOrEqual(40)
+
+    c.click(`#slots .chip[data-i="${placedBefore[0]}"] [data-ord-act="down"]`)
+    expect(c.qa('#slots .chip').map(el => +el.dataset.i)[1]).toBe(placedBefore[0])
+    c.click(`#slots .chip[data-i="${placedBefore[0]}"] [data-ord-act="up"]`)
+    expect(c.qa('#slots .chip').map(el => +el.dataset.i)[0]).toBe(placedBefore[0])
 
     const firstPlaced = c.q('#slots .chip')
     firstPlaced.focus()
@@ -233,7 +263,7 @@ describe('lesson card components', () => {
     const placedAfterArrow = c.qa('#slots .chip').map(el => +el.dataset.i)
     expect(placedAfterArrow[1]).toBe(placedBefore[0])
 
-    c.click(c.q(`#slots .chip[data-i="${placedAfterArrow[0]}"]`))
+    c.click(c.q(`#slots .chip[data-i="${placedAfterArrow[0]}"] [data-ord-act="rm"]`))
     expect(c.qa('#slots .chip').length).toBe(2)
     expect(c.cta.disabled).toBe(true)
 
@@ -267,11 +297,19 @@ describe('lesson card components', () => {
     const filterIdx = pool.indexOf('filter')
     const eqIdx = pool.indexOf('===')
 
-    c.click(`#bank .chip[data-i="${mapIdx}"]`)
-    expect(c.q('#cloze .slot[data-b="0"]').textContent).toBe('map')
-
-    c.click('#cloze .slot[data-b="0"]')
+    c.click('#cloze .slot[data-b="1"]')
+    expect(c.q('#cloze .slot[data-b="1"]').classList.contains('next')).toBe(true)
+    c.click(`#bank .chip[data-i="${eqIdx}"]`)
+    expect(c.q('#cloze .slot[data-b="1"]').textContent).toBe('===')
     expect(c.q('#cloze .slot[data-b="0"]').textContent).toBe('')
+    c.click('#cloze .slot[data-b="1"]')
+    expect(c.q('#cloze .slot[data-b="1"]').textContent).toBe('')
+
+    c.click(`#bank .chip[data-i="${mapIdx}"]`)
+    expect(c.q('#cloze .slot[data-b="1"]').textContent).toBe('map')
+
+    c.click('#cloze .slot[data-b="1"]')
+    expect(c.q('#cloze .slot[data-b="1"]').textContent).toBe('')
 
     c.click('#hintbtn')
     expect(c.q('#cloze .slot[data-b="0"]').classList.contains('given')).toBe(true)

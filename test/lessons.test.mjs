@@ -2233,17 +2233,26 @@ test('flashcards review deck flips, reschedules with Leitner boxes, falls back t
       document.querySelector('[data-fc-scope="due"]').click()
       const caughtUp = document.querySelector('.done h2')?.textContent
       const nextMsg = document.querySelector('.done p')?.textContent
-      window.confirm = () => true
+      const dlg = document.getElementById('cfl-dialog')
       document.getElementById('fc-reset').click()
+      const dlgOpen = !!dlg?.open
+      document.getElementById('cfl-dlg-cancel').click()
+      const cancelQueueLen = F.queue.length
+      document.getElementById('fc-reset').click()
+      document.getElementById('cfl-dlg-ok').click()
       const resetQueueLen = F.queue.length
+      const dlgClosed = !dlg?.open
       document.getElementById('fc-quit').click()
-      return { dueReload, doneTitle, caughtUp, nextMsg, resetQueueLen }
+      return { dueReload, doneTitle, caughtUp, nextMsg, dlgOpen, cancelQueueLen, resetQueueLen, dlgClosed }
     })()`)
     assert.equal(afterReload.dueReload, '7')
     assert.equal(afterReload.doneTitle, 'Deck complete')
     assert.equal(afterReload.caughtUp, 'All caught up')
     assert.match(afterReload.nextMsg, /Next review in 1 day/)
+    assert.equal(afterReload.dlgOpen, true)
+    assert.equal(afterReload.cancelQueueLen, 0)
     assert.equal(afterReload.resetQueueLen, 8)
+    assert.equal(afterReload.dlgClosed, true)
   })
 
   // Fallback to GLOSSARY when no lesson defines flashcards:
@@ -4032,7 +4041,7 @@ test('Socratic probe-before-reveal, 2nd-try recovery, 2-option guard, type probe
           }
         })()`)
         assert.equal(layout.hasPill, true)
-        assert.match(layout.pillText, /^Weak \(4\)$/)
+        assert.match(layout.pillText.trim(), /^Weak\s+4$/)
         assert.equal(layout.queueLen, 4)
         assert.equal(layout.allBox0, true)
         assert.equal(layout.pillFits, true)

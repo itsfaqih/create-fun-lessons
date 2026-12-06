@@ -25,6 +25,12 @@ describe('visual components and animations', () => {
     expect(c.q('g[data-id="check"]').classList.contains('is-dim')).toBe(true)
     expect(c.q('.viz-ln[data-ln="1"]').classList.contains('is-on')).toBe(true)
     expect(c.q('.viz-scount').textContent).toBe('1 / 2')
+    const dotRect = c.q('.viz-sdot').getBoundingClientRect()
+    expect(dotRect.width).toBeGreaterThanOrEqual(24)
+    expect(dotRect.height).toBeGreaterThanOrEqual(24)
+    const playBtn = c.q('.viz-stepbar [data-act="play"]')
+    expect(playBtn.querySelector('svg')).not.toBeNull()
+    expect(playBtn.textContent).not.toMatch(/▶|❚/)
 
     c.click('[data-act="next"]')
     expect(c.q('.viz-scount').textContent).toBe('2 / 2')
@@ -182,6 +188,9 @@ describe('visual components and animations', () => {
     expect(hiEdges).toEqual(['closed:fail'])
     expect(cm.q('[data-id="open"]').classList.contains('is-hi')).toBe(true)
 
+    const blockedEv = cm.q('.viz-ev.is-off[data-ev="ok"]')
+    expect(blockedEv).not.toBeNull()
+    expect(blockedEv.querySelector('.viz-ev-ban svg')).not.toBeNull()
     cm.click('.viz-ev[data-ev="ok"]')
     expect(cm.q('.viz-note').textContent).toContain('Must wait for cooldown first.')
     cm.click('.viz-ev-reset')

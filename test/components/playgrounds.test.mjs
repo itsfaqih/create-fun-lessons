@@ -41,6 +41,18 @@ describe('playground components', () => {
     expect(c.q('[data-pg-a]').value).toBe('99')
     c.click('[data-pg-act="random"]')
     expect(c.q('[data-pg-a]').value.length).toBeGreaterThan(0)
+    c.setViewport('narrow')
+    const rA = c.q('[data-pg-a]').getBoundingClientRect()
+    const rOp = c.q('[data-pg-op="+"]').getBoundingClientRect()
+    const rB = c.q('[data-pg-b]').getBoundingClientRect()
+    const rAns = c.q('[data-pg-ans]').getBoundingClientRect()
+    const rChk = c.q('[data-pg-act="check"]').getBoundingClientRect()
+    expect(Math.round(rA.height)).toBe(38)
+    expect(Math.round(rOp.height)).toBe(38)
+    expect(Math.round(rAns.height)).toBe(38)
+    expect(Math.round(rChk.height)).toBe(38)
+    expect(Math.abs(rA.top - rB.top)).toBeLessThanOrEqual(2)
+    expect(Math.abs(rAns.top - rChk.top)).toBeLessThanOrEqual(2)
     expect(c.auditLayout()).toEqual([])
     expect(c.errors).toEqual([])
   })
@@ -73,11 +85,18 @@ describe('playground components', () => {
     expect(c.q('.pg-verdict').classList.contains('is-ok')).toBe(true)
     expect(c.q('.pg-verdict').textContent).toContain('Verified (4/4 rows)')
 
+    expect(c.q('.pg-lg-build').hidden).toBe(false)
+    expect(c.q('.pg-tt').hidden).toBe(true)
+    expect(c.q('[data-lg-act="clear"]').classList.contains('pg-danger')).toBe(true)
+    c.click('[data-lg-pane="table"]')
+    expect(c.q('.pg-lg-build').hidden).toBe(true)
+    expect(c.q('.pg-tt').hidden).toBe(false)
     c.click('[data-tt-row="2"]')
     expect(c.q('[data-lg-toggle="A"]').getAttribute('aria-pressed')).toBe('true')
     expect(c.q('[data-lg-toggle="B"]').getAttribute('aria-pressed')).toBe('false')
     expect(c.q('[data-lg-out-badge="SUM"]').textContent).toBe('SUM: 1')
     expect(c.q('[data-lg-out-badge="CARRY"]').textContent).toBe('CARRY: 0')
+    c.click('[data-lg-pane="build"]')
 
     const gates = [
       { id: 'g1', type: 'XOR', inputs: ['A', 'B'] },
@@ -103,12 +122,19 @@ describe('playground components', () => {
     expect(c.q('[data-lg-act="counterexample"]')).not.toBeNull()
 
     c.click('[data-lg-act="counterexample"]')
+    expect(c.q('.pg-tt').hidden).toBe(false)
     expect(c.q('.pg-tt-tbl tr.is-now')).not.toBeNull()
 
     c.click('[data-lg-act="reset"]')
     c.click('[data-pg-act="verify"]')
     expect(c.q('.pg-verdict').classList.contains('is-ok')).toBe(true)
-    expect(c.auditLayout()).toEqual([])
+    for (const vp of ['narrow', 'desktop']) {
+      c.setViewport(vp)
+      c.click('[data-lg-pane="build"]')
+      expect(c.auditLayout()).toEqual([])
+      c.click('[data-lg-pane="table"]')
+      expect(c.auditLayout()).toEqual([])
+    }
     expect(c.errors).toEqual([])
   })
 

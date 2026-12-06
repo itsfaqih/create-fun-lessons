@@ -23,6 +23,7 @@
   --ok-fill: oklch(0.52 0.13 155);
   --bad-fill: oklch(0.55 0.22 27);
   --on-fill: #fff;
+  --canvas: oklch(0.978 0.002 260);
   --code-bg: #0a0a0b;
   --code-text: #e6e9f2;
   --code-line: oklch(1 0 0 / 10%);
@@ -41,19 +42,21 @@
     --background: #0a0a0a; --foreground: #fafafa; --card: #171717; --muted: #262626; --muted-foreground: #a1a1a1;
     --border: rgb(255 255 255 / 10%); --input: rgb(255 255 255 / 15%); --primary: #e5e5e5; --primary-foreground: #171717;
     --ok: oklch(0.72 0.16 155); --ok-soft: oklch(0.72 0.16 155 / 14%); --bad: oklch(0.704 0.191 22.216); --bad-soft: oklch(0.704 0.191 22.216 / 14%);
-    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
+    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155); --canvas: var(--background);
   }
 }
 :root[data-theme='dark'] .cfl {
   --background: #0a0a0a; --foreground: #fafafa; --card: #171717; --muted: #262626; --muted-foreground: #a1a1a1;
   --border: rgb(255 255 255 / 10%); --input: rgb(255 255 255 / 15%); --primary: #e5e5e5; --primary-foreground: #171717;
   --ok: oklch(0.72 0.16 155); --ok-soft: oklch(0.72 0.16 155 / 14%); --bad: oklch(0.704 0.191 22.216); --bad-soft: oklch(0.704 0.191 22.216 / 14%);
-    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155);
+    --ok-text: oklch(0.8 0.15 155); --bad-text: oklch(0.75 0.16 22); --warn-text: oklch(0.82 0.14 75); --ok-fill: oklch(0.78 0.15 155); --bad-fill: oklch(0.72 0.17 22); --on-fill: oklch(0.18 0.02 155); --canvas: var(--background);
 }
 
 .cfl code, .cfl pre, .cfl .mono { font-family: 'Geist Mono', ui-monospace, monospace; }
 /* Headings in the course use Geist, as the template does */
-.cfl .q, .cfl .h, .cfl h3 { font-family: Geist, InterVariable, Inter, system-ui, sans-serif; font-weight: 700; }
+.cfl .q, .cfl .h, .cfl h3 { font-family: Geist, InterVariable, Inter, system-ui, sans-serif; font-weight: 700; text-wrap: balance; }
+.cfl .unit-bar { height: 3px; background: var(--muted); overflow: hidden; }
+.cfl .unit-bar > span { display: block; height: 100%; background: var(--uc); }
 .cfl svg { flex: none; }
 
 /* Buttons and badges, after the course's component set */

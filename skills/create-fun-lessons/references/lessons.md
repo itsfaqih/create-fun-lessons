@@ -187,7 +187,7 @@ A `code:` value broken over lines goes in a fence, as above.
 ## learn: A read-through cache
 <p>Every read checks the cache first.</p>
 <div class="flow"><div class="step">Request<small>GET /orders/42</small></div><div class="arrow">↓</div><div class="step">Cache</div></div>
-<div class="where">📄 `src/cache.ts`</div>
+<div class="where"><code>src/cache.ts</code></div>
 <div class="tip">A miss fills the cache, so the next read is fast.</div>
 ```ts
 const hit = await «cache.get(key)»
@@ -197,7 +197,7 @@ const hit = await «cache.get(key)»
 Helpers for the body:
 - `<div class="flow">` holding `.step` and `.arrow` divs, for a pipeline
 - `<table class="tbl">`
-- ``<div class="where">📄 `path`</div>``, for a source file
+- ``<div class="where">`path`</div>``, for a source file (the engine renders an inline file SVG icon automatically and strips legacy `📄` prefixes)
 - `<div class="tip">`
 - a ``` fence, with `«…»` around the part that matters
 - `<figure class="viz">`, an inline SVG diagram, chart, or illustration (add `data-anim="flow|sequence|architecture|bars|line|cells|layers|tree"` for replayable motion), in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, `playground`, or `widget`); see [`visuals.md`](visuals.md)

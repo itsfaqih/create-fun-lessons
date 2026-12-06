@@ -21,9 +21,11 @@ describe('glossary sidebar, search, rich media, and inline popovers', () => {
 
       c.type('#g-search', 'vsl')
       expect(c.qa('#g-list dt').map(el => el.textContent.trim())).toEqual(['Visual'])
+      expect(c.qa('#g-list mark.g-mark').length).toBeGreaterThan(0)
 
       c.type('#g-search', 'buffers')
       expect(c.qa('#g-list dt').map(el => el.textContent.trim())).toEqual(['Backpressure'])
+      expect(c.q('#g-list dd mark.g-mark').textContent.toLowerCase()).toBe('buffers')
 
       c.type('#g-search', 'zzzzz')
       expect(c.q('#g-list .g-empty').textContent).toBe('No matching terms.')
@@ -67,6 +69,8 @@ ${switchViz}
     const pop = c.q('#g-pop')
     expect(pop.hidden).toBe(false)
     expect(pop.classList.contains('is-pinned')).toBe(true)
+    expect(pop.classList.contains('is-sheet')).toBe(true)
+    expect(c.q('#g-pop-all')).not.toBeNull()
     expect(pop.querySelectorAll('.viz-tab').length).toBe(2)
     expect(pop.querySelectorAll('pre code [class*="hljs-"]').length).toBeGreaterThan(0)
     expect(c.auditLayout(pop)).toEqual([])
@@ -75,6 +79,14 @@ ${switchViz}
     expect(c.q('.g-pop .viz-note').textContent).toBe('Second mode.')
     expect(c.q('#g-pop').hidden).toBe(false)
 
+    c.click('#g-pop-all')
+    expect(pop.hidden).toBe(true)
+    expect(c.q('#g-sidebar').hidden).toBe(false)
+    expect(c.q('#g-search').value).toBe('Pipeline')
+    expect(c.q('#g-list dt mark.g-mark').textContent).toBe('Pipeline')
+    c.click('#g-close')
+
+    c.click('.panel .g-term')
     c.click('#g-pop-close')
     expect(pop.hidden).toBe(true)
 

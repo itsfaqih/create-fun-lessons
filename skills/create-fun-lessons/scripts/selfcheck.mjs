@@ -70,7 +70,9 @@ const DESKTOP_AUDIT = `(async () => {
       if (!Number.isFinite(z) || z <= 0) issues.push(lbl + ': sticky footer lacks positive z-index')
       if (ft.classList.contains('probe')) {
         const cta = document.getElementById('cta')
+        const sk = document.getElementById('skipbtn')
         if (!document.getElementById('fb-close') || !document.getElementById('fb-reveal')) issues.push(lbl + ': probe footer missing dismiss/reveal controls')
+        if (sk && !sk.hidden) issues.push(lbl + ': probe keeps duplicate #skipbtn visible')
         if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push(lbl + ': probe CTA stays Check while disabled')
       }
     }
@@ -83,6 +85,12 @@ const DESKTOP_AUDIT = `(async () => {
     }
   }
   S = fresh(); save(); renderHome()
+  const thBtn = document.getElementById('theme-toggle')
+  if (!thBtn) issues.push('home: missing #theme-toggle')
+  else {
+    const tr = thBtn.getBoundingClientRect(), vw = document.documentElement.clientWidth
+    if (tr.left < 0 || tr.right > vw + 1) issues.push('home: #theme-toggle overflows horizontally')
+  }
   checkState('home')
   if (GLOSSARY.length) {
     gSidebar.style.transition = 'none'

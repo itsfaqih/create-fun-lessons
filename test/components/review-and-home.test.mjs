@@ -40,6 +40,10 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     })
 
     expect(c.q('.overall > span').textContent).toBe('0 / 3 lessons')
+    expect(c.q('.saved .saved-ic svg')).not.toBeNull()
+    expect(c.win.getComputedStyle(c.doc.body).backgroundColor).not.toBe(
+      c.win.getComputedStyle(c.q('.unit')).backgroundColor
+    )
     expect(c.app.textContent).not.toMatch(/\bXP\b|\bstreak\b/i)
     expect(c.qa('#bnav .bnav-tab').map(b => b.textContent.trim())).toEqual([
       'Learn',
@@ -48,9 +52,27 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
       'Playground',
     ])
     expect(c.q('#bnav [data-nav="learn"]').getAttribute('aria-current')).toBe('page')
+    expect(c.q('.topbar #theme-toggle')).not.toBeNull()
     expect(c.q('.topbar #fc-open')).toBeNull()
     expect(c.q('#review-open')).toBeNull()
     expect(c.q('#pg-open')).toBeNull()
+
+    c.click('#theme-toggle')
+    expect(c.doc.documentElement.dataset.theme || 'auto').toBe('auto')
+    c.click('#theme-toggle')
+    expect(c.doc.documentElement.dataset.theme).toBe('dark')
+    expect(c.doc.documentElement.classList.contains('dark')).toBe(true)
+    await c.reload()
+    expect(c.doc.documentElement.dataset.theme).toBe('dark')
+    expect(c.doc.documentElement.classList.contains('dark')).toBe(true)
+    c.click('#theme-toggle')
+    expect(c.doc.documentElement.dataset.theme).toBe('light')
+
+    c.press('?')
+    expect(c.q('#cfl-dialog').open).toBe(true)
+    expect(c.q('#cfl-dlg-title').textContent).toBe('Keyboard shortcuts')
+    c.click('#cfl-dlg-ok')
+    expect(c.q('#cfl-dialog').open).toBe(false)
 
     c.click('[data-lesson="u1l1"]')
     expect(c.q('#bnav').hidden).toBe(true)
@@ -74,6 +96,7 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     expect(c.q('.panel h3').textContent).toBe('B1')
     c.click('#cta')
     expect(c.q('.done h2').textContent).toBe('Lesson complete')
+    expect(c.q('#cta').textContent).toBe('Next: Deep')
 
     const onPop = new Promise(resolve => c.win.addEventListener('popstate', resolve, { once: true }))
     c.cfl.leaveLesson()
@@ -81,21 +104,54 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     await c.waitForFrame()
     expect(c.q('#bnav').hidden).toBe(false)
     expect(c.q('.overall > span').textContent).toBe('2 / 3 lessons')
+    expect(c.qa('.unit-bar').length).toBe(2)
+    const u1Path = c.q('#unit-path-0')
+    expect(u1Path.hidden).toBe(true)
+    expect(c.q('[data-toggle-unit="u1"]').textContent).toContain('Show')
+    c.click('[data-toggle-unit="u1"]')
+    expect(u1Path.hidden).toBe(false)
+    expect(c.q('[data-toggle-unit="u1"]').textContent).toContain('Hide')
+    const lresetRect = c.q('.lreset').getBoundingClientRect()
+    expect(lresetRect.width).toBeGreaterThanOrEqual(40)
+    expect(lresetRect.height).toBeGreaterThanOrEqual(40)
 
-    c.win.confirm = () => true
     c.click('[data-lesson="u2l1"]')
     c.click('#cta')
-    c.click('#cta')
+    expect(c.q('.done h2').textContent).toBe('Course complete')
+    expect(c.q('#cta').textContent).toBe('Back to Learn')
     c.cfl.showHome()
     expect(c.q('.overall > span').textContent).toBe('3 / 3 lessons')
 
     c.click('[data-reset-unit="0"]')
+    expect(c.q('#cfl-dialog').open).toBe(true)
+    c.click('#cfl-dlg-cancel')
+    expect(c.q('#cfl-dialog').open).toBe(false)
+    expect(c.q('.overall > span').textContent).toBe('3 / 3 lessons')
+
+    c.click('[data-reset-unit="0"]')
+    c.click('#cfl-dlg-ok')
     expect(c.q('.overall > span').textContent).toBe('1 / 3 lessons')
     expect(c.state().S.done).toEqual({ u2l1: true })
 
+    let copiedBackup = ''
+    Object.defineProperty(c.win.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async v => { copiedBackup = v } },
+    })
+    c.q('#backup').open = true
+    c.click('#copy')
+    await c.waitForFrame(2)
+    expect(copiedBackup).toBe(c.q('#code').value)
+    expect(c.q('#copy').classList.contains('is-copied')).toBe(true)
+    expect(c.q('#msg').textContent).toBe('')
+
+    c.q('#paste').value = 'not-a-valid-code'
+    c.click('#restore')
+    expect(c.q('#msg').classList.contains('is-err')).toBe(true)
+
     const code = c.q('#code').value
     const blocked = await mountCourse({ blockStorage: true, units })
-    expect(blocked.q('.saved.warn')).not.toBeNull()
+    expect(blocked.q('.saved.warn .saved-ic svg')).not.toBeNull()
     expect(blocked.q('#backup').open).toBe(true)
     blocked.q('#paste').value = code
     blocked.click('#restore')
@@ -139,6 +195,8 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
 
     c.cfl.startReview('due')
     expect(c.q('.done h2').textContent).toBe('No reviews due yet')
+    expect(c.win.getComputedStyle(c.q('.fc-filters')).flexWrap).toBe('nowrap')
+    expect(c.qa('[data-sr-scope]').every(b => !!b.querySelector('.fc-cnt'))).toBe(true)
     c.click('#sr-alt')
     expect(c.state().L.scope).toBe('all')
     expect(c.state().L.queue.length).toBe(2)

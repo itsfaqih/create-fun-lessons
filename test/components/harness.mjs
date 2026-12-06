@@ -238,7 +238,10 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
       activeMounts.delete(handle)
       host.remove()
       if (storageKey) {
-        try { window.localStorage.removeItem(storageKey) } catch {}
+        try {
+          window.localStorage.removeItem(storageKey)
+          window.localStorage.removeItem(`${storageKey}:theme`)
+        } catch {}
       }
       if (frameId) {
         try { await fetch(`/__cfl__/frame/${frameId}`, { method: 'DELETE' }) } catch {}

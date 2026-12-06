@@ -13,12 +13,15 @@ describe('flashcards review deck', () => {
 
     expect(c.state().F.queue.length).toBe(2)
     expect(c.q('.fc-front .fc-body').textContent).toBe('What is a hook?')
+    expect(c.q('.fc-front .fc-head .fc-pips')).not.toBeNull()
+    expect(c.q('.fc-front .fc-head .fc-stat').textContent).toContain('Box 0 · 1 / 2')
+    expect(c.q('.fc-tap kbd.kbd-cue').textContent).toBe('Space')
     expect(c.q('#fc-card').classList.contains('is-flipped')).toBe(false)
 
     c.press(' ', { target: c.doc })
     expect(c.q('#fc-card').classList.contains('is-flipped')).toBe(true)
-    expect(c.q('#fc-again')).not.toBeNull()
-    expect(c.q('#fc-good')).not.toBeNull()
+    expect(c.q('#fc-again kbd.kbd-cue').textContent).toBe('1')
+    expect(c.q('#fc-good kbd.kbd-cue').textContent).toBe('2')
     expect(c.errors).toEqual([])
     await c.unmount()
 
@@ -97,6 +100,8 @@ describe('flashcards review deck', () => {
 
     c.cfl.startFlashcards('due')
     expect(c.qa('[data-fc-scope]').map(b => b.dataset.fcScope)).toEqual(['due', 'all', 'unit:u1', 'unit:u2', 'glossary'])
+    expect(c.qa('[data-fc-scope]').every(b => !!b.querySelector('.fc-cnt'))).toBe(true)
+    expect(c.win.getComputedStyle(c.q('.fc-filters')).flexWrap).toBe('nowrap')
 
     const firstId = c.state().F.queue[0].id
     c.press(' ')
