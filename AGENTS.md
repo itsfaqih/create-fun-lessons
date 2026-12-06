@@ -28,5 +28,5 @@ This repo ships the `create-fun-lessons` skill in `skills/create-fun-lessons/`.
 ## Visuals & landing page
 
 - Draw static visuals as 320-unit inline SVGs styled strictly with `.viz` theme classes (fitting 360px phones in both themes; CDN libs only when SVG cannot draw). Use `data-anim` presets (`ANIM_PRESETS`) with copy-ready templates in `references/visuals.md` for replayable illustration animations, and prefer interactive step-by-step `viz` blocks (`step`, `inspect`, `switch`, stepped `arithmetic`) with a 1-sentence lead-in over prose-heavy static SVGs. Require inline visual/media aids on spatial and stacked-arithmetic quizzes (stacked `arithmetic` `viz` with `?` cells and aligned single-column `carries`), document new patterns in `references/visuals.md`, and verify in sample lessons or `test/lessons.test.mjs`.
-- Keep `site/` aligned with `template.html` tokens, typography, and miniatures (`site/src/styles/product.css`, `site/src/components/CardTypes.astro`) on any template style change.
+- Keep `site/` aligned with `template.html` tokens, typography, and miniatures (`site/src/styles/product.css`, `site/src/pages/index.astro`, `site/src/components/`) on any template style change.
 - Preserve the owner's two landing-page pitch lines verbatim: `"Turn any topic into a course you'll finish."` and `"Small wins, and a reason to come back tomorrow."`.
