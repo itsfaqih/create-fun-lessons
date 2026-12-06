@@ -6,6 +6,7 @@ import HowItWorks from '../components/HowItWorks.astro'
 import Coverage from '../components/Coverage.astro'
 import Progress from '../components/Progress.astro'
 import Closing from '../components/Closing.astro'
+import Icon from '../components/Icon.astro'
 import P from '../components/ProductIcon.astro'
 ---
 <Base
@@ -14,7 +15,7 @@ import P from '../components/ProductIcon.astro'
 >
   <Nav />
 
-  <main class="pg">
+  <main id="main" class="pg" tabindex="-1">
     <!-- HERO: Playable mini-course matching template.html + subtle Bayer dither field -->
     <section class="pg-hero" id="top">
       <div class="pg-dither-wrap" aria-hidden="true">
@@ -25,11 +26,28 @@ import P from '../components/ProductIcon.astro'
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
             Stop skimming notes you forget the next day. Point your AI agent at a book, a PDF, a new field,
-            or a codebase to build one HTML course with interactive cards, visuals, open-ended playgrounds, flashcards, and verified full coverage.
+            or a codebase to build one self-contained HTML course with quizzes, visuals, playgrounds, and verified full coverage.
           </p>
+          <ul class="pg-proof pg-in" style="--i:1" aria-label="Course guarantees">
+            <li>1 HTML file</li>
+            <li>Works offline</li>
+            <li>No account</li>
+            <li>Open source</li>
+          </ul>
           <div class="pg-get pg-in" style="--i:2">
             <Install />
-            <p class="pg-then">Run once to install, then ask your agent: <q>Make me a course on behavioral economics so I can spot everyday biases.</q></p>
+            <div class="pg-prompt-wrap">
+              <span class="pg-then-lbl">Run once, then ask your agent:</span>
+              <div class="pg-prompt-chip">
+                <q data-hero-prompt>Make me a course on behavioral economics so I can spot everyday biases.</q>
+                <button type="button" class="pg-prompt-copy" data-copy-prompt="Make me a course on behavioral economics so I can spot everyday biases." aria-label="Copy example prompt">
+                  <span class="ico-c"><Icon name="copy" size={14} /></span>
+                  <span class="ico-d"><Icon name="check" size={14} /></span>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <span class="sr-only" role="status" aria-live="polite" data-prompt-status></span>
+            </div>
           </div>
         </div>
 
@@ -38,7 +56,7 @@ import P from '../components/ProductIcon.astro'
           <div class="pg-player-head">
             <div class="pg-player-dots" aria-hidden="true"><i></i><i></i><i></i></div>
             <span class="pg-player-url">how-memory-works/index.html</span>
-            <span class="pg-live-pill"><i></i>Try it live</span>
+            <span class="pg-live-pill" data-hero-live><i></i><span>Try it live</span></span>
           </div>
 
           <div class="cfl pg-player" id="pg-hero-player">
@@ -48,28 +66,34 @@ import P from '../components/ProductIcon.astro'
               <button type="button" class="pg-reset-mini" data-reset-lesson title="Restart mini lesson">Reset</button>
             </div>
 
-            <div class="pg-panel-body">
+            <div class="pg-panel-body" data-panel-body>
               <!-- Card 1: Fill the blank (real p.cloze + .blank.slot) -->
               <div class="pg-slide is-active" data-slide="0">
                 <div class="kicker">Fill the blank</div>
                 <div class="q">Complete the core rule behind spaced repetition.</div>
                 <p class="cloze">
-                  Review an idea right before you <span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span> it.
+                  Review an idea right before you <span class="pg-cloze-tail"><span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span>&nbsp;it.</span>
                 </p>
                 <div class="options" data-h1-opts>
                   <button type="button" class="opt pg-opt-btn" data-val="forget" data-right="1"><span class="key">1</span><span class="label">forget</span></button>
                   <button type="button" class="opt pg-opt-btn" data-val="highlight"><span class="key">2</span><span class="label">highlight</span></button>
                   <button type="button" class="opt pg-opt-btn" data-val="re-read"><span class="key">3</span><span class="label">re-read</span></button>
                 </div>
-                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Effortful recall just as a memory starts to fade strengthens it the most.</div></div></div>
+                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Effortful recall as a memory starts to fade strengthens it the most.</div></div></div>
               </div>
 
-              <!-- Card 2: Tap the diagram (real .viz hotspot) -->
+              <!-- Card 2: Diagram hotspot -->
               <div class="pg-slide" data-slide="1">
-                <div class="kicker">Tap the diagram</div>
-                <div class="q">Tap the 2 habits that move facts into long-term memory.</div>
+                <div class="kicker">Interactive diagram</div>
+                <div class="q">Pick the 2 habits that move facts into long-term memory.</div>
+                <div class="pg-viz-top">
+                  <span>Study habits</span>
+                  <span class="pg-sel-count" data-h2-count>0 / 2 selected</span>
+                </div>
                 <div class="viz pg-viz-play">
-                  <svg viewBox="0 0 320 74" role="group" aria-label="Five study habits">
+                  <svg viewBox="0 0 320 76" role="group" aria-label="Five study habits">
+                    <rect class="box soft" x="2" y="4" width="316" height="68" rx="12" />
+                    <line class="edge" x1="36" y1="38" x2="284" y2="38" />
                     {[
                       { i: 0, ch: 'Skim', x: 8 },
                       { i: 1, ch: 'Recall', x: 70 },
@@ -78,13 +102,13 @@ import P from '../components/ProductIcon.astro'
                       { i: 4, ch: 'Copy', x: 256 },
                     ].map((c) => (
                       <g class="pg-cell" data-cell={c.i} tabindex="0" role="button" aria-pressed="false" aria-label={c.ch}>
-                        <rect class="box" x={c.x} y="12" width="56" height="40" rx="8" />
-                        <text x={c.x + 28} y="32" dy=".35em" text-anchor="middle">{c.ch}</text>
+                        <rect class="box" x={c.x} y="18" width="56" height="40" rx="8" />
+                        <text x={c.x + 28} y="38" dy=".35em" text-anchor="middle">{c.ch}</text>
                       </g>
                     ))}
                   </svg>
                 </div>
-                <p class="pg-crit">Tap 2 habits in the diagram.</p>
+                <p class="pg-crit">Pick 2 habits above.</p>
                 <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spreading sessions apart beat passive review.</div></div></div>
               </div>
 
@@ -94,16 +118,21 @@ import P from '../components/ProductIcon.astro'
                 <div class="q">Adjust reviews and spacing to reach at least 85% recall on day 14.</div>
                 <div class="viz viz-ix">
                   <div class="viz-stage">
-                    <svg viewBox="0 0 320 62" aria-hidden="true">
-                      <text class="sub" x="10" y="18">Day 1</text>
-                      <rect class="box is-hi" x="10" y="26" width="88" height="24" rx="6" />
-                      <text x="54" y="38" dy=".35em" text-anchor="middle">95%</text>
-                      <text class="sub" x="116" y="18">Day 7</text>
-                      <rect class="box" data-ch-d7 x="116" y="26" width="88" height="24" rx="6" />
-                      <text data-ch-d7-t x="160" y="38" dy=".35em" text-anchor="middle">62%</text>
-                      <text class="sub" x="222" y="18">Day 14</text>
-                      <rect class="box" data-ch-d14 x="222" y="26" width="88" height="24" rx="6" />
-                      <text data-ch-d14-t x="266" y="38" dy=".35em" text-anchor="middle">48%</text>
+                    <svg viewBox="0 0 320 90" aria-hidden="true">
+                      <text class="sub" x="10" y="16">Day 1</text>
+                      <rect class="box is-hi" x="10" y="22" width="88" height="24" rx="6" />
+                      <text x="54" y="34" dy=".35em" text-anchor="middle">95%</text>
+                      <text class="sub" x="116" y="16">Day 7</text>
+                      <rect class="box" data-ch-d7 x="116" y="22" width="88" height="24" rx="6" />
+                      <text data-ch-d7-t x="160" y="34" dy=".35em" text-anchor="middle">62%</text>
+                      <text class="sub" x="222" y="16">Day 14</text>
+                      <rect class="box" data-ch-d14 x="222" y="22" width="88" height="24" rx="6" />
+                      <text data-ch-d14-t x="266" y="34" dy=".35em" text-anchor="middle">48%</text>
+                      <text class="sub" x="10" y="63">Day-14 recall</text>
+                      <text class="sub" x="310" y="63" text-anchor="end">Goal 85%</text>
+                      <rect class="box soft" x="10" y="69" width="300" height="8" rx="4" />
+                      <rect class="fill" data-ch-bar x="10" y="69" width="144" height="8" rx="4" />
+                      <line class="pg-goal-tick" x1="265" y1="66" x2="265" y2="80" />
                     </svg>
                   </div>
                   <div class="viz-ctrls">
@@ -134,6 +163,7 @@ import P from '../components/ProductIcon.astro'
                 <button type="button" class="btn hintbtn" data-variant="outline" data-size="sm" data-hint-btn>
                   <P name="bulb" size={16} /> Hint <span class="left" data-hint-left>1</span>
                 </button>
+                <span class="pg-kbd-cue" aria-hidden="true"><kbd>1</kbd>–<kbd>3</kbd> · <kbd>H</kbd> hint · <kbd>Enter</kbd> check</span>
                 <button type="button" class="btn skipbtn" data-variant="outline" data-size="sm" data-skip-btn>Skip</button>
               </div>
 
@@ -145,7 +175,7 @@ import P from '../components/ProductIcon.astro'
                 <div class="pg-done-tiles">
                   <div><small>First try</small><b data-done-acc>100%</b></div>
                   <div>
-                    <small>Course</small>
+                    <small>Mini lesson</small>
                     <b>3 / 3</b>
                     <div class="progress pg-done-bar"><span style="width: 100%"></span></div>
                   </div>
@@ -154,7 +184,10 @@ import P from '../components/ProductIcon.astro'
                   <b>Remember</b>
                   Every generated course ships this exact player in one self-contained HTML file.
                 </div>
-                <button type="button" class="btn cta pg-replay-btn" data-reset-lesson>Play again</button>
+                <div class="pg-done-actions">
+                  <a href="#cards" class="btn pg-explore-btn" data-variant="outline">Explore 7 formats</a>
+                  <button type="button" class="btn cta pg-replay-btn" data-reset-lesson>Play again</button>
+                </div>
               </div>
             </div>
 
@@ -162,7 +195,7 @@ import P from '../components/ProductIcon.astro'
             <div class="footer pg-footer" data-player-footer>
               <div class="collapse pg-fb-collapse" data-fb-wrap>
                 <div>
-                  <div class="fb" data-fb-body></div>
+                  <div class="fb" data-fb-body role="status" aria-live="polite"></div>
                 </div>
               </div>
               <button type="button" class="btn cta pg-check-btn" data-check-btn disabled>Check</button>
@@ -174,7 +207,7 @@ import P from '../components/ProductIcon.astro'
 
     <HowItWorks />
 
-    <!-- INTERACTIVE WORKBENCH: Real template.html card UI with fixed stage height (0px shift) -->
+    <!-- INTERACTIVE WORKBENCH: Real template.html card UI with equal-height stage (0px shift) -->
     <section id="cards" class="wrap pg-wb-section">
       <div class="section-head">
         <h2>Short cards that explain every answer.</h2>
@@ -182,7 +215,7 @@ import P from '../components/ProductIcon.astro'
       </div>
 
       <div class="pg-wb" id="pg-workbench">
-        <div class="pg-wb-rail" role="tablist" aria-label="Card formats">
+        <div class="pg-wb-rail" role="tablist" aria-label="Card formats" data-wb-tablist>
           {[
             { id: 'mcq', name: 'Multiple choice', sub: 'Pick one option; misses return at the end.' },
             { id: 'order', name: 'Order', sub: 'Arrange steps of a process or story in sequence.' },
@@ -192,49 +225,72 @@ import P from '../components/ProductIcon.astro'
             { id: 'flashcards', name: 'Flashcards', sub: '3D flip cards scheduled across 1 to 30 days.' },
             { id: 'playground', name: 'Playground', sub: 'Create your own problems or wire logic gates with live checks.' },
           ].map((t, i) => (
-            <button type="button" role="tab" class:list={['pg-wb-tab', i === 0 && 'is-on']} aria-selected={i === 0 ? 'true' : 'false'} data-wb-tab={t.id}>
+            <button
+              type="button"
+              role="tab"
+              id={`wb-tab-${t.id}`}
+              aria-controls={`wb-panel-${t.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              class:list={['pg-wb-tab', i === 0 && 'is-on']}
+              data-wb-tab={t.id}
+              data-sub={t.sub}
+            >
               <strong>{t.name}</strong>
               <span>{t.sub}</span>
             </button>
           ))}
         </div>
 
+        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one option; misses return at the end.</p>
+
         <div class="pg-wb-stage well">
-          <div class="cfl pg-wb-card is-on" data-wb-panel="mcq">
+          <div class="cfl pg-wb-card is-on" id="wb-panel-mcq" role="tabpanel" aria-labelledby="wb-tab-mcq" data-wb-panel="mcq">
             <div class="kicker">Quick check</div>
             <div class="q">
-              You read a chapter twice and feel fluent, yet blank on the quiz a week later. What happened?
+              You read a chapter twice and feel fluent, yet blank on the quiz a week later. Pick the cause.
             </div>
-            <div class="options">
+            <div class="options" data-wb-mcq-opts>
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">1</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button>
               <button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">2</span><span class="label">You needed to highlight more sentences</span></button>
+              <button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">3</span><span class="label">You studied the chapter in the wrong order</span></button>
             </div>
-            <p class="pg-wb-msg" data-wb-mcq-msg>
-              Click an option to see instant feedback, or tap <button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button> for the inline glossary.
+            <p class="pg-g-row">
+              Term in course: <button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button>
             </p>
-            <div class="pg-g-pop" data-g-pop hidden>
-              <strong>Active recall</strong>
+            <p class="pg-wb-msg" data-wb-mcq-msg role="status" aria-live="polite">
+              Pick an option to see instant feedback.
+            </p>
+            <div class="pg-g-pop" data-g-pop role="region" aria-label="Glossary definition" hidden>
+              <div class="pg-g-head">
+                <strong>Active recall</strong>
+                <button type="button" class="btn fb-close pg-g-close" data-variant="ghost" data-g-close aria-label="Close glossary entry">
+                  <P name="x" size={14} />
+                </button>
+              </div>
               <span>Retrieving an answer from memory instead of re-reading. Every course includes a searchable glossary and inline term popovers.</span>
             </div>
           </div>
 
-          <div class="cfl pg-wb-card" data-wb-panel="order">
+          <div class="cfl pg-wb-card" id="wb-panel-order" role="tabpanel" aria-labelledby="wb-tab-order" data-wb-panel="order" hidden>
             <div class="kicker">Put in order</div>
-            <div class="q">Tap chips to order a spaced-repetition study loop.</div>
-            <div class="pg-slots is-empty" data-order-slots></div>
+            <div class="q">Arrange the steps of a spaced-repetition study loop.</div>
+            <div class="pg-slots is-empty" data-order-slots>
+              <p class="slots-empty" data-order-empty>Pick steps below to build the sequence.</p>
+            </div>
             <div class="pg-order-bank" data-order-bank>
               <button type="button" class="pg-ochip" data-chip="Review again before forgetting"><span class="tx">Review again before forgetting</span></button>
               <button type="button" class="pg-ochip" data-chip="Learn one concept"><span class="tx">Learn one concept</span></button>
               <button type="button" class="pg-ochip" data-chip="Test yourself without notes"><span class="tx">Test yourself without notes</span></button>
             </div>
-            <p class="pg-wb-msg" data-order-msg>Tap chips in order. <button type="button" class="pg-link-btn" data-order-reset>Reset</button></p>
+            <p class="pg-wb-msg" data-order-msg role="status" aria-live="polite"><span>Choose steps in order. </span><button type="button" class="pg-link-btn" data-order-reset>Reset</button></p>
           </div>
 
-          <div class="cfl pg-wb-card" data-wb-panel="blanks">
+          <div class="cfl pg-wb-card" id="wb-panel-blanks" role="tabpanel" aria-labelledby="wb-tab-blanks" data-wb-panel="blanks" hidden>
             <div class="kicker">Fill the blanks</div>
             <div class="q">Complete the basic supply-and-demand rule.</div>
             <p class="cloze">
-              When demand <span class="blank slot is-next" data-wb-b="0">&nbsp;</span> and supply stays fixed, price <span class="blank slot" data-wb-b="1">&nbsp;</span>.
+              When demand <button type="button" class="blank slot is-next" data-wb-b="0" aria-label="First blank">&nbsp;</button> and supply stays fixed, price <button type="button" class="blank slot" data-wb-b="1" aria-label="Second blank">&nbsp;</button>.
             </p>
             <p class="pg-crit">2 blanks · 2 spare chips</p>
             <div class="pg-chip-bank" data-blanks-bank>
@@ -243,85 +299,123 @@ import P from '../components/ProductIcon.astro'
               <button type="button" class="pg-chip" data-bchip="increases">increases</button>
               <button type="button" class="pg-chip" data-bchip="freezes">freezes</button>
             </div>
-            <p class="pg-wb-msg" data-blanks-msg>Tap chips to fill the two blanks. <button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
+            <p class="pg-wb-msg" data-blanks-msg role="status" aria-live="polite"><span>Choose two chips below to fill the blanks. </span><button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
           </div>
 
-          <div class="cfl pg-wb-card" data-wb-panel="type">
+          <div class="cfl pg-wb-card" id="wb-panel-type" role="tabpanel" aria-labelledby="wb-tab-type" data-wb-panel="type" hidden>
             <div class="kicker">Type the answer</div>
-            <div class="q">What is the two-word term for testing yourself from memory instead of re-reading?</div>
-            <p class="pg-crit">Try typing <code>active recall</code> (capitalization and extra spaces are ignored).</p>
-            <label class="entry" data-wb-entry>
-              <input type="text" placeholder="active recall" data-wb-type autocomplete="off" spellcheck="false" />
-            </label>
-            <p class="pg-wb-msg" data-wb-type-msg>Accepts every valid wording automatically.</p>
-          </div>
-
-          <div class="cfl pg-wb-card" data-wb-panel="visual">
-            <div class="kicker">Interactive visual</div>
-            <div class="q">Compare cramming with spaced review over 30 days.</div>
-            <div class="viz viz-ix">
-              <div class="viz-tabs">
-                <button type="button" class="viz-tab is-on" data-study-mode="spaced">Spaced review</button>
-                <button type="button" class="viz-tab" data-study-mode="cram">Cramming</button>
+            <div class="viz-tabs pg-subtabs" role="tablist" aria-label="Typed answer modes" data-type-tablist>
+              <button type="button" role="tab" id="type-tab-concept" aria-controls="wb-type-panel" aria-selected="true" tabindex="0" class="viz-tab is-on" data-type-mode="concept">Concept</button>
+              <button type="button" role="tab" id="type-tab-code" aria-controls="wb-type-panel" aria-selected="false" tabindex="-1" class="viz-tab" data-type-mode="code">Code</button>
+            </div>
+            <div id="wb-type-panel" role="tabpanel" aria-labelledby="type-tab-concept" data-wb-type-panel>
+              <div class="q" data-wb-type-q>Name the two-word study habit of testing yourself from memory instead of re-reading.</div>
+              <p class="pg-crit" data-wb-type-crit>2 words · case-insensitive</p>
+              <div class="pg-type-row">
+                <label class="entry" data-wb-entry>
+                  <span class="prompt" data-wb-type-prompt hidden>$</span>
+                  <input type="text" placeholder="Two-word term" data-wb-type autocomplete="off" spellcheck="false" />
+                </label>
+                <button type="button" class="btn" data-size="sm" data-wb-type-check>Check</button>
               </div>
-              <div class="viz-stage">
-                <svg viewBox="0 0 320 56" aria-hidden="true">
-                  <rect class="box is-hi" x="6" y="10" width="76" height="32" rx="7" /><text x="44" y="26" dy=".35em" text-anchor="middle">Day 1</text>
-                  <path class="edge is-hi" d="M82 26H120" />
-                  <rect class="box is-hi" x="122" y="10" width="76" height="32" rx="7" /><text x="160" y="26" dy=".35em" text-anchor="middle">Day 7</text>
-                  <path class="edge is-hi" data-study-edge d="M198 26H236" />
-                  <rect class="box is-hi" data-study-box x="238" y="10" width="76" height="32" rx="7" /><text x="276" y="26" dy=".35em" text-anchor="middle">Day 30</text>
-                </svg>
-              </div>
-              <div class="viz-out" data-study-note>Short reviews on Day 1 and Day 7 keep recall strong on Day 30.</div>
+              <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">Accepts valid wordings and trims extra spaces.</p>
             </div>
           </div>
 
-          <div class="cfl pg-wb-card" data-wb-panel="flashcards">
+          <div class="cfl pg-wb-card" id="wb-panel-visual" role="tabpanel" aria-labelledby="wb-tab-visual" data-wb-panel="visual" hidden>
+            <div class="kicker">Interactive visual</div>
+            <div class="q">Compare cramming with spaced review over 30 days.</div>
+            <div class="viz viz-ix">
+              <div class="viz-tabs" role="tablist" aria-label="Study schedules" data-study-tablist>
+                <button type="button" role="tab" id="study-tab-spaced" aria-controls="wb-visual-panel" aria-selected="true" tabindex="0" class="viz-tab is-on" data-study-mode="spaced">Spaced review</button>
+                <button type="button" role="tab" id="study-tab-cram" aria-controls="wb-visual-panel" aria-selected="false" tabindex="-1" class="viz-tab" data-study-mode="cram">Cramming</button>
+              </div>
+              <div class="viz-stage" id="wb-visual-panel" role="tabpanel" aria-labelledby="study-tab-spaced">
+                <svg viewBox="0 0 320 118" aria-hidden="true">
+                  <defs>
+                    <marker id="wb-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M1 1 7 4 1 7z" fill="var(--muted-foreground)" />
+                    </marker>
+                    <marker id="wb-arrow-hi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M1 1 7 4 1 7z" fill="var(--uc)" />
+                    </marker>
+                  </defs>
+                  <rect class="box is-hi" x="6" y="8" width="76" height="30" rx="7" /><text x="44" y="23" dy=".35em" text-anchor="middle">Day 1</text>
+                  <path class="edge is-hi" d="M84 23H118" marker-end="url(#wb-arrow-hi)" />
+                  <rect class="box is-hi" data-study-d7 x="122" y="8" width="76" height="30" rx="7" /><text x="160" y="23" dy=".35em" text-anchor="middle">Day 7</text>
+                  <path class="edge is-hi" data-study-edge d="M200 23H234" marker-end="url(#wb-arrow-hi)" />
+                  <rect class="box is-hi" data-study-box x="238" y="8" width="76" height="30" rx="7" /><text x="276" y="23" dy=".35em" text-anchor="middle">Day 30</text>
+                  <line class="pg-curve-axis" x1="20" y1="54" x2="302" y2="54" stroke-dasharray="3 3" />
+                  <text class="sub" x="20" y="114">Day 1</text>
+                  <text class="sub" x="160" y="114" text-anchor="middle">Day 7</text>
+                  <text class="sub" x="302" y="114" text-anchor="end">Day 30</text>
+                  <path class="pg-curve pg-curve-cram is-dim" data-curve-cram d="M20 56 Q104 94 300 100" />
+                  <path class="pg-curve pg-curve-spaced is-hi" data-curve-spaced d="M20 56 L104 72 L112 56 L196 68 L206 56 L300 63" />
+                </svg>
+              </div>
+              <div class="viz-out" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 keep recall strong on Day 30.</div>
+            </div>
+          </div>
+
+          <div class="cfl pg-wb-card" id="wb-panel-flashcards" role="tabpanel" aria-labelledby="wb-tab-flashcards" data-wb-panel="flashcards" hidden>
             <div class="kicker">Spaced-repetition deck</div>
-            <div class="fc-card" tabindex="0" role="button" aria-label="Flip flashcard" data-fc-card>
+            <div class="fc-card" tabindex="0" role="button" aria-label="Flip flashcard" aria-pressed="false" data-fc-card>
               <div class="fc-inner">
                 <div class="fc-face fc-front">
                   <div class="fc-head">
                     <span class="fc-meta"><i></i>Making ideas stick</span>
-                    <span data-fc-box>Box 2 · 3 days</span>
+                    <span class="fc-stat">
+                      <span class="fc-pips" data-fc-pips aria-hidden="true">
+                        <i class="is-on"></i><i class="is-on"></i><i></i><i></i><i></i>
+                      </span>
+                      <span data-fc-box>Box 2 · 3 days</span>
+                    </span>
                   </div>
-                  <div class="fc-body">Why does reviewing right before you forget beat re-reading immediately?</div>
-                  <div class="fc-tap">Tap card to flip</div>
+                  <div class="fc-body">Explain why reviewing right before you forget beats re-reading immediately.</div>
+                  <div class="fc-tap">Flip card</div>
                 </div>
                 <div class="fc-face fc-back">
                   <div class="fc-head">
                     <span class="fc-meta"><i></i>Answer</span>
-                    <span data-fc-box-back>Box 2 · 3 days</span>
+                    <span class="fc-stat">
+                      <span class="fc-pips" data-fc-pips-back aria-hidden="true">
+                        <i class="is-on"></i><i class="is-on"></i><i></i><i></i><i></i>
+                      </span>
+                      <span data-fc-box-back>Box 2 · 3 days</span>
+                    </span>
                   </div>
                   <div class="fc-body">Effortful retrieval strengthens the memory trace. Easy re-reading builds familiarity without recall.</div>
                   <div class="fc-tap">Rate how well you knew it</div>
                 </div>
               </div>
             </div>
-            <div class="fc-actions">
+            <div class="fc-actions is-pre-flip" data-fc-actions>
               <button type="button" class="btn fc-again" data-variant="outline" data-fc-rate="again">Again <small>Re-queue today</small></button>
               <button type="button" class="btn fc-good" data-fc-rate="good">Got it <small data-fc-next>Next in 7 days</small></button>
             </div>
-            <p class="pg-wb-msg" data-fc-msg>Tap the card to flip it, then rate to advance its Leitner box.</p>
+            <p class="pg-wb-msg" data-fc-msg role="status" aria-live="polite">Flip the card, then rate recall (keys 1 and 2).</p>
           </div>
 
-          <div class="cfl pg-wb-card" data-wb-panel="playground">
+          <div class="cfl pg-wb-card" id="wb-panel-playground" role="tabpanel" aria-labelledby="wb-tab-playground" data-wb-panel="playground" hidden>
             <div class="kicker">Interactive playground</div>
             <div class="viz viz-ix">
-              <div class="viz-tabs" role="tablist" aria-label="Playground examples">
-                <button type="button" role="tab" class="viz-tab is-on" aria-selected="true" data-pg-tab="math">Addition lab</button>
-                <button type="button" role="tab" class="viz-tab" aria-selected="false" data-pg-tab="logic">Logic gates</button>
+              <div class="viz-tabs" role="tablist" aria-label="Playground examples" data-pg-tablist>
+                <button type="button" role="tab" id="pg-tab-math" aria-controls="wb-pg-math" aria-selected="true" tabindex="0" class="viz-tab is-on" data-pg-tab="math">Addition lab</button>
+                <button type="button" role="tab" id="pg-tab-logic" aria-controls="wb-pg-logic" aria-selected="false" tabindex="-1" class="viz-tab" data-pg-tab="logic">Logic gates</button>
               </div>
 
-              <div class="pg-demo-pane" data-pg-demo="math">
+              <div class="pg-demo-pane" id="wb-pg-math" role="tabpanel" aria-labelledby="pg-tab-math" data-pg-demo="math">
                 <div class="viz-stage">
-                  <svg viewBox="0 0 320 74" role="img" aria-label="Stacked addition preview">
-                    <text class="mono" x="184" y="20" text-anchor="end" data-pg-svg-a>47</text>
-                    <text class="mono" x="132" y="39" text-anchor="middle">+</text>
-                    <text class="mono" x="184" y="39" text-anchor="end" data-pg-svg-b>38</text>
-                    <path class="edge" d="M124 47H192" />
-                    <text class="mono" x="184" y="64" text-anchor="end" data-pg-svg-res>?</text>
+                  <svg viewBox="0 0 320 82" role="img" aria-label="Stacked addition preview">
+                    <g data-pg-carry-g>
+                      <circle class="pg-carry-dot" cx="163" cy="14" r="9" />
+                      <text class="mono pg-carry-t" x="163" y="14" dy=".35em" text-anchor="middle">+1</text>
+                    </g>
+                    <text class="mono" x="184" y="32" text-anchor="end" data-pg-svg-a>47</text>
+                    <text class="mono" x="132" y="49" text-anchor="middle">+</text>
+                    <text class="mono" x="184" y="49" text-anchor="end" data-pg-svg-b>38</text>
+                    <path class="edge" d="M124 56H192" />
+                    <text class="mono" x="184" y="73" text-anchor="end" data-pg-svg-res>?</text>
                   </svg>
                 </div>
                 <div class="pg-form">
@@ -338,17 +432,17 @@ import P from '../components/ProductIcon.astro'
                 <div class="pg-verdict" data-pg-math-verdict role="status" aria-live="polite" hidden></div>
               </div>
 
-              <div class="pg-demo-pane" data-pg-demo="logic" hidden>
+              <div class="pg-demo-pane" id="wb-pg-logic" role="tabpanel" aria-labelledby="pg-tab-logic" data-pg-demo="logic" hidden>
                 <div class="viz-stage">
-                  <svg viewBox="0 0 320 78" role="img" aria-label="Interactive logic gate circuit">
+                  <svg viewBox="0 0 320 78" role="group" aria-label="Interactive logic gate circuit">
                     <path class="lg-wire" data-pg-wire-a d="M62 22H122" />
                     <path class="lg-wire" data-pg-wire-b d="M62 56H122" />
                     <path class="lg-wire" data-pg-wire-out d="M198 39H256" />
-                    <g class="lg-in" data-pg-lg-pin="A">
+                    <g class="lg-in" data-pg-lg-pin="A" tabindex="0" role="button" aria-pressed="false" aria-label="Toggle input A">
                       <rect class="box" x="8" y="10" width="54" height="24" rx="6" />
                       <text x="35" y="22" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="A">A: 0</text>
                     </g>
-                    <g class="lg-in" data-pg-lg-pin="B">
+                    <g class="lg-in" data-pg-lg-pin="B" tabindex="0" role="button" aria-pressed="false" aria-label="Toggle input B">
                       <rect class="box" x="8" y="44" width="54" height="24" rx="6" />
                       <text x="35" y="56" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="B">B: 0</text>
                     </g>
@@ -364,8 +458,8 @@ import P from '../components/ProductIcon.astro'
                 </div>
                 <div class="pg-form">
                   <div class="pg-row">
-                    <button type="button" class="viz-toggle" data-pg-lg-in="A" aria-pressed="false">A: 0</button>
-                    <button type="button" class="viz-toggle" data-pg-lg-in="B" aria-pressed="false">B: 0</button>
+                    <button type="button" class="viz-toggle" data-pg-lg-in="A" aria-pressed="false"><i class="pg-toggle-dot" aria-hidden="true"></i><span>A: 0</span></button>
+                    <button type="button" class="viz-toggle" data-pg-lg-in="B" aria-pressed="false"><i class="pg-toggle-dot" aria-hidden="true"></i><span>B: 0</span></button>
                     <label for="wb-pg-gate">Gate</label>
                     <select class="pg-select" id="wb-pg-gate" data-pg-lg-gate aria-label="Gate type">
                       <option value="XOR" selected>XOR</option>
@@ -376,6 +470,15 @@ import P from '../components/ProductIcon.astro'
                   </div>
                 </div>
                 <div class="viz-out" data-pg-lg-out>OUT = (A XOR B) = 0</div>
+                <table class="pg-tt-mini" aria-label="Gate truth table">
+                  <thead><tr><th>A</th><th>B</th><th>OUT</th></tr></thead>
+                  <tbody>
+                    <tr data-tt-row="00"><td>0</td><td>0</td><td data-tt-out="00">0</td></tr>
+                    <tr data-tt-row="01"><td>0</td><td>1</td><td data-tt-out="01">1</td></tr>
+                    <tr data-tt-row="10"><td>1</td><td>0</td><td data-tt-out="10">1</td></tr>
+                    <tr data-tt-row="11"><td>1</td><td>1</td><td data-tt-out="11">0</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -391,23 +494,52 @@ import P from '../components/ProductIcon.astro'
 </Base>
 
 <style>
-  .pg-hero { position: relative; padding: clamp(32px, 5vw, 68px) 0 clamp(24px, 4vw, 48px); overflow: hidden; }
+  .pg-hero { position: relative; padding: clamp(28px, 4.5vw, 56px) 0 clamp(48px, 6.5vw, 84px); overflow: hidden; }
   .pg-dither-wrap {
     position: absolute; inset: 0; pointer-events: none; z-index: 0;
     mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
     -webkit-mask-image: radial-gradient(ellipse 75% 80% at 78% 42%, #000 0%, transparent 74%);
   }
-  #pg-dither { width: 100%; height: 100%; display: block; image-rendering: pixelated; opacity: 0.48; }
+  #pg-dither { width: 100%; height: 100%; display: block; image-rendering: pixelated; opacity: 0.44; }
 
   .pg-hero-grid {
     position: relative; z-index: 1;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
     gap: clamp(32px, 5vw, 72px); align-items: center;
   }
-  .pg-hero-copy h1 { font-size: clamp(40px, 5vw, 62px); line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 22px; }
-  .pg-get { display: grid; gap: 12px; margin-top: 32px; max-width: 500px; }
-  .pg-then { font-size: 14.5px; color: var(--ink-2); }
-  .pg-then q { color: var(--ink); quotes: '"' '"'; }
+  .pg-hero-copy h1 { font-size: clamp(38px, 4.8vw, 60px); line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 18px; }
+  .pg-proof {
+    list-style: none; margin: 16px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .pg-proof li {
+    display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--rule); background: var(--surface);
+    color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+  }
+  .pg-get { display: grid; gap: 12px; margin-top: 24px; max-width: 520px; }
+  .pg-prompt-wrap { display: grid; gap: 6px; }
+  .pg-then-lbl { font-size: 13.5px; color: var(--ink-2); }
+  .pg-prompt-chip {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
+    border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
+  }
+  .pg-prompt-chip q { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); quotes: '"' '"'; }
+  .pg-prompt-copy {
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    height: 30px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--rule); background: var(--well); color: var(--ink);
+    font: 500 12.5px/1 var(--sans); cursor: pointer;
+    transition: background-color var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+  }
+  .pg-prompt-copy:active { transform: scale(0.96); }
+  .pg-prompt-copy .ico-d { display: none; color: var(--dot-text); }
+  .pg-prompt-copy[data-done] .ico-c { display: none; }
+  .pg-prompt-copy[data-done] .ico-d { display: inline-flex; }
+  .pg-prompt-copy[data-done] { border-color: color-mix(in oklab, var(--dot) 45%, var(--rule)); }
+  @media (hover: hover) and (pointer: fine) {
+    .pg-prompt-copy:hover { background: var(--rule); }
+  }
 
   .pg-in { animation: pg-rise var(--duration-slow) var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 65ms); }
   @keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
@@ -426,7 +558,7 @@ import P from '../components/ProductIcon.astro'
   .pg-player-url { font: 500 12px var(--mono); color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pg-live-pill {
     margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 600; color: var(--dot);
+    font-size: 11.5px; font-weight: 600; color: var(--dot-text);
     padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--dot) 12%, transparent);
   }
   .pg-live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); animation: pg-pulse 1.8s ease-in-out 3; }
@@ -443,16 +575,20 @@ import P from '../components/ProductIcon.astro'
   .pg-step-label { font: 500 12px var(--mono); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pg-prog { flex: 1; height: 7px; }
   .pg-reset-mini {
-    border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer; padding: 4px 8px; border-radius: 6px;
+    border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer;
+    min-height: 28px; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
     transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease;
   }
+  .pg-reset-mini[hidden] { display: none; }
   @media (hover: hover) and (pointer: fine) { .pg-reset-mini:hover { color: var(--foreground); background: var(--muted); } }
+  @media (pointer: coarse) { .pg-reset-mini { min-height: 36px; padding: 6px 12px; } }
 
   .pg-panel-body {
-    flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 96px;
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 96px;
   }
-  .pg-player.is-graded .pg-panel-body { padding-bottom: 164px; }
+  .pg-player.is-graded .pg-panel-body, .pg-player.is-probing .pg-panel-body { padding-bottom: 184px; }
   .pg-player.is-done .pg-panel-body { padding-bottom: 24px; }
+  .pg-cloze-tail { white-space: nowrap; }
 
   .pg-slide { display: none; }
   .pg-slide.is-active { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
@@ -461,22 +597,44 @@ import P from '../components/ProductIcon.astro'
   @keyframes pg-card-in { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
 
   .pg-opt-btn { width: 100%; text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
-  .pg-opt-btn:active { transform: scale(0.985); }
+  .pg-opt-btn:not(:disabled):active { transform: scale(0.96); }
   @media (hover: hover) and (pointer: fine) {
-    .pg-opt-btn:not(.is-right):not(.is-wrong):hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
+    .pg-opt-btn:not(:disabled):not(.is-right):not(.is-wrong):hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
   }
   .pg-crit { font-size: 13px; color: var(--muted-foreground); margin: 4px 0 10px; }
 
+  .pg-viz-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; font-size: 12px; color: var(--muted-foreground);
+  }
+  .pg-sel-count {
+    font: 500 11.5px var(--mono); font-variant-numeric: tabular-nums;
+    padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--foreground);
+  }
   .pg-viz-play .pg-cell { cursor: pointer; }
   .pg-viz-play .pg-cell .box { transition: fill var(--duration-quick) ease, stroke var(--duration-quick) ease; }
   .pg-viz-play .pg-cell:focus-visible { outline: none; }
   .pg-viz-play .pg-cell:focus-visible .box { stroke: var(--primary); stroke-width: 2; }
+  .pg-goal-tick { stroke: var(--foreground); stroke-width: 2; stroke-linecap: round; opacity: 0.72; }
 
   .pg-player .viz-stepper button {
-    border: 0; background: none; color: inherit; font: inherit; padding: 3px 9px; cursor: pointer;
-    transition: background-color var(--duration-quick) ease;
+    border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+    min-width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color var(--duration-quick) ease, opacity var(--duration-quick) ease;
   }
-  @media (hover: hover) and (pointer: fine) { .pg-player .viz-stepper button:hover { background: var(--muted); } }
+  .pg-player .viz-stepper button:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) { .pg-player .viz-stepper button:not(:disabled):hover { background: var(--muted); } }
+  @media (pointer: coarse) { .pg-player .viz-stepper button { min-width: 36px; height: 36px; } }
+
+  .pg-kbd-cue {
+    font-size: 11.5px; color: var(--muted-foreground);
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .pg-kbd-cue kbd {
+    font: 500 10.5px/1 var(--mono); padding: 2px 5px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+  }
+  @media (hover: none), (max-width: 640px) { .pg-kbd-cue { display: none; } }
 
   /* Real template.html .done screen inside fixed player */
   .pg-done-slide { text-align: center; padding: 14px 4px 0; }
@@ -498,7 +656,9 @@ import P from '../components/ProductIcon.astro'
     font-size: 14px; background: var(--card); line-height: 1.45;
   }
   .pg-done-recap b { display: block; margin-bottom: 2px; font-weight: 600; }
-  .pg-replay-btn { cursor: pointer; max-width: 400px; width: 100%; height: 42px; }
+  .pg-done-actions { display: flex; gap: 8px; max-width: 400px; margin: 0 auto; }
+  .pg-explore-btn, .pg-replay-btn { flex: 1; height: 42px; cursor: pointer; text-decoration: none; }
+  @media (max-width: 400px) { .pg-done-actions { flex-direction: column-reverse; } }
 
   /* Pinned bottom footer -> expanding .fb overlaps reserved bottom space, 0px outer shift */
   .pg-footer {
@@ -517,33 +677,37 @@ import P from '../components/ProductIcon.astro'
     background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 2px;
     transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
   }
-  .pg-wb-tab:active { transform: scale(0.985); }
+  .pg-wb-tab:active { transform: scale(0.96); }
   .pg-wb-tab strong { font-family: var(--display); font-size: 15.5px; font-weight: 600; }
   .pg-wb-tab span { font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
   .pg-wb-tab.is-on { border-color: var(--ink); background: var(--well); }
   @media (hover: hover) and (pointer: fine) {
     .pg-wb-tab:not(.is-on):hover { border-color: color-mix(in oklab, var(--ink) 35%, var(--rule)); }
   }
+  .pg-wb-mobile-sub { display: none; font-size: 14px; color: var(--ink-2); line-height: 1.45; margin: -6px 0 0; }
 
-  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; height: 540px; }
-  .pg-demo-pane[hidden] { display: none; }
+  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; min-height: 560px; height: 100%; }
+  .pg-demo-pane[hidden], .pg-wb-card[hidden] { display: none; }
   .pg-wb-card {
     position: relative; display: none; max-width: 560px; width: 100%; margin: 0 auto;
-    background: var(--background); border: 1px solid var(--border); border-radius: 16px;
-    padding: 22px; box-shadow: var(--shadow-satellite);
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), var(--shadow-satellite);
   }
+  .pg-g-row { margin-top: 12px; font-size: 13.5px; color: var(--muted-foreground); }
   .pg-g-inline { border: 0; background: none; padding: 0; font: inherit; color: var(--foreground); }
   .pg-g-pop {
     position: absolute; left: 22px; right: 22px; bottom: 54px; z-index: 5;
     padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
-    box-shadow: var(--shadow-satellite); display: grid; gap: 3px; font-size: 13.5px; line-height: 1.45;
+    box-shadow: var(--shadow-satellite); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45;
   }
   .pg-g-pop[hidden] { display: none; }
-  .pg-g-pop strong { font-size: 14px; color: var(--foreground); }
+  .pg-g-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pg-g-head strong { font-size: 14px; color: var(--foreground); }
+  .pg-g-close { width: 28px; height: 28px; padding: 0; }
   .pg-g-pop span { color: var(--muted-foreground); }
   .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease-smooth-out); }
   .pg-wb-opt { width: 100%; text-align: left; cursor: pointer; color: inherit; font-family: inherit; }
-  .pg-wb-msg { margin-top: 14px; min-height: 2.8em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) ease; }
+  .pg-wb-msg { margin-top: 10px; min-height: 2.6em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) ease; }
   .pg-wb-msg.is-ok { color: var(--ok-text); font-weight: 500; }
   .pg-wb-msg.is-no { color: var(--bad-text); font-weight: 500; }
   .pg-link-btn { border: 0; background: none; color: var(--foreground); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; padding: 0 4px; }
@@ -554,7 +718,8 @@ import P from '../components/ProductIcon.astro'
     padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;
     transition: background-color 0.2s, border-color 0.2s;
   }
-  .pg-slots.is-empty::before { content: 'Tap the items below into order'; color: var(--muted-foreground); font-size: 13.5px; padding: 7px 6px; }
+  .slots-empty { margin: 0; color: var(--muted-foreground); font-size: 13.5px; padding: 7px 6px; }
+  .slots-empty[hidden] { display: none; }
   .pg-slots.is-right { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
   .pg-slots.is-wrong { border-style: solid; border-color: var(--bad); background: var(--bad-soft); }
   .pg-order-bank { display: flex; flex-direction: column; gap: 6px; }
@@ -565,7 +730,7 @@ import P from '../components/ProductIcon.astro'
     color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 4%); font-family: inherit;
     transition: background-color var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
   }
-  :global(.pg-ochip:active) { transform: scale(0.99); }
+  :global(.pg-ochip:active) { transform: scale(0.96); }
   :global(.pg-ochip.is-used) { visibility: hidden; pointer-events: none; }
   :global(.pg-ochip .n) {
     flex: none; width: 20px; height: 20px; border-radius: 50%;
@@ -573,6 +738,22 @@ import P from '../components/ProductIcon.astro'
     display: grid; place-items: center; font: 600 11px var(--mono);
   }
   :global(.pg-ochip .tx) { flex: 1; min-width: 0; }
+  :global(.pg-ochip .rm) { color: var(--muted-foreground); font-size: 15px; line-height: 1; padding: 0 2px; }
+
+  .pg-subtabs { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 12px; padding: 4px 6px 0; }
+  .pg-type-row { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+  .pg-type-row .entry { flex: 1; min-width: 0; margin-top: 0; }
+  .pg-type-row .btn { height: auto; min-height: 44px; padding: 0 14px; cursor: pointer; }
+
+  .pg-curve-axis { stroke: var(--border); stroke-width: 1; }
+  .pg-curve { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.2s, stroke 0.2s; }
+  .pg-curve-spaced { stroke: var(--uc); }
+  .pg-curve-cram { stroke: var(--muted-foreground); }
+  .pg-curve.is-dim { opacity: 0.28; }
+  .pg-curve-cram.is-hi { stroke: var(--bad-text); opacity: 1; }
+
+  .pg-carry-dot { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+  .pg-carry-t { fill: var(--ok-text); font-weight: 700; font-size: 10.5px !important; }
 
   /* Real template.html .chips bank for blanks (dashed placeholder preserves layout) */
   .pg-chip-bank { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -583,7 +764,7 @@ import P from '../components/ProductIcon.astro'
     box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
     transition: transform var(--duration-quick) var(--ease-out-quad), border-color var(--duration-quick) ease;
   }
-  .pg-chip:active { transform: scale(0.97); }
+  .pg-chip:active { transform: scale(0.96); }
   .pg-chip.is-used { color: transparent; background: none; box-shadow: none; border-style: dashed; pointer-events: none; }
 
   .pg-wb-card .viz-tab { cursor: pointer; background: transparent; font-family: inherit; }
@@ -591,12 +772,26 @@ import P from '../components/ProductIcon.astro'
 
   @media (max-width: 960px) {
     .pg-hero-grid { grid-template-columns: minmax(0, 1fr); }
-    .pg-wb { grid-template-columns: minmax(0, 1fr); }
-    .pg-wb-stage { min-height: 440px; height: auto; }
+    .pg-dither-wrap {
+      mask-image: radial-gradient(ellipse 85% 48% at 50% 82%, #000 0%, transparent 74%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 48% at 50% 82%, #000 0%, transparent 74%);
+    }
+    #pg-dither { opacity: 0.24; }
+    .pg-wb { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .pg-wb-rail {
+      display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .pg-wb-rail::-webkit-scrollbar { display: none; }
+    .pg-wb-tab { flex: none; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+    .pg-wb-tab strong { font-size: 13.5px; }
+    .pg-wb-tab span { display: none; }
+    .pg-wb-mobile-sub { display: block; }
+    .pg-wb-stage { min-height: 460px; height: auto; }
   }
   @media (max-width: 560px) {
     .pg-player { height: 536px; }
-    .pg-wb-stage { min-height: 440px; height: auto; }
+    .pg-wb-stage { min-height: 460px; height: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pg-in, .pg-slide.is-active, .pg-wb-card.is-on, .pg-live-pill i { animation: none !important; }
@@ -666,14 +861,36 @@ import P from '../components/ProductIcon.astro'
         raf = requestAnimationFrame(frame)
       })
     }
+    window.addEventListener('cfl-theme-change', () => draw(2.2))
     resize(); draw(2.2); loop()
   }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((btn) => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const status = btn.closest('.pg-prompt-wrap')?.querySelector<HTMLElement>('[data-prompt-status]')
+    const labelSpan = btn.querySelector<HTMLElement>('span:last-child')
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copyPrompt ?? '') } catch { return }
+      btn.dataset.done = ''
+      if (labelSpan) labelSpan.textContent = 'Copied'
+      if (status) status.textContent = 'Example prompt copied'
+      clearTimeout(t)
+      t = setTimeout(() => {
+        delete btn.dataset.done
+        if (labelSpan) labelSpan.textContent = 'Copy'
+        if (status) status.textContent = ''
+      }, 1600)
+    })
+  })
 
   // 2) Playable Hero Mini-Lesson
   const player = document.getElementById('pg-hero-player')
   if (player) {
+    type CardPhase = 'idle' | 'probing' | 'graded'
     let slide = 0
-    let graded = false
+    let phase: CardPhase = 'idle'
+    let probedThisCard = false
+    let chTouched = false
     let firstTryOk = 0
     let usedHintThisCard = false
     let sel1: string | null = null
@@ -682,8 +899,11 @@ import P from '../components/ProductIcon.astro'
     let gapVal = 1
 
     const slides = [...player.querySelectorAll<HTMLElement>('[data-slide]')]
+    const panelBody = player.querySelector<HTMLElement>('[data-panel-body]')!
     const stepLabel = player.querySelector<HTMLElement>('[data-step-label]')!
     const progFill = player.querySelector<HTMLElement>('[data-prog-fill]')!
+    const topResetBtn = player.querySelector<HTMLButtonElement>('.pg-reset-mini')!
+    const livePillText = document.querySelector<HTMLElement>('[data-hero-live] span')
     const assistRow = player.querySelector<HTMLElement>('[data-assist-row]')!
     const footer = player.querySelector<HTMLElement>('[data-player-footer]')!
     const fbWrap = player.querySelector<HTMLElement>('[data-fb-wrap]')!
@@ -693,9 +913,26 @@ import P from '../components/ProductIcon.astro'
     const hintLeft = player.querySelector<HTMLElement>('[data-hint-left]')!
     const skipBtn = player.querySelector<HTMLButtonElement>('[data-skip-btn]')!
     const h1Blank = player.querySelector<HTMLElement>('[data-h1-blank]')!
+    const h2Count = player.querySelector<HTMLElement>('[data-h2-count]')!
     const doneAcc = player.querySelector<HTMLElement>('[data-done-acc]')!
-    const okIcon = '<svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>'
-    const noIcon = '<svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>'
+    const okIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M7 12.5 10.5 16 17 9"/></svg>'
+    const noIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>'
+    const bulbIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg>'
+    const closeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+
+    const syncLivePill = () => {
+      if (!livePillText) return
+      if (slide === 3) { livePillText.textContent = 'Completed'; return }
+      const dirty = slide > 0 || phase !== 'idle' || sel1 !== null || sel2.size > 0 || chTouched || usedHintThisCard
+      livePillText.textContent = dirty ? 'Interactive' : 'Try it live'
+    }
+
+    const syncCheckDisabled = () => {
+      if (phase === 'graded') { checkBtn.disabled = false; return }
+      if (slide === 0) checkBtn.disabled = !sel1
+      else if (slide === 1) checkBtn.disabled = sel2.size !== 2
+      else if (slide === 2) checkBtn.disabled = phase === 'probing' ? true : !chTouched
+    }
 
     const calcRecall = () => {
       const gapBonus = gapVal >= 3 && gapVal <= 5 ? 16 : gapVal >= 2 ? 8 : 0
@@ -712,40 +949,109 @@ import P from '../components/ProductIcon.astro'
       player.querySelector<SVGTextElement>('[data-ch-d14-t]')!.textContent = `${d14}%`
       player.querySelector<SVGRectElement>('[data-ch-d7]')!.classList.toggle('is-hi', d7 >= 80)
       player.querySelector<SVGRectElement>('[data-ch-d14]')!.classList.toggle('is-hi', d14 >= 85)
+      const chBar = player.querySelector<SVGRectElement>('[data-ch-bar]')
+      if (chBar) chBar.setAttribute('width', String(Math.round((d14 / 100) * 300)))
+      const decRev = player.querySelector<HTMLButtonElement>('[data-step-btn="reviews:-1"]')
+      const incRev = player.querySelector<HTMLButtonElement>('[data-step-btn="reviews:1"]')
+      const decGap = player.querySelector<HTMLButtonElement>('[data-step-btn="gap:-1"]')
+      const incGap = player.querySelector<HTMLButtonElement>('[data-step-btn="gap:1"]')
+      if (decRev) decRev.disabled = reviewsVal <= 1
+      if (incRev) incRev.disabled = reviewsVal >= 5
+      if (decGap) decGap.disabled = gapVal <= 1
+      if (incGap) incGap.disabled = gapVal >= 7
       const rWord = reviewsVal === 1 ? 'review' : 'reviews'
       const dWord = gapVal === 1 ? 'day' : 'days'
       player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart: ${d14}% day-14 recall`
-      if (slide === 2 && !graded) checkBtn.disabled = false
+      syncCheckDisabled()
+    }
+
+    const clearProbe = () => {
+      if (phase !== 'probing') return
+      phase = 'idle'
+      player.classList.remove('is-probing')
+      footer.classList.remove('is-probe')
+      fbWrap.classList.remove('is-open')
+      assistRow.style.display = ''
+      syncCheckDisabled()
+    }
+
+    const revealAnswer = () => {
+      if (slide === 0) {
+        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = 'forget'
+        player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((b) => {
+          b.disabled = true
+          if (b.dataset.right) b.classList.add('is-right')
+        })
+        h1Blank.classList.remove('is-next', 'is-filled', 'is-wrong')
+        h1Blank.classList.add('is-done')
+        return 'Retrieving an idea right before you forget it builds stronger recall than re-reading.'
+      }
+      if (slide === 1) {
+        player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
+          const i = Number(c.dataset.cell)
+          const rect = c.querySelector('rect')!
+          rect.classList.remove('is-sel', 'is-wrong', 'is-miss')
+          if (i === 1 || i === 2) rect.classList.add('is-right')
+        })
+        h2Count.textContent = '2 / 2 matched'
+        return 'Recall and Space move facts into long-term memory.'
+      }
+      reviewsVal = 3; gapVal = 4; chTouched = true; updateChallenge()
+      return '3 reviews spaced 4 days apart reaches 88% recall on day 14.'
     }
 
     const renderSlide = () => {
       slides.forEach((s, i) => s.classList.toggle('is-active', i === slide))
       const done = slide === 3
       player.classList.toggle('is-done', done)
-      player.classList.remove('is-graded')
+      player.classList.remove('is-graded', 'is-probing')
       footer.style.display = done ? 'none' : ''
       assistRow.style.display = done ? 'none' : ''
+      topResetBtn.hidden = done
       stepLabel.textContent = done ? 'Complete' : `Card ${slide + 1} of 3`
       progFill.style.width = `${done ? 100 : ((slide + 1) / 3) * 100}%`
-      graded = false
+      phase = 'idle'
+      probedThisCard = false
       usedHintThisCard = false
-      footer.classList.remove('is-ok', 'is-no')
+      footer.classList.remove('is-ok', 'is-no', 'is-probe')
       fbWrap.classList.remove('is-open')
       checkBtn.textContent = 'Check'
       hintBtn.disabled = false
       hintLeft.textContent = '1'
       skipBtn.disabled = false
+      panelBody.scrollTop = 0
       if (done) doneAcc.textContent = `${Math.round((firstTryOk / 3) * 100)}%`
-      if (slide === 0) checkBtn.disabled = !sel1
-      if (slide === 1) checkBtn.disabled = sel2.size !== 2
-      if (slide === 2) { updateChallenge(); checkBtn.disabled = false }
+      if (slide === 1) h2Count.textContent = `${sel2.size} / 2 selected`
+      if (slide === 2) updateChallenge()
+      syncCheckDisabled()
+      syncLivePill()
+    }
+
+    const showProbe = (detail: string) => {
+      phase = 'probing'
+      probedThisCard = true
+      player.classList.add('is-probing')
+      assistRow.style.display = 'none'
+      footer.classList.remove('is-ok', 'is-no')
+      footer.classList.add('is-probe')
+      fbBody.innerHTML = `<div class="fb-head"><strong>${bulbIcon} Think again</strong><button type="button" class="btn fb-close" data-variant="ghost" data-fb-close aria-label="Dismiss hint">${closeIcon}</button></div><p>${detail}</p><div class="fb-actions"><button type="button" class="btn fb-reveal" data-variant="outline" data-size="sm" data-fb-reveal>Show answer</button></div>`
+      fbWrap.classList.add('is-open')
+      fbBody.querySelector<HTMLButtonElement>('[data-fb-close]')?.addEventListener('click', clearProbe)
+      fbBody.querySelector<HTMLButtonElement>('[data-fb-reveal]')?.addEventListener('click', () => {
+        showFeedback(false, 'Answer', revealAnswer())
+      })
+      checkBtn.disabled = true
+      syncLivePill()
     }
 
     const showFeedback = (ok: boolean, title: string, detail: string) => {
-      graded = true
-      if (ok && !usedHintThisCard) firstTryOk++
+      phase = 'graded'
+      if (ok && !usedHintThisCard && !probedThisCard) firstTryOk++
+      player.classList.remove('is-probing')
       player.classList.add('is-graded')
+      player.querySelector<HTMLElement>(`[data-h${slide + 1}-hint-box]`)?.classList.remove('is-open')
       assistRow.style.display = 'none'
+      footer.classList.remove('is-probe')
       footer.classList.toggle('is-ok', ok)
       footer.classList.toggle('is-no', !ok)
       const label = ok && usedHintThisCard ? 'Right, with a hint' : title
@@ -753,83 +1059,101 @@ import P from '../components/ProductIcon.astro'
       fbWrap.classList.add('is-open')
       checkBtn.textContent = slide === 2 ? 'Finish' : 'Continue'
       checkBtn.disabled = false
+      syncLivePill()
     }
 
     player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (graded) return
+        if (phase === 'graded' || btn.disabled) return
+        if (phase === 'probing') clearProbe()
         sel1 = btn.dataset.val ?? null
         player.querySelectorAll('[data-h1-opts] button').forEach((b) => b.classList.toggle('is-sel', b === btn))
         player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = sel1 ?? ''
-        h1Blank.classList.remove('is-next')
+        h1Blank.classList.remove('is-next', 'is-wrong')
         h1Blank.classList.add('is-filled')
-        checkBtn.disabled = false
+        syncCheckDisabled()
+        syncLivePill()
       })
     })
 
     player.querySelectorAll<SVGGElement>('.pg-cell').forEach((cell) => {
       const toggle = () => {
-        if (graded) return
+        if (phase === 'graded') return
+        if (phase === 'probing') clearProbe()
         const idx = Number(cell.dataset.cell)
         if (sel2.has(idx)) sel2.delete(idx)
         else if (sel2.size < 2) sel2.add(idx)
         const on = sel2.has(idx)
         cell.setAttribute('aria-pressed', String(on))
-        cell.querySelector('rect')!.classList.toggle('is-sel', on)
-        checkBtn.disabled = sel2.size !== 2
+        const rect = cell.querySelector('rect')!
+        rect.classList.remove('is-wrong', 'is-miss')
+        rect.classList.toggle('is-sel', on)
+        h2Count.textContent = `${sel2.size} / 2 selected`
+        syncCheckDisabled()
+        syncLivePill()
       }
       cell.addEventListener('click', toggle)
-      cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } })
+      cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle() } })
     })
 
     player.querySelectorAll<HTMLButtonElement>('[data-step-btn]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (graded) return
+        if (phase === 'graded') return
         const [field, deltaStr] = (btn.dataset.stepBtn ?? '').split(':')
         const delta = Number(deltaStr)
         if (field === 'reviews') reviewsVal = Math.max(1, Math.min(5, reviewsVal + delta))
         if (field === 'gap') gapVal = Math.max(1, Math.min(7, gapVal + delta))
+        chTouched = true
+        if (phase === 'probing') clearProbe()
         updateChallenge()
+        syncLivePill()
       })
     })
 
     hintBtn.addEventListener('click', () => {
       usedHintThisCard = true
       const box = player.querySelector<HTMLElement>(`[data-h${slide + 1}-hint-box]`)
-      if (box) box.classList.add('is-open')
+      if (box) {
+        box.classList.add('is-open')
+        requestAnimationFrame(() => { panelBody.scrollTop = panelBody.scrollHeight })
+      }
       hintBtn.disabled = true
       hintLeft.textContent = '0'
+      syncLivePill()
     })
 
     skipBtn.addEventListener('click', () => {
-      if (slide === 0) {
-        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = 'forget'
-        h1Blank.classList.remove('is-next', 'is-filled')
-        h1Blank.classList.add('is-done')
-        showFeedback(false, 'Skipped', 'Reviewing right before you forget builds stronger recall than re-reading.')
-      }
-      if (slide === 1) {
-        player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
-          const i = Number(c.dataset.cell)
-          c.querySelector('rect')!.classList.toggle('is-right', i === 1 || i === 2)
-        })
-        showFeedback(false, 'Skipped', 'Active recall and spaced reviews move facts into long-term memory.')
-      }
-      if (slide === 2) {
-        reviewsVal = 3; gapVal = 4; updateChallenge()
-        showFeedback(false, 'Skipped', '3 reviews spaced 4 days apart reaches 88% recall on day 14.')
-      }
+      showFeedback(false, 'Skipped', revealAnswer())
     })
 
     checkBtn.addEventListener('click', () => {
-      if (graded) {
+      if (phase === 'graded') {
         slide = Math.min(3, slide + 1)
         renderSlide()
         return
       }
       if (slide === 0) {
         const ok = sel1 === 'forget'
+        if (!ok && !probedThisCard) {
+          const pickedBtn = player.querySelector<HTMLButtonElement>(`[data-h1-opts] button[data-val="${sel1}"]`)
+          if (pickedBtn) {
+            pickedBtn.disabled = true
+            pickedBtn.classList.remove('is-sel')
+            pickedBtn.classList.add('is-wrong')
+          }
+          const wrongChoice = sel1
+          sel1 = null
+          player.querySelector<HTMLElement>('[data-h1-blank-text]')!.innerHTML = '&nbsp;'
+          h1Blank.classList.remove('is-filled')
+          h1Blank.classList.add('is-next')
+          const tip = wrongChoice === 'highlight'
+            ? 'Highlighting feels fluent, yet passive review skips effortful memory retrieval.'
+            : 'Re-reading adds familiarity without forcing your brain to pull the answer back.'
+          showProbe(tip)
+          return
+        }
         player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((b) => {
+          b.disabled = true
           if (b.dataset.right) b.classList.add('is-right')
           else if (b.classList.contains('is-sel')) b.classList.add('is-wrong')
         })
@@ -838,26 +1162,65 @@ import P from '../components/ProductIcon.astro'
         showFeedback(ok, ok ? 'Right' : 'Not quite', 'Retrieving an idea right before you forget it builds stronger recall than re-reading.')
       } else if (slide === 1) {
         const ok = sel2.has(1) && sel2.has(2) && sel2.size === 2
+        if (!ok && !probedThisCard) {
+          player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
+            const i = Number(c.dataset.cell)
+            if (sel2.has(i) && i !== 1 && i !== 2) c.querySelector('rect')!.classList.add('is-wrong')
+          })
+          showProbe('Skimming, cramming, and copying are passive. Keep or pick active habits instead.')
+          return
+        }
         player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
           const i = Number(c.dataset.cell)
-          c.querySelector('rect')!.classList.toggle('is-right', i === 1 || i === 2)
+          const rect = c.querySelector('rect')!
+          rect.classList.remove('is-sel', 'is-wrong', 'is-miss')
+          if (sel2.has(i) && (i === 1 || i === 2)) rect.classList.add('is-right')
+          else if (sel2.has(i)) rect.classList.add('is-wrong')
+          else if (i === 1 || i === 2) rect.classList.add('is-miss')
         })
+        const matched = [...sel2].filter((i) => i === 1 || i === 2).length
+        h2Count.textContent = `${matched} / 2 matched`
         showFeedback(ok, ok ? 'Right' : 'Not quite', 'Recall and Space beat passive skimming, copying, or cramming.')
       } else if (slide === 2) {
         const { d14 } = calcRecall()
         const ok = d14 >= 85
+        if (!ok && !probedThisCard) {
+          showProbe('Not at 85% yet. Raise reviews to at least 3 and space them 3 to 5 days apart.')
+          return
+        }
         showFeedback(ok, ok ? 'Right' : 'Keep adjusting', ok ? 'Spreading 3 or more reviews across two weeks keeps day-14 recall above 85%.' : 'Increase reviews to at least 3 and space them 3 to 5 days apart.')
+      }
+    })
+
+    player.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || slide === 3) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return
+      if (e.key >= '1' && e.key <= '3' && slide === 0 && phase !== 'graded') {
+        const opt = player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button')[Number(e.key) - 1]
+        if (opt && !opt.disabled) { e.preventDefault(); opt.click() }
+      } else if ((e.key === 'h' || e.key === 'H') && phase !== 'graded' && !hintBtn.disabled) {
+        e.preventDefault(); hintBtn.click()
+      } else if (e.key === 'Enter' && !checkBtn.disabled) {
+        if (target?.closest('[data-check-btn], [data-hint-btn], [data-skip-btn], [data-reset-lesson], [data-fb-close], [data-fb-reveal], .viz-stepper button, .pg-cell, a')) return
+        e.preventDefault(); checkBtn.click()
       }
     })
 
     player.querySelectorAll('[data-reset-lesson]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        slide = 0; firstTryOk = 0; sel1 = null; sel2.clear(); reviewsVal = 1; gapVal = 1
+        slide = 0; firstTryOk = 0; sel1 = null; sel2.clear(); reviewsVal = 1; gapVal = 1; chTouched = false
         player.querySelector<HTMLElement>('[data-h1-blank-text]')!.innerHTML = '&nbsp;'
         h1Blank.classList.remove('is-filled', 'is-done', 'is-wrong')
         h1Blank.classList.add('is-next')
-        player.querySelectorAll('[data-h1-opts] button').forEach((b) => b.classList.remove('is-sel', 'is-right', 'is-wrong'))
-        player.querySelectorAll('.pg-cell rect').forEach((r) => r.classList.remove('is-sel', 'is-right'))
+        player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((b) => {
+          b.disabled = false
+          b.classList.remove('is-sel', 'is-right', 'is-wrong')
+        })
+        player.querySelectorAll('.pg-cell').forEach((c) => {
+          c.setAttribute('aria-pressed', 'false')
+          c.querySelector('rect')!.classList.remove('is-sel', 'is-right', 'is-wrong', 'is-miss')
+        })
         player.querySelectorAll('[data-h1-hint-box], [data-h2-hint-box], [data-h3-hint-box]').forEach((b) => b.classList.remove('is-open'))
         renderSlide()
       })
@@ -868,22 +1231,51 @@ import P from '../components/ProductIcon.astro'
   // 3) Interactive Workbench
   const wb = document.getElementById('pg-workbench')
   if (wb) {
-    wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const id = tab.dataset.wbTab
-        wb.querySelectorAll('[data-wb-tab]').forEach((t) => {
+    const bindTablist = (tablist: HTMLElement | null, onSelect: (tab: HTMLButtonElement) => void) => {
+      if (!tablist) return
+      const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+      const activate = (tab: HTMLButtonElement, moveFocus = false) => {
+        tabs.forEach((t) => {
           const on = t === tab
           t.classList.toggle('is-on', on)
           t.setAttribute('aria-selected', String(on))
+          t.tabIndex = on ? 0 : -1
         })
-        wb.querySelectorAll('[data-wb-panel]').forEach((p) => p.classList.toggle('is-on', (p as HTMLElement).dataset.wbPanel === id))
+        if (moveFocus) tab.focus()
+        onSelect(tab)
+      }
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => activate(tab))
+        tab.addEventListener('keydown', (e) => {
+          let next = -1
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length
+          else if (e.key === 'Home') next = 0
+          else if (e.key === 'End') next = tabs.length - 1
+          if (next < 0) return
+          e.preventDefault()
+          activate(tabs[next], true)
+        })
       })
+    }
+
+    const mobileSub = wb.querySelector<HTMLElement>('[data-wb-mobile-sub]')
+    bindTablist(wb.querySelector('[data-wb-tablist]'), (tab) => {
+      const id = tab.dataset.wbTab
+      wb.querySelectorAll<HTMLElement>('[data-wb-panel]').forEach((p) => {
+        const on = p.dataset.wbPanel === id
+        p.classList.toggle('is-on', on)
+        p.hidden = !on
+      })
+      if (mobileSub && tab.dataset.sub) mobileSub.textContent = tab.dataset.sub
     })
 
-    wb.querySelectorAll<HTMLButtonElement>('[data-wb-mcq]').forEach((btn) => {
+    const mcqPanel = wb.querySelector<HTMLElement>('#wb-panel-mcq')
+    const mcqOpts = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-mcq]')]
+    mcqOpts.forEach((btn) => {
       btn.addEventListener('click', () => {
         const ok = btn.dataset.wbMcq === 'right'
-        wb.querySelectorAll<HTMLButtonElement>('[data-wb-mcq]').forEach((b) => {
+        mcqOpts.forEach((b) => {
           b.classList.toggle('is-right', b.dataset.wbMcq === 'right')
           b.classList.toggle('is-wrong', b === btn && !ok)
         })
@@ -892,35 +1284,90 @@ import P from '../components/ProductIcon.astro'
         msg.classList.toggle('is-no', !ok)
         msg.textContent = ok
           ? 'Right. Re-reading creates familiarity, which feels like mastery until you test yourself.'
-          : 'Not quite. Recognition feels fluent while reading, but only retrieval builds recall.'
+          : 'Not quite. Familiarity during reading fades fast unless you pull the answer from memory.'
       })
     })
+    mcqPanel?.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key >= '1' && e.key <= '3') {
+        const opt = mcqOpts[Number(e.key) - 1]
+        if (opt) { e.preventDefault(); opt.click() }
+      }
+    })
 
-    // Order (real template.html .slots + .chip .n)
+    const gToggle = wb.querySelector<HTMLButtonElement>('[data-g-toggle]')
+    const gPop = wb.querySelector<HTMLElement>('[data-g-pop]')
+    const gClose = wb.querySelector<HTMLButtonElement>('[data-g-close]')
+    const setGlossaryOpen = (open: boolean, returnFocus = false) => {
+      if (!gPop || !gToggle) return
+      gPop.hidden = !open
+      gToggle.setAttribute('aria-expanded', String(open))
+      gToggle.classList.toggle('is-active', open)
+      if (!open && returnFocus) gToggle.focus()
+    }
+    gToggle?.addEventListener('click', () => {
+      if (!gPop) return
+      setGlossaryOpen(Boolean(gPop.hidden))
+    })
+    gClose?.addEventListener('click', () => setGlossaryOpen(false, true))
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && gPop && !gPop.hidden) setGlossaryOpen(false, true)
+    })
+    document.addEventListener('click', (e) => {
+      if (!gPop || gPop.hidden) return
+      const target = e.target as HTMLElement | null
+      if (target && !target.closest('[data-g-pop], [data-g-toggle]')) setGlossaryOpen(false)
+    })
+
     const picked: string[] = []
     const slotsEl = wb.querySelector<HTMLElement>('[data-order-slots]')!
+    const orderEmpty = wb.querySelector<HTMLElement>('[data-order-empty]')!
     const orderMsg = wb.querySelector<HTMLElement>('[data-order-msg]')!
+    const orderText = orderMsg.firstElementChild as HTMLElement
     const expected = ['Learn one concept', 'Test yourself without notes', 'Review again before forgetting']
     const syncOrder = () => {
+      slotsEl.querySelectorAll('.is-placed').forEach((el) => el.remove())
+      orderEmpty.hidden = picked.length > 0
       slotsEl.classList.toggle('is-empty', picked.length === 0)
-      slotsEl.innerHTML = picked.map((txt, i) => `<div class="pg-ochip"><span class="n">${i + 1}</span><span class="tx">${txt}</span></div>`).join('')
+      picked.forEach((txt, i) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'pg-ochip is-placed'
+        b.dataset.placedIdx = String(i)
+        b.setAttribute('aria-label', `Remove ${txt}`)
+        b.innerHTML = `<span class="n">${i + 1}</span><span class="tx">${txt}</span><span class="rm" aria-hidden="true">×</span>`
+        slotsEl.appendChild(b)
+      })
       if (picked.length === 3) {
         const ok = picked.every((v, i) => v === expected[i])
         slotsEl.classList.toggle('is-right', ok)
         slotsEl.classList.toggle('is-wrong', !ok)
         orderMsg.classList.toggle('is-ok', ok)
         orderMsg.classList.toggle('is-no', !ok)
-        orderMsg.firstChild!.textContent = ok
-          ? 'Right! Learn one concept, test yourself without notes, then review before forgetting. '
+        orderText.textContent = ok
+          ? 'Right. Learn one concept, test yourself without notes, then review before forgetting. '
           : 'Not quite. Start with one concept, test yourself, then review before it fades. '
       } else {
         slotsEl.classList.remove('is-right', 'is-wrong')
         orderMsg.classList.remove('is-ok', 'is-no')
+        orderText.textContent = 'Choose steps in order. '
       }
     }
+    slotsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-placed-idx]')
+      if (!btn) return
+      const idx = Number(btn.dataset.placedIdx)
+      const [removed] = picked.splice(idx, 1)
+      if (removed) {
+        wb.querySelectorAll<HTMLButtonElement>('[data-order-bank] button').forEach((c) => {
+          if (c.dataset.chip === removed) c.classList.remove('is-used')
+        })
+      }
+      syncOrder()
+    })
     wb.querySelectorAll<HTMLButtonElement>('[data-order-bank] button').forEach((chip) => {
       chip.addEventListener('click', () => {
-        if (picked.length >= 3) return
+        if (picked.length >= 3 || chip.classList.contains('is-used')) return
         picked.push(chip.dataset.chip!)
         chip.classList.add('is-used')
         syncOrder()
@@ -929,107 +1376,152 @@ import P from '../components/ProductIcon.astro'
     wb.querySelector('[data-order-reset]')?.addEventListener('click', () => {
       picked.length = 0
       wb.querySelectorAll('[data-order-bank] button').forEach((c) => c.classList.remove('is-used'))
-      orderMsg.classList.remove('is-ok', 'is-no')
-      orderMsg.firstChild!.textContent = 'Tap chips in order. '
       syncOrder()
     })
 
-    // Fill the blanks (real p.cloze + .blank.slot)
-    const bFilled: string[] = []
-    const bSlots = wb.querySelectorAll<HTMLElement>('[data-wb-b]')
+    const bFilled: [string | null, string | null] = [null, null]
+    const bSlots = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-b]')]
     const bMsg = wb.querySelector<HTMLElement>('[data-blanks-msg]')
+    const bText = bMsg?.firstElementChild as HTMLElement | null
+    const validBlankWords = new Set(['rises', 'increases'])
     const syncBlanks = () => {
+      const filledCount = bFilled.filter((v) => v !== null).length
+      const nextEmpty = bFilled.findIndex((v) => v === null)
+      const graded = filledCount === 2
+      const ok = graded && validBlankWords.has(bFilled[0]!) && validBlankWords.has(bFilled[1]!) && bFilled[0] !== bFilled[1]
       bSlots.forEach((slot, i) => {
         const val = bFilled[i]
-        slot.innerHTML = val ? val : '&nbsp;'
-        slot.classList.toggle('is-next', i === bFilled.length)
-        slot.classList.toggle('is-filled', Boolean(val) && bFilled.length < 2)
-        const gradedBlanks = bFilled.length === 2
-        const rightHere = gradedBlanks && ((i === 0 && val === 'rises') || (i === 1 && val === 'increases'))
-        slot.classList.toggle('is-done', rightHere)
-        slot.classList.toggle('is-wrong', gradedBlanks && !rightHere)
+        slot.innerHTML = val ?? '&nbsp;'
+        slot.classList.toggle('is-next', i === nextEmpty)
+        slot.classList.toggle('is-filled', Boolean(val) && !graded)
+        const rightSlot = ok || (graded && val !== null && validBlankWords.has(val) && bFilled.indexOf(val) === i)
+        slot.classList.toggle('is-done', rightSlot)
+        slot.classList.toggle('is-wrong', graded && !rightSlot)
+        slot.setAttribute('aria-label', val ? `Clear blank ${i + 1}: ${val}` : `Blank ${i + 1}`)
       })
-      if (bMsg && bFilled.length === 2) {
-        const ok = bFilled[0] === 'rises' && bFilled[1] === 'increases'
-        bMsg.classList.toggle('is-ok', ok)
-        bMsg.classList.toggle('is-no', !ok)
-        bMsg.firstChild!.textContent = ok
-          ? 'Right! Higher demand against fixed supply pushes prices up. '
-          : 'Not quite. When demand rises and supply stays fixed, price increases. '
+      if (bMsg && bText) {
+        if (graded) {
+          bMsg.classList.toggle('is-ok', ok)
+          bMsg.classList.toggle('is-no', !ok)
+          bText.textContent = ok
+            ? 'Right. Higher demand against fixed supply pushes prices up. '
+            : 'Not quite. When demand rises and supply stays fixed, price increases. '
+        } else {
+          bMsg.classList.remove('is-ok', 'is-no')
+          bText.textContent = 'Choose two chips below to fill the blanks. '
+        }
       }
     }
+    bSlots.forEach((slot, i) => {
+      slot.addEventListener('click', () => {
+        const cur = bFilled[i]
+        if (!cur) return
+        bFilled[i] = null
+        wb.querySelectorAll<HTMLButtonElement>('[data-blanks-bank] button').forEach((c) => {
+          if (c.dataset.bchip === cur) c.classList.remove('is-used')
+        })
+        syncBlanks()
+      })
+    })
     wb.querySelectorAll<HTMLButtonElement>('[data-blanks-bank] button').forEach((chip) => {
       chip.addEventListener('click', () => {
-        if (bFilled.length >= 2) return
-        bFilled.push(chip.dataset.bchip!)
+        const emptyIdx = bFilled.findIndex((v) => v === null)
+        if (emptyIdx < 0 || chip.classList.contains('is-used')) return
+        bFilled[emptyIdx] = chip.dataset.bchip!
         chip.classList.add('is-used')
         syncBlanks()
       })
     })
     wb.querySelector('[data-blanks-reset]')?.addEventListener('click', () => {
-      bFilled.length = 0
+      bFilled[0] = null; bFilled[1] = null
       wb.querySelectorAll('[data-blanks-bank] button').forEach((c) => c.classList.remove('is-used'))
-      bMsg?.classList.remove('is-ok', 'is-no')
-      if (bMsg?.firstChild) bMsg.firstChild.textContent = 'Tap chips to fill the two blanks. '
       syncBlanks()
     })
 
-    // Typed answer (real .entry + .entry.is-right)
+    let typeMode: 'concept' | 'code' = 'concept'
+    const typePanel = wb.querySelector<HTMLElement>('[data-wb-type-panel]')
+    const typeQ = wb.querySelector<HTMLElement>('[data-wb-type-q]')
+    const typeCrit = wb.querySelector<HTMLElement>('[data-wb-type-crit]')
+    const typePrompt = wb.querySelector<HTMLElement>('[data-wb-type-prompt]')
     const entryEl = wb.querySelector<HTMLElement>('[data-wb-entry]')
     const typeInput = wb.querySelector<HTMLInputElement>('[data-wb-type]')
     const typeMsg = wb.querySelector<HTMLElement>('[data-wb-type-msg]')
-    typeInput?.addEventListener('input', () => {
-      const val = typeInput.value.trim().toLowerCase().replace(/\s+/g, ' ')
-      if (!val) {
+    const resetTypeFeedback = () => {
+      entryEl?.classList.remove('is-right', 'is-wrong')
+      typeMsg?.classList.remove('is-ok', 'is-no')
+      if (typeMsg) {
+        typeMsg.textContent = typeMode === 'code'
+          ? 'Leading $ is optional. Spacing is normalized.'
+          : 'Accepts valid wordings and trims extra spaces.'
+      }
+    }
+    const checkType = () => {
+      if (!typeInput || !typeMsg) return
+      const raw = typeInput.value.trim().toLowerCase().replace(/\s+/g, ' ')
+      const clean = typeMode === 'code' ? raw.replace(/^\$\s*/, '') : raw
+      if (!clean) {
         entryEl?.classList.remove('is-right')
-        typeMsg!.classList.remove('is-ok', 'is-no')
-        typeMsg!.textContent = 'Accepts every valid wording automatically.'
+        entryEl?.classList.add('is-wrong')
+        typeMsg.classList.remove('is-ok')
+        typeMsg.classList.add('is-no')
+        typeMsg.textContent = typeMode === 'code' ? 'Enter a git command first.' : 'Enter an answer first.'
         return
       }
-      const ok = val === 'active recall' || val === 'retrieval practice'
+      const ok = typeMode === 'code'
+        ? clean === 'git status' || clean === 'git status -s'
+        : clean === 'active recall' || clean === 'retrieval practice'
       entryEl?.classList.toggle('is-right', ok)
-      typeMsg!.classList.toggle('is-ok', ok)
-      typeMsg!.classList.toggle('is-no', false)
-      typeMsg!.textContent = ok ? 'Accepted! Exact concept matched.' : 'Keep typing: try "active recall".'
+      entryEl?.classList.toggle('is-wrong', !ok)
+      typeMsg.classList.toggle('is-ok', ok)
+      typeMsg.classList.toggle('is-no', !ok)
+      typeMsg.textContent = ok
+        ? (typeMode === 'code' ? 'Right. git status lists modified and untracked files.' : 'Accepted. Exact concept matched.')
+        : (typeMode === 'code' ? 'Not quite. Expect git status.' : 'Not quite. Hint: pulling memory out is active recall.')
+    }
+    bindTablist(wb.querySelector('[data-type-tablist]'), (tab) => {
+      typeMode = (tab.dataset.typeMode as 'concept' | 'code') ?? 'concept'
+      typePanel?.setAttribute('aria-labelledby', tab.id)
+      const isCode = typeMode === 'code'
+      if (typeQ) {
+        typeQ.textContent = isCode
+          ? 'Write the git command that lists modified and untracked files in your working tree.'
+          : 'Name the two-word study habit of testing yourself from memory instead of re-reading.'
+      }
+      if (typeCrit) typeCrit.textContent = isCode ? 'Shell command · leading $ optional' : '2 words · case-insensitive'
+      if (typePrompt) typePrompt.hidden = !isCode
+      entryEl?.classList.toggle('code', isCode)
+      if (typeInput) {
+        typeInput.value = ''
+        typeInput.placeholder = isCode ? 'git ...' : 'Two-word term'
+      }
+      resetTypeFeedback()
+    })
+    typeInput?.addEventListener('input', resetTypeFeedback)
+    typeInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkType() } })
+    wb.querySelector('[data-wb-type-check]')?.addEventListener('click', checkType)
+
+    const visualPanel = wb.querySelector<HTMLElement>('#wb-visual-panel')
+    bindTablist(wb.querySelector('[data-study-tablist]'), (btn) => {
+      const cram = btn.dataset.studyMode === 'cram'
+      visualPanel?.setAttribute('aria-labelledby', btn.id)
+      const edge = wb.querySelector('[data-study-edge]')
+      edge?.classList.toggle('is-hi', !cram)
+      edge?.setAttribute('marker-end', cram ? 'url(#wb-arrow)' : 'url(#wb-arrow-hi)')
+      wb.querySelector('[data-study-d7]')?.classList.toggle('is-hi', !cram)
+      wb.querySelector('[data-study-box]')?.classList.toggle('is-hi', !cram)
+      wb.querySelector('[data-study-box]')?.classList.toggle('soft', cram)
+      wb.querySelector('[data-curve-spaced]')?.classList.toggle('is-hi', !cram)
+      wb.querySelector('[data-curve-spaced]')?.classList.toggle('is-dim', cram)
+      wb.querySelector('[data-curve-cram]')?.classList.toggle('is-hi', cram)
+      wb.querySelector('[data-curve-cram]')?.classList.toggle('is-dim', !cram)
+      wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
+        ? 'Cramming holds on Day 1, then drops sharply before Day 30.'
+        : 'Short reviews on Day 1 and Day 7 keep recall strong on Day 30.'
     })
 
-    wb.querySelectorAll<HTMLButtonElement>('[data-study-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cram = btn.dataset.studyMode === 'cram'
-        wb.querySelectorAll('[data-study-mode]').forEach((b) => b.classList.toggle('is-on', b === btn))
-        wb.querySelector('[data-study-edge]')?.classList.toggle('is-hi', !cram)
-        wb.querySelector('[data-study-box]')?.classList.toggle('is-hi', !cram)
-        wb.querySelector('[data-study-box]')?.classList.toggle('soft', cram)
-        wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
-          ? 'Cramming holds on Day 1, then fades before Day 30.'
-          : 'Short reviews on Day 1 and Day 7 keep recall strong on Day 30.'
-      })
-    })
-
-    // Inline glossary popover in MCQ workbench card
-    const gToggle = wb.querySelector<HTMLButtonElement>('[data-g-toggle]')
-    const gPop = wb.querySelector<HTMLElement>('[data-g-pop]')
-    gToggle?.addEventListener('click', () => {
-      if (!gPop) return
-      const open = Boolean(gPop.hidden)
-      gPop.hidden = !open
-      gToggle.setAttribute('aria-expanded', String(open))
-      gToggle.classList.toggle('is-active', open)
-    })
-
-    // Playground workbench mini-demos (custom addition + live logic gate)
-    const pgTabs = wb.querySelectorAll<HTMLButtonElement>('[data-pg-tab]')
-    const pgPanes = wb.querySelectorAll<HTMLElement>('[data-pg-demo]')
-    pgTabs.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.pgTab
-        pgTabs.forEach((b) => {
-          const on = b === btn
-          b.classList.toggle('is-on', on)
-          b.setAttribute('aria-selected', String(on))
-        })
-        pgPanes.forEach((p) => { p.hidden = p.dataset.pgDemo !== mode })
-      })
+    bindTablist(wb.querySelector('[data-pg-tablist]'), (btn) => {
+      const mode = btn.dataset.pgTab
+      wb.querySelectorAll<HTMLElement>('[data-pg-demo]').forEach((p) => { p.hidden = p.dataset.pgDemo !== mode })
     })
 
     const pgInA = wb.querySelector<HTMLInputElement>('[data-pg-a]')
@@ -1038,11 +1530,18 @@ import P from '../components/ProductIcon.astro'
     const pgSvgA = wb.querySelector<SVGTextElement>('[data-pg-svg-a]')
     const pgSvgB = wb.querySelector<SVGTextElement>('[data-pg-svg-b]')
     const pgSvgRes = wb.querySelector<SVGTextElement>('[data-pg-svg-res]')
+    const pgCarryG = wb.querySelector<SVGGElement>('[data-pg-carry-g]')
     const pgVerdict = wb.querySelector<HTMLElement>('[data-pg-math-verdict]')
     const syncPgMath = (resText = '?') => {
-      if (pgSvgA && pgInA) pgSvgA.textContent = pgInA.value.trim() || '0'
-      if (pgSvgB && pgInB) pgSvgB.textContent = pgInB.value.trim() || '0'
+      const aStr = pgInA?.value.trim() || '0'
+      const bStr = pgInB?.value.trim() || '0'
+      if (pgSvgA) pgSvgA.textContent = aStr
+      if (pgSvgB) pgSvgB.textContent = bStr
       if (pgSvgRes) pgSvgRes.textContent = resText
+      if (pgCarryG) {
+        const hasCarry = /^\d+$/.test(aStr) && /^\d+$/.test(bStr) && ((Number(aStr) % 10) + (Number(bStr) % 10) >= 10)
+        pgCarryG.toggleAttribute('hidden', !hasCarry)
+      }
     }
     const clearPgVerdict = () => {
       if (!pgVerdict) return
@@ -1063,7 +1562,7 @@ import P from '../components/ProductIcon.astro'
       if (!/^-?\d+$/.test(ansStr)) {
         pgVerdict.hidden = false
         pgVerdict.className = 'pg-verdict is-no'
-        pgVerdict.innerHTML = '<strong>Enter an integer answer</strong><p>Type your sum, then click Check.</p>'
+        pgVerdict.innerHTML = '<strong>Enter an integer answer</strong><p>Enter a whole number as your sum.</p>'
         return
       }
       const got = Number(ansStr)
@@ -1071,12 +1570,12 @@ import P from '../components/ProductIcon.astro'
         syncPgMath(String(expected))
         pgVerdict.hidden = false
         pgVerdict.className = 'pg-verdict is-ok'
-        pgVerdict.innerHTML = `<strong>Right!</strong><p>${a} + ${b} = ${expected}.</p>`
+        pgVerdict.innerHTML = `<strong>Right</strong><p>${a} + ${b} = ${expected}.</p>`
       } else {
         syncPgMath('?')
         const onesCarry = (a % 10) + (b % 10) >= 10
         const detail = onesCarry && got === expected - 10
-          ? `Close — ones add to ${(a % 10) + (b % 10)}, so carry 1 into the tens place.`
+          ? `Ones add to ${(a % 10) + (b % 10)}, so carry 1 into the tens place.`
           : `Expected ${a} + ${b} = ${expected}.`
         pgVerdict.hidden = false
         pgVerdict.className = 'pg-verdict is-no'
@@ -1088,6 +1587,7 @@ import P from '../components/ProductIcon.astro'
     pgInAns?.addEventListener('input', () => { syncPgMath('?'); clearPgVerdict() })
     pgInAns?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkPgMath() } })
     wb.querySelector('[data-pg-check]')?.addEventListener('click', checkPgMath)
+    syncPgMath('?')
 
     const lgState = { A: 0, B: 0, gate: 'XOR' }
     const lgGateFns: Record<string, (a: number, b: number) => number> = {
@@ -1097,19 +1597,23 @@ import P from '../components/ProductIcon.astro'
       NAND: (a, b) => (a & b ? 0 : 1),
     }
     const syncPgLogic = () => {
-      const out = (lgGateFns[lgState.gate] ?? lgGateFns.XOR)(lgState.A, lgState.B)
+      const fn = lgGateFns[lgState.gate] ?? lgGateFns.XOR
+      const out = fn(lgState.A, lgState.B)
       wb.querySelector('[data-pg-wire-a]')?.classList.toggle('is-hi', lgState.A === 1)
       wb.querySelector('[data-pg-wire-b]')?.classList.toggle('is-hi', lgState.B === 1)
       wb.querySelector('[data-pg-wire-out]')?.classList.toggle('is-hi', out === 1)
       for (const pin of ['A', 'B'] as const) {
         const val = lgState[pin]
-        wb.querySelector(`[data-pg-lg-pin="${pin}"]`)?.classList.toggle('is-hi', val === 1)
+        const pinEl = wb.querySelector(`[data-pg-lg-pin="${pin}"]`)
+        pinEl?.classList.toggle('is-hi', val === 1)
+        pinEl?.setAttribute('aria-pressed', String(val === 1))
         const pt = wb.querySelector(`[data-pg-lg-pin-t="${pin}"]`)
         if (pt) pt.textContent = `${pin}: ${val}`
         const btn = wb.querySelector<HTMLButtonElement>(`[data-pg-lg-in="${pin}"]`)
         if (btn) {
           btn.setAttribute('aria-pressed', String(val === 1))
-          btn.textContent = `${pin}: ${val}`
+          const lbl = btn.querySelector('span')
+          if (lbl) lbl.textContent = `${pin}: ${val}`
         }
       }
       const gateTxt = wb.querySelector('[data-pg-lg-gate-txt]')
@@ -1119,21 +1623,39 @@ import P from '../components/ProductIcon.astro'
       if (outSvgT) outSvgT.textContent = `OUT: ${out}`
       const outBar = wb.querySelector('[data-pg-lg-out]')
       if (outBar) outBar.textContent = `OUT = (A ${lgState.gate} B) = ${out}`
+      for (const a of [0, 1]) {
+        for (const b of [0, 1]) {
+          const key = `${a}${b}`
+          const cell = wb.querySelector(`[data-tt-out="${key}"]`)
+          if (cell) cell.textContent = String(fn(a, b))
+          wb.querySelector(`[data-tt-row="${key}"]`)?.classList.toggle('is-now', a === lgState.A && b === lgState.B)
+        }
+      }
+    }
+    const toggleLogicPin = (pin: 'A' | 'B') => {
+      lgState[pin] = lgState[pin] ? 0 : 1
+      syncPgLogic()
     }
     wb.querySelectorAll<HTMLButtonElement>('[data-pg-lg-in]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pin = btn.dataset.pgLgIn as 'A' | 'B'
-        lgState[pin] = lgState[pin] ? 0 : 1
-        syncPgLogic()
+      btn.addEventListener('click', () => toggleLogicPin(btn.dataset.pgLgIn as 'A' | 'B'))
+    })
+    wb.querySelectorAll<SVGGElement>('[data-pg-lg-pin]').forEach((pinEl) => {
+      const pin = pinEl.dataset.pgLgPin as 'A' | 'B'
+      pinEl.addEventListener('click', () => toggleLogicPin(pin))
+      pinEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLogicPin(pin) }
       })
     })
     wb.querySelector<HTMLSelectElement>('[data-pg-lg-gate]')?.addEventListener('change', (e) => {
       lgState.gate = (e.target as HTMLSelectElement).value
       syncPgLogic()
     })
+    syncPgLogic()
 
     // Interactive 3D Flashcard (Leitner intervals: 0, 1, 3, 7, 14, 30 days)
+    const fcPanel = wb.querySelector<HTMLElement>('#wb-panel-flashcards')
     const fcCard = wb.querySelector<HTMLElement>('[data-fc-card]')
+    const fcActions = wb.querySelector<HTMLElement>('[data-fc-actions]')
     const fcMsg = wb.querySelector<HTMLElement>('[data-fc-msg]')
     const fcBox = wb.querySelector<HTMLElement>('[data-fc-box]')
     const fcBoxBack = wb.querySelector<HTMLElement>('[data-fc-box-back]')
@@ -1147,8 +1669,16 @@ import P from '../components/ProductIcon.astro'
       if (fcBox) fcBox.textContent = label
       if (fcBoxBack) fcBoxBack.textContent = label
       if (fcNext) fcNext.textContent = `Next in ${nextDays} ${nextDays === 1 ? 'day' : 'days'}`
+      wb.querySelectorAll<HTMLElement>('[data-fc-pips], [data-fc-pips-back]').forEach((wrap) => {
+        wrap.querySelectorAll('i').forEach((pip, idx) => pip.classList.toggle('is-on', idx < box))
+      })
     }
-    const flipFc = () => fcCard?.classList.toggle('is-flipped')
+    const syncFlipState = (flipped: boolean) => {
+      fcCard?.classList.toggle('is-flipped', flipped)
+      fcCard?.setAttribute('aria-pressed', String(flipped))
+      fcActions?.classList.toggle('is-pre-flip', !flipped)
+    }
+    const flipFc = () => syncFlipState(!fcCard?.classList.contains('is-flipped'))
     fcCard?.addEventListener('click', flipFc)
     fcCard?.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipFc() }
@@ -1158,7 +1688,7 @@ import P from '../components/ProductIcon.astro'
         const good = btn.dataset.fcRate === 'good'
         box = good ? Math.min(intervals.length - 1, box + 1) : 0
         syncFc()
-        fcCard?.classList.remove('is-flipped')
+        syncFlipState(false)
         if (fcMsg) {
           fcMsg.classList.toggle('is-ok', good)
           fcMsg.classList.toggle('is-no', !good)
@@ -1167,6 +1697,11 @@ import P from '../components/ProductIcon.astro'
             : 'Reset to Box 0 and re-queued for this session.'
         }
       })
+    })
+    fcPanel?.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === '1') { e.preventDefault(); wb.querySelector<HTMLButtonElement>('[data-fc-rate="again"]')?.click() }
+      else if (e.key === '2') { e.preventDefault(); wb.querySelector<HTMLButtonElement>('[data-fc-rate="good"]')?.click() }
     })
   }
 </script>

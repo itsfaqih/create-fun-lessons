@@ -5,21 +5,25 @@ import P from './ProductIcon.astro'
 const steps = [
   {
     num: '1',
+    short: 'Ask',
     title: 'Open your AI agent and ask',
     body: 'Open any AI agent, give it a book, a PDF, a new field, or a codebase, and pick your level (Beginner, Intermediate, or Master) and depth.',
   },
   {
     num: '2',
+    short: 'Map',
     title: 'Watch the agent map and build',
     body: 'The agent maps every part in <code>syllabus.md</code>, reads your sources, and writes lessons of three to six cards until the build prints OK.',
   },
   {
     num: '3',
+    short: 'Receive',
     title: 'Get the path to your course',
     body: 'Once the self-check passes, the agent sends you the path to one HTML file with every lesson, quiz, and diagram inside.',
   },
   {
     num: '4',
+    short: 'Open',
     title: 'Open it in your browser',
     body: 'Open the file on your laptop or phone. Everything runs locally in your browser, with no account or server.',
   },
@@ -40,7 +44,7 @@ const steps = [
       <ol class="how-steps">
         {steps.map((s, i) => (
           <li class:list={['how-step', i === 0 && 'is-on']} data-how-step={i}>
-            <button type="button" class="how-step-btn" data-how-jump={i}>
+            <button type="button" class="how-step-btn" data-how-jump={i} aria-current={i === 0 ? 'step' : undefined}>
               <span class="num">{s.num}</span>
               <span class="how-step-text">
                 <h3>{s.title}</h3>
@@ -54,7 +58,22 @@ const steps = [
 
     <!-- Right column: sticky fixed-height visual stage (0px layout shift) -->
     <div class="how-sticky">
-      <div class="well how-well" aria-live="polite">
+      <div class="how-mobile-controls">
+        <div class="how-pill-row" role="group" aria-label="Walkthrough steps">
+          {steps.map((s, i) => (
+            <button type="button" class:list={['how-pill', i === 0 && 'is-on']} data-how-pill={i} aria-current={i === 0 ? 'step' : undefined}>
+              <span>{s.num}.</span> {s.short}
+            </button>
+          ))}
+        </div>
+        <div class="how-mobile-card" data-how-mobile-card>
+          <h3 data-how-mobile-title>{steps[0].title}</h3>
+          <p data-how-mobile-body set:html={steps[0].body} />
+        </div>
+      </div>
+
+      <div class="well how-well">
+        <p class="sr-only" role="status" aria-live="polite" data-how-announce></p>
         <div class="how-stage">
           <!-- Scenes 0, 1, 2 share one Agent Harness window that evolves in place -->
           <div class="how-layer how-agent-layer" data-layer="agent">
@@ -69,6 +88,10 @@ const steps = [
                 <div class="ag-msg ag-user">
                   <span class="ag-role">You</span>
                   <p>Make me a course on how memory works so I can study better.</p>
+                  <div class="ag-scope" data-ag-scope>
+                    <span class="ag-scope-chip">Level: <b>Intermediate</b></span>
+                    <span class="ag-scope-chip">Depth: <b>Full course</b></span>
+                  </div>
                 </div>
 
                 <!-- Beat 1 -> 2: Agent running skill -->
@@ -108,6 +131,7 @@ const steps = [
               <div class="topbar">
                 <div class="logo">How Memory Works <span>course</span></div>
                 <span class="btn" data-variant="outline" data-size="sm">Glossary</span>
+                <span class="btn" data-variant="outline" data-size="sm"><P name="sun" size={14} /> Light</span>
               </div>
               <div class="scroll">
                 <div class="unit">
@@ -117,6 +141,7 @@ const steps = [
                     <div class="h">Making ideas stick</div>
                     <p>Why retrieval beats re-reading, and how to time reviews.</p>
                   </div>
+                  <div class="unit-bar"><span style="width: 50%"></span></div>
                   <div class="path">
                     <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Why re-reading fades</span></div>
                     <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Active recall in practice</span></div>
@@ -168,24 +193,27 @@ const steps = [
 
   .how-steps {
     list-style: none; margin: 0; padding: 0;
-    display: grid; gap: clamp(48px, 10vh, 96px);
-    padding-bottom: clamp(140px, 26vh, 240px);
+    display: grid; gap: clamp(18px, 3vh, 32px);
+    padding-bottom: clamp(64px, 12vh, 112px);
   }
   .how-step {
-    min-height: clamp(280px, 46vh, 420px);
+    min-height: clamp(148px, 24vh, 196px);
     display: flex; align-items: flex-start;
-    opacity: 0.36;
-    transition: opacity var(--duration-fast) ease;
   }
-  .how-step.is-on { opacity: 1; }
   .how-step-btn {
-    width: 100%; border: 0; background: none; padding: 12px 14px 12px 8px;
+    width: 100%; border: 0; background: transparent; padding: 14px 16px;
     margin-left: -8px; border-radius: 14px; text-align: left; color: inherit; font: inherit;
     display: grid; grid-template-columns: 38px 1fr; gap: 16px; cursor: pointer;
-    transition: background-color var(--duration-quick) ease;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: background-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease, transform var(--duration-quick) var(--ease-out-quad);
+  }
+  .how-step-btn:active { transform: scale(0.985); }
+  .how-step.is-on .how-step-btn {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dot) 36%, var(--rule));
   }
   @media (hover: hover) and (pointer: fine) {
-    .how-step-btn:hover { background: color-mix(in oklab, var(--well) 70%, transparent); }
+    .how-step:not(.is-on) .how-step-btn:hover { background: color-mix(in oklab, var(--well) 70%, transparent); }
   }
   .num {
     display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
@@ -195,12 +223,35 @@ const steps = [
     transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
   }
   .how-step.is-on .num {
-    background: var(--dot); color: #fff;
+    background: var(--dot-solid); color: var(--dot-solid-ink);
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--dot) 18%, transparent);
   }
   .how-step-text { display: grid; gap: 6px; }
   .how-step-text h3 { margin: 5px 0 0; }
   .how-step-text p { color: var(--ink-2); font-size: 16px; line-height: 1.55; }
+
+  .how-mobile-controls { display: none; margin-bottom: 14px; }
+  .how-pill-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .how-pill {
+    min-height: 36px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink-2); font: 500 12.5px var(--sans); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+    transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease, color var(--duration-quick) ease, transform var(--duration-quick) ease;
+  }
+  .how-pill span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .how-pill:active { transform: scale(0.96); }
+  .how-pill.is-on {
+    border-color: color-mix(in oklab, var(--dot) 55%, var(--rule));
+    background: color-mix(in oklab, var(--dot) 10%, var(--surface));
+    color: var(--ink); font-weight: 600;
+  }
+  .how-pill.is-on span { color: var(--dot-text); }
+  .how-mobile-card {
+    padding: 12px 14px; border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
+    display: grid; gap: 4px;
+  }
+  .how-mobile-card h3 { margin: 0; font-size: 16px; }
+  .how-mobile-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 
   /* Sticky right stage (fixed height -> 0px layout shift) */
   .how-sticky { position: sticky; top: clamp(72px, 12vh, 116px); }
@@ -227,7 +278,7 @@ const steps = [
   .ag-lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
   .ag-title { font: 600 12.5px var(--sans); color: var(--ink); }
   .ag-skill-pill {
-    margin-left: auto; font: 500 11.5px var(--mono); color: var(--dot);
+    margin-left: auto; font: 500 11.5px var(--mono); color: var(--dot-text);
     padding: 2px 8px; border-radius: 999px;
     background: color-mix(in oklab, var(--dot) 12%, transparent);
   }
@@ -239,6 +290,14 @@ const steps = [
     padding: 9px 12px; border-radius: 10px; background: var(--well); border: 1px solid var(--rule);
     font-size: 13.5px; color: var(--ink); line-height: 1.45;
   }
+  .ag-scope { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .ag-scope-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font: 500 11.5px var(--sans); color: var(--ink-2);
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--well); border: 1px solid var(--rule);
+  }
+  .ag-scope-chip b { color: var(--ink); font-weight: 600; }
 
   .ag-status {
     display: inline-flex; align-items: center; gap: 8px;
@@ -301,9 +360,11 @@ const steps = [
   }
   .how-browser-layer .logo { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .how-browser-layer .logo span { color: var(--muted-foreground); }
-  .how-browser-layer .scroll { position: absolute; left: 18px; right: 18px; top: 50px; }
-  .how-browser-layer .unit { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
-  .how-browser-layer .unit-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; padding: 14px 16px 12px; }
+  .how-browser-layer .scroll { position: absolute; left: 18px; right: 18px; top: 50px; bottom: 56px; overflow: hidden; }
+  .how-browser-layer .unit { margin-top: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
+  .how-browser-layer .unit-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; padding: 14px 16px 10px; }
+  .how-browser-layer .unit-bar { height: 3px; background: var(--muted); }
+  .how-browser-layer .unit-bar > span { display: block; height: 100%; background: var(--uc); }
   .how-browser-layer .unit-head small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
   .how-browser-layer .unit-head small i { width: 8px; height: 8px; border-radius: 50%; background: var(--uc); }
   .how-browser-layer .unit-head .h { grid-column: 1; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
@@ -316,11 +377,11 @@ const steps = [
     flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
     border: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
-  .how-browser-layer .is-done .dot { background: var(--uc); border-color: var(--ud); color: #fff; }
+  .how-browser-layer .is-done .dot { background: var(--ud); border-color: var(--ud); color: #fff; }
   .how-browser-layer .next .dot { border-color: var(--uc); color: var(--uc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--uc) 20%, transparent); }
   .how-browser-layer .t { flex: 1; min-width: 0; font-weight: 500; font-size: 14.5px; }
   .how-browser-layer .todo .t { color: var(--muted-foreground); }
-  .how-browser-layer .badge.start { background: var(--uc); border-color: var(--ud); color: #fff; }
+  .how-browser-layer .badge.start { background: var(--ud); border-color: var(--ud); color: #fff; }
 
   /* Step-driven scene states */
   .how-track[data-step='0'] [data-st-0] { display: inline; }
@@ -352,16 +413,16 @@ const steps = [
   }
 
   @media (max-width: 960px) {
-    .how-track { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .how-sticky { position: static; order: -1; }
+    .how-track { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .how-rail-wrap { display: none; }
+    .how-sticky { position: static; }
+    .how-mobile-controls { display: block; }
     .how-well { height: 480px; }
     .how-agent-layer { padding: 16px; }
     .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; height: 448px; }
-    .how-rail-wrap { padding-left: 0; }
-    .how-rail { display: none; }
-    .how-steps { gap: 8px; padding-bottom: 0; }
-    .how-step { min-height: 0; opacity: 1; }
-    .how-step:not(.is-on) { opacity: 0.6; }
+  }
+  @media (max-width: 420px) {
+    .how-pill { font-size: 11.5px; padding: 6px 4px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .how-layer, .ag-tools, .ag-tools li, .ag-deliver { transition: opacity 150ms ease !important; transform: none !important; }
@@ -374,14 +435,32 @@ const steps = [
     const fill = track.querySelector<HTMLElement>('[data-how-fill]')
     const stepEls = [...track.querySelectorAll<HTMLElement>('[data-how-step]')]
     const jumpBtns = [...track.querySelectorAll<HTMLButtonElement>('[data-how-jump]')]
+    const pillBtns = [...track.querySelectorAll<HTMLButtonElement>('[data-how-pill]')]
+    const mobileTitle = track.querySelector<HTMLElement>('[data-how-mobile-title]')
+    const mobileBody = track.querySelector<HTMLElement>('[data-how-mobile-body]')
+    const announce = track.querySelector<HTMLElement>('[data-how-announce]')
     let current = 0
     let raf = 0
 
-    const setStep = (idx: number) => {
+    const setStep = (idx: number, userTriggered = false) => {
       if (idx === current && track.dataset.step === String(idx)) return
       current = idx
       track.dataset.step = String(idx)
       stepEls.forEach((el, i) => el.classList.toggle('is-on', i === idx))
+      jumpBtns.forEach((b, i) => {
+        if (i === idx) b.setAttribute('aria-current', 'step')
+        else b.removeAttribute('aria-current')
+      })
+      pillBtns.forEach((b, i) => {
+        b.classList.toggle('is-on', i === idx)
+        if (i === idx) b.setAttribute('aria-current', 'step')
+        else b.removeAttribute('aria-current')
+      })
+      const srcTitle = stepEls[idx]?.querySelector('h3')?.textContent ?? ''
+      const srcBody = stepEls[idx]?.querySelector('p')?.innerHTML ?? ''
+      if (mobileTitle) mobileTitle.textContent = srcTitle
+      if (mobileBody) mobileBody.innerHTML = srcBody
+      if (userTriggered && announce) announce.textContent = `Step ${idx + 1}: ${srcTitle}`
     }
 
     const updateFromScroll = () => {
@@ -410,12 +489,18 @@ const steps = [
 
     jumpBtns.forEach((btn, i) => {
       btn.addEventListener('click', () => {
-        setStep(i)
+        setStep(i, true)
         if (fill) fill.style.transform = `scaleY(${(i + 1) / 4})`
         if (window.innerWidth > 960) {
           const targetTop = stepEls[i].getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3
           window.scrollTo({ top: Math.max(0, targetTop), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
         }
+      })
+    })
+
+    pillBtns.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        setStep(i, true)
       })
     })
 
