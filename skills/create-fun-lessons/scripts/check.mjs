@@ -22,7 +22,7 @@ export function loadPage(html) {
   const block = script.match(BLOCK)?.[1]
   if (!block) throw new Error('COURSE CONTENT markers missing')
   let data
-  try { data = new Function(`${block}; return { COURSE, UNITS, GLOSSARY }`)() }
+  try { data = new Function(`${block}; return { COURSE, UNITS, GLOSSARY, PLAYGROUNDS: typeof PLAYGROUNDS !== 'undefined' ? PLAYGROUNDS : [] }`)() }
   catch (e) { throw new Error(`content block throws: ${e.message}`) }
   const languages = [...html.matchAll(/\/languages\/([\w.+#-]+)\.min\.js/g)].map(m => m[1])
   return { data, languages }
@@ -49,7 +49,7 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
     problems.push(...s.problems)
     if (repoFiles) problems.push(...checkRepoCoverage(rows, repoFiles, repoName))
   }
-  const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length }
+  const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length, playgrounds: Array.isArray(data.PLAYGROUNDS) ? data.PLAYGROUNDS.length : 0 }
   const cov = analyzeGlossaryCoverage(data)
   return { problems: problems.map(formatProblem), counts, coverage: cov.stats, warnings: cov.warnings.map(formatProblem) }
 }
@@ -57,12 +57,13 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
 function formatProblem(p) {
   const where =
     p.scope ?? (p.syllabus ? (p.syllabus.n ? `syllabus row ${p.syllabus.n} (${p.syllabus.area})` : 'syllabus.md')
+      : p.playground !== undefined ? `playground ${p.playground}`
       : p.lesson !== undefined ? `lesson ${p.lesson}${p.card !== undefined ? ` card ${p.card + 1} (${p.t})` : ''}`
         : `unit ${p.unit + 1}`)
   return `${where}: ${p.msg}`
 }
 
-export const summary = c => `${c.units} units, ${c.lessons} lessons, ${c.cards} cards, ${c.rows} syllabus rows`
+export const summary = c => `${c.units} units, ${c.lessons} lessons, ${c.cards} cards, ${c.rows} syllabus rows${c.playgrounds ? `, ${c.playgrounds} playground${c.playgrounds === 1 ? '' : 's'}` : ''}`
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)

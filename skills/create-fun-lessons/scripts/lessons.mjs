@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, realpa
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml } from './schema.mjs'
+import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml, mapPlaygroundHtml } from './schema.mjs'
 import { loadPage, checkPage, trackedFiles, summary } from './check.mjs'
 import { selfcheck, resumeMatches, SCREEN, DESKTOP_SCREEN, NoBrowser } from './selfcheck.mjs'
 
@@ -80,7 +80,7 @@ function compileViz(b, err) {
   try { spec = JSON.parse(sections[0].lines.join('\n')) }
   catch (e) { err(sections[0].startLine, `viz JSON error: ${e.message}`); return '' }
   if (!isPlainObj(spec) || typeof spec.type !== 'string' || !spec.type.trim()) {
-    err(sections[0].startLine, 'viz JSON needs a "type" string (step, inspect, switch, param, machine, arithmetic, or widget)')
+    err(sections[0].startLine, 'viz JSON needs a "type" string (step, inspect, switch, param, machine, arithmetic, playground, or widget)')
     return ''
   }
   const { type, caption, width, ...rest } = spec
@@ -94,12 +94,13 @@ function compileViz(b, err) {
   }
   const svg = sections[1]?.lines.join('\n').trim() ?? ''
   const script = sections[2]?.lines.join('\n').trim() ?? ''
-  if (sections[2] && type !== 'widget') {
-    err(sections[2].startLine - 1, 'only a "widget" visual takes a third script section')
+  const allowScript = type === 'widget' || (type === 'playground' && rest.kind === 'custom')
+  if (sections[2] && !allowScript) {
+    err(sections[2].startLine - 1, 'only a "widget" or custom "playground" visual takes a third script section')
     return ''
   }
-  if (type === 'widget' && sections.length === 2 && svg && !/^<svg\b/i.test(svg)) {
-    err(sections[1].startLine, 'for a widget with no initial <svg>, leave the middle section empty between two --- lines and put the script in the third section')
+  if (allowScript && sections.length === 2 && svg && !/^<svg\b/i.test(svg)) {
+    err(sections[1].startLine, 'for a scripted visual with no initial <svg>, leave the middle section empty between two --- lines and put the script in the third section')
     return ''
   }
   if (script) rest.script = script
@@ -491,7 +492,8 @@ function prettyHtml(v) {
     const widthM = /\bstyle=(?:"[^"]*--w\s*:\s*(\d+)px[^"]*"|'[^']*--w\s*:\s*(\d+)px[^']*')/i.exec(attrs)
     const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]?.trim() ?? ''
     const capM = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i.exec(inner)
-    const { script, ...specRest } = vizType === 'widget' ? spec : { ...spec, script: undefined }
+    const keepScript = vizType === 'widget' || (vizType === 'playground' && spec.kind === 'custom')
+    const { script, ...specRest } = keepScript ? spec : { ...spec, script: undefined }
     mapVizHtml(vizType, specRest, s => prettyInline(s))
     const outObj = { type: vizType }
     if (widthM) outObj.width = Number(widthM[1] ?? widthM[2])
@@ -630,6 +632,144 @@ export function serializeLesson(lesson, covers, terms) {
 }
 
 
+const PLAYGROUND_FIELDS = { id: { kind: 'plain' }, unit: { kind: 'plain' }, summary: { kind: 'html' } }
+
+function compilePlaygroundFence(b, err) {
+  const sections = [{ lines: [], startLine: b.line + 1 }]
+  b.content.forEach((l, k) => {
+    if (l.trim() === '---') sections.push({ lines: [], startLine: b.line + k + 2 })
+    else sections.at(-1).lines.push(l)
+  })
+  if (sections.length > 3) {
+    err(sections[3].startLine - 1, 'a ```playground block takes at most three sections (JSON, optional <svg>, and optional custom script) separated by ---')
+    return { spec: null, svg: '' }
+  }
+  let spec
+  try { spec = JSON.parse(sections[0].lines.join('\n')) }
+  catch (e) { err(sections[0].startLine, `playground JSON error: ${e.message}`); return { spec: null, svg: '' } }
+  if (!isPlainObj(spec) || typeof spec.kind !== 'string' || !spec.kind.trim()) {
+    err(sections[0].startLine, 'playground JSON needs a "kind" string (arithmetic, logic, formula, or custom)')
+    return { spec: null, svg: '' }
+  }
+  const svg = sections[1]?.lines.join('\n').trim() ?? ''
+  const script = sections[2]?.lines.join('\n').trim() ?? ''
+  if (sections[2] && spec.kind !== 'custom') {
+    err(sections[2].startLine - 1, 'only a "custom" playground takes a third script section')
+    return { spec: null, svg: '' }
+  }
+  if (spec.kind === 'custom' && sections.length === 2 && svg && !/^<svg\b/i.test(svg)) {
+    err(sections[1].startLine, 'for a custom playground with no initial <svg>, leave the middle section empty between two --- lines and put the script in the third section')
+    return { spec: null, svg: '' }
+  }
+  if (script) spec.script = script
+  const compileSnippet = (s, checkDouble) => {
+    const out = inlineMarkup(s, { depth: 0 }, (_, msg) => err(sections[0].startLine, msg))
+    if (checkDouble && DOUBLE_ENTITY.test(out)) {
+      DOUBLE_ENTITY.lastIndex = 0
+      for (const p of shownProblems(out, 'html')) if (!p.msg.includes('«')) err(sections[0].startLine, p.msg)
+    }
+    return out
+  }
+  mapPlaygroundHtml(spec, s => compileSnippet(s, true))
+  return { spec, svg }
+}
+
+export function parsePlaygroundsFile(text) {
+  if (!text.trim()) return []
+  const lines = text.replace(/\r\n?/g, '\n').split('\n'), fence = []
+  const blocks = toBlocks(lines, (line, msg) => fence.push({ line, msg }))
+  const starts = blocks.flatMap((b, i) => !b.fence && TITLE.test(b.text) ? [i] : [])
+  const cuts = [0, ...starts.slice(1), blocks.length]
+  const out = cuts.slice(0, -1).map((a, k) => {
+    const slice = blocks.slice(a, cuts[k + 1])
+    const problems = []
+    const err = (line, msg) => problems.push({ line, msg })
+    const first = slice.findIndex(b => !blank(b))
+    const tm = first >= 0 && !slice[first].fence && /^# +(.*?)[ \t]*$/.exec(slice[first].text)
+    const titleLine = slice[first]?.line ?? 1
+    if (!tm) err(titleLine, 'a playground starts with "# <title>"')
+    const title = tm ? renderLine(tm[1], titleLine, err) : undefined
+    const rest = slice.slice(tm ? first + 1 : 0)
+    const pgFenceIdx = rest.findIndex(b => b.fence && b.info === 'playground')
+    const headerBlocks = pgFenceIdx >= 0 ? rest.slice(0, pgFenceIdx) : rest
+    const pgFence = pgFenceIdx >= 0 ? rest[pgFenceIdx] : null
+    const tailBlocks = pgFenceIdx >= 0 ? rest.slice(pgFenceIdx + 1) : []
+    const head = parseFields(headerBlocks, PLAYGROUND_FIELDS, 'the playground header', err)
+    if (head.values.id === undefined) err(titleLine, 'each playground needs an "id: <playground id>" line under its # title')
+    else if (!LESSON_ID.test(head.values.id)) err(head.lines.id, `id "${head.values.id}" is not a playground id; use letters, digits, _, . and -`)
+    if (head.values.summary === undefined) err(titleLine, 'each playground needs a "summary:" line')
+    let compiled = { spec: null, svg: '' }
+    if (!pgFence) err(titleLine, 'a playground needs a ```playground block with its JSON spec')
+    else compiled = compilePlaygroundFence(pgFence, err)
+    for (const b of tailBlocks) {
+      if (blank(b)) continue
+      err(b.line, b.fence && b.info === 'playground'
+        ? 'only one ```playground block is allowed per playground; start the next playground with "# <title>"'
+        : 'unexpected content after ```playground block; start the next playground with "# <title>"')
+      break
+    }
+    const playground = {
+      id: head.values.id,
+      title,
+      ...(head.values.unit ? { unit: head.values.unit } : {}),
+      summary: head.values.summary,
+      ...(compiled.svg ? { svg: compiled.svg } : {}),
+      spec: compiled.spec,
+    }
+    return { id: head.values.id, playground, lines: { title: titleLine, fields: head.lines, spec: pgFence?.line ?? titleLine }, problems }
+  })
+  if (out.length) out.at(-1).problems.unshift(...fence)
+  return out
+}
+
+const sameVal = (a, b) => {
+  if (a === b) return true
+  if (typeof a !== typeof b || a === null || b === null) return false
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameVal(x, b[i]))
+  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined)
+  return ka.length === kb.length && ka.every(k => kb.includes(k) && sameVal(a[k], b[k]))
+}
+
+export function serializePlaygrounds(playgrounds) {
+  if (!Array.isArray(playgrounds) || !playgrounds.length) return ''
+  const writeOne = (pg, summaryLevel) => {
+    const out = []
+    const titleSrc = prettyInline(pg.title)
+    if (!oneLine(titleSrc)) throw new Error(`playground ${pg.id} title must be one line with no surrounding spaces`)
+    out.push(`# ${titleSrc}`)
+    out.push(`id: ${pg.id}`)
+    if (pg.unit) out.push(`unit: ${pg.unit}`)
+    if (summaryLevel >= 2) {
+      out.push('summary:', ...rawFence(pg.summary))
+    } else {
+      const [head, ...more] = prettyHtml(pg.summary).split('\n')
+      if (oneLine(head) && !FENCE_OPEN.test(head)) out.push(`summary: ${head}`, ...more)
+      else out.push('summary:', head, ...more)
+    }
+    const specCopy = JSON.parse(JSON.stringify(pg.spec ?? {}))
+    const script = specCopy.kind === 'custom' && typeof specCopy.script === 'string' ? specCopy.script : ''
+    if ('script' in specCopy) delete specCopy.script
+    mapPlaygroundHtml(specCopy, s => prettyInline(s))
+    const parts = [JSON.stringify(specCopy, null, 2)]
+    const svg = typeof pg.svg === 'string' ? pg.svg.trim() : ''
+    if (svg || script) parts.push(svg)
+    if (script) parts.push(script.trim())
+    const bodyLines = parts.join('\n---\n').split('\n')
+    const ticks = fenceTicks(bodyLines)
+    out.push('', `${ticks}playground`, ...bodyLines, ticks)
+    return out.join('\n')
+  }
+  const chunks = playgrounds.map(pg => {
+    for (let lv = 0; lv <= 2; lv += 2) {
+      const text = writeOne(pg, lv) + '\n'
+      const [back] = parsePlaygroundsFile(text)
+      if (back && !back.problems.length && sameVal(back.playground, pg)) return text
+    }
+    throw new Error(`cannot write playground "${pg.id}" in the playgrounds.md format`)
+  })
+  return chunks.join('\n')
+}
+
 const rel = p => { const r = relative(process.cwd(), p) || '.'; return r.startsWith('..') ? p : r }
 
 function readCourse(dir) {
@@ -672,8 +812,13 @@ function readLessons(dir) {
   return { all, byId }
 }
 
-function locate(p, { course, lessons, unitsData, sylFile }) {
+function locate(p, { course, lessons, unitsData, sylFile, playgrounds, pgFile }) {
   if (p.syllabus) return `${rel(sylFile)}${p.syllabus.line ? `:${p.syllabus.line}` : ''}: ${p.msg}`
+  if (p.playground !== undefined) {
+    const pg = playgrounds?.get(p.playground)
+    const line = pg ? (p.field === 'spec' ? pg.lines.spec : pg.lines.fields[p.field] ?? pg.lines.title) : undefined
+    return `${rel(pgFile)}${line ? `:${line}` : ''}: playground ${p.playground}: ${p.msg}`
+  }
   if (p.lesson !== undefined && lessons.has(p.lesson)) {
     const L = lessons.get(p.lesson), f = rel(L.file)
     if (p.card === undefined) return `${f}:${L.lines.fields[p.field] ?? L.lines.title}: ${p.msg}`
@@ -720,8 +865,16 @@ function checkFolder(dir, { only, repo } = {}) {
   const unitsData = course.units.map(u => ({ ...u, lessons: u.lessons.filter(id => lessons.has(id)).map(id => lessons.get(id).lesson) }))
   const glossary = new Map()
   for (const id of listed) for (const [k, m] of lessons.get(id)?.terms ?? []) if (!glossary.has(k.toLowerCase())) glossary.set(k.toLowerCase(), [k, m])
-  const data = { COURSE: course.COURSE, UNITS: unitsData, GLOSSARY: [...glossary.values()] }
-  const ctx = { course, lessons, unitsData, sylFile: join(dir, 'syllabus.md') }
+  const pgFile = join(dir, 'playgrounds.md')
+  const pgParsed = !only && existsSync(pgFile) ? parsePlaygroundsFile(readFileSync(pgFile, 'utf8')) : []
+  const playgroundsMap = new Map()
+  for (const entry of pgParsed) {
+    for (const p of entry.problems) problems.push(`${rel(pgFile)}:${p.line}: ${p.msg}`)
+    if (entry.id !== undefined && !playgroundsMap.has(entry.id)) playgroundsMap.set(entry.id, entry)
+  }
+  const playgroundsData = pgParsed.map(e => e.playground).filter(p => p && p.spec)
+  const data = { COURSE: course.COURSE, UNITS: unitsData, GLOSSARY: [...glossary.values()], PLAYGROUNDS: playgroundsData }
+  const ctx = { course, lessons, unitsData, sylFile: join(dir, 'syllabus.md'), playgrounds: playgroundsMap, pgFile }
   const opts = { languages: course.languages }
   const found = only
     ? [...unitIdx.flatMap(i => validateUnit(unitsData[i], i, opts)),
@@ -758,7 +911,7 @@ function checkFolder(dir, { only, repo } = {}) {
   const cov = only ? null : analyzeGlossaryCoverage(data)
   return {
     problems, data, course, syllabus, rows, ids,
-    counts: { units: unitsData.length, lessons: lessons.size, cards, rows: rows.length },
+    counts: { units: unitsData.length, lessons: lessons.size, cards, rows: rows.length, playgrounds: playgroundsData.length },
     coverage: cov?.stats ?? null,
     warnings: cov ? cov.warnings.map(w => locate(w, ctx)) : [],
   }
@@ -768,7 +921,7 @@ const js = v => JSON.stringify(v, null, 1).replace(/<(\/script|!--)/gi, '\\u003c
 function buildPage(data, languages) {
   const template = readFileSync(TEMPLATE, 'utf8')
   const block = '/* ===== COURSE CONTENT: built by lessons.mjs from course.json and lessons/; edit those, then build again ===== */\n'
-    + `const COURSE = ${js(data.COURSE)};\n\nconst UNITS = ${js(data.UNITS)};\n\nconst GLOSSARY = ${js(data.GLOSSARY)};\n`
+    + `const COURSE = ${js(data.COURSE)};\n\nconst UNITS = ${js(data.UNITS)};\n\nconst GLOSSARY = ${js(data.GLOSSARY)};\n\nconst PLAYGROUNDS = ${js(data.PLAYGROUNDS ?? [])};\n`
   return template
     .replace(/\/\* ===== COURSE CONTENT[\s\S]*?(?=\/\* ===== END COURSE CONTENT ===== \*\/)/, () => block)
     .replace(/<script src="[^"]*\/highlight\.min\.js"[^>]*><\/script>/, tag => [tag, ...languages.map(n => `<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/${n}.min.js"></script>`)].join('\n'))
@@ -832,7 +985,7 @@ function init(dir, from, repo) {
   const page = from ?? TEMPLATE
   const sylPath = join(dirname(page), 'syllabus.md')
   const syllabus = from ? (existsSync(sylPath) ? readFileSync(sylPath, 'utf8') : '| Area | Sources | Lessons |\n|---|---|---|\n') : SAMPLE_SYLLABUS
-  const { data: { COURSE, UNITS, GLOSSARY }, languages } = loadPage(readFileSync(page, 'utf8'))
+  const { data: { COURSE, UNITS, GLOSSARY, PLAYGROUNDS = [] }, languages } = loadPage(readFileSync(page, 'utf8'))
   const sampleKey = loadPage(readFileSync(TEMPLATE, 'utf8')).data.COURSE.storageKey
   const rows = parseSyllabus(syllabus).rows
   const lessons = UNITS.flatMap(u => u.lessons)
@@ -871,16 +1024,22 @@ function init(dir, from, repo) {
     if (texts.length) files.set(u.id, texts.join('\n'))
   }
   if (failed.length) throw new Error(`${failed.length} lesson(s) cannot be imported:\n- ${failed.join('\n- ')}`)
+  const playgroundsMd = PLAYGROUNDS.length ? serializePlaygrounds(PLAYGROUNDS) : ''
   // init writes a new course and never replaces a file someone wrote.
-  const taken = [join(dir, 'syllabus.md'), ...[...files.keys()].map(id => join(dir, 'lessons', `${id}.md`))].filter(f => existsSync(f))
+  const taken = [
+    join(dir, 'syllabus.md'),
+    ...(playgroundsMd ? [join(dir, 'playgrounds.md')] : []),
+    ...[...files.keys()].map(id => join(dir, 'lessons', `${id}.md`)),
+  ].filter(f => existsSync(f))
   if (taken.length) throw new Error(`init would replace ${taken.map(rel).join(', ')}; move ${taken.length > 1 ? 'them' : 'it'} aside, or init a new folder`)
   mkdirSync(join(dir, 'lessons'), { recursive: true })
   // Several candidate repos leave "repo" out, so build asks for it.
   if (repos.length < 2) course.repo = repos.length ? relative(realpathSync(dir), realpathSync(repos[0])).split(sep).join('/') || '.' : null
   writeFileSync(join(dir, 'course.json'), JSON.stringify({ ...course, units }, null, 2) + '\n')
   writeFileSync(join(dir, 'syllabus.md'), syllabus)
+  if (playgroundsMd) writeFileSync(join(dir, 'playgrounds.md'), playgroundsMd)
   for (const [id, text] of files) writeFileSync(join(dir, 'lessons', `${id}.md`), text)
-  return { lessons: lessons.length, files: files.size, syllabus: !from || existsSync(sylPath), repo: course.repo, repos }
+  return { lessons: lessons.length, files: files.size, playgrounds: PLAYGROUNDS.length, syllabus: !from || existsSync(sylPath), repo: course.repo, repos }
 }
 
 
@@ -896,7 +1055,7 @@ function main(argv) {
   if (cmd === 'init') {
     try {
       const r = init(dir, from, repo)
-      console.log(`OK: wrote ${rel(join(dir, 'course.json'))}, ${rel(join(dir, 'syllabus.md'))} and ${r.lessons} lesson(s) in ${r.files} unit file(s) in ${rel(join(dir, 'lessons'))}`)
+      console.log(`OK: wrote ${rel(join(dir, 'course.json'))}, ${rel(join(dir, 'syllabus.md'))}${r.playgrounds ? `, ${rel(join(dir, 'playgrounds.md'))}` : ''} and ${r.lessons} lesson(s) in ${r.files} unit file(s) in ${rel(join(dir, 'lessons'))}`)
       console.log(r.repo ? `course.json "repo": "${r.repo}". Build fails on each tracked top-level directory of that repo missing from the syllabus Sources. Set "repo" to null if the course does not teach that repo.`
         : r.repo === null ? 'course.json "repo": null, as no git repo is here. For a codebase course, set "repo" to the repo\'s folder, relative to the course folder.'
           : `course.json has no "repo" yet, as the working directory holds several git repos (${r.repos.map(rel).join(', ')}). Set "repo" to ${REPO_RULE}; build fails until it is set.`)

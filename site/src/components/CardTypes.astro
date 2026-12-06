@@ -211,7 +211,36 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
       </div>
     </article>
 
-    <article class="tile note">
+    <article class="tile">
+      <div class="art">
+        <div class="cfl mini m-playground">
+          <div class="kicker">Interactive lab</div>
+          <div class="q">Wire gates and verify live outputs.</div>
+          <div class="viz viz-ix">
+            <div class="viz-stage">
+              <svg viewBox="0 0 320 64" aria-hidden="true">
+                <path class="lg-wire is-hi" d="M56 18 C88 18 96 28 132 28" />
+                <path class="lg-wire" d="M56 46 C88 46 96 36 132 36" />
+                <path class="lg-wire is-hi" d="M188 32 H256" />
+                <g class="lg-in is-hi"><rect class="box" x="10" y="7" width="46" height="22" rx="6" /><text class="mono" x="33" y="18" dy=".35em" text-anchor="middle">A=1</text></g>
+                <g class="lg-in"><rect class="box" x="10" y="35" width="46" height="22" rx="6" /><text class="mono" x="33" y="46" dy=".35em" text-anchor="middle">B=0</text></g>
+                <g class="lg-gate is-hi"><rect class="box" x="132" y="19" width="56" height="26" rx="7" /><text class="mono" x="160" y="32" dy=".35em" text-anchor="middle">XOR</text></g>
+                <g class="lg-out is-hi"><rect class="box" x="256" y="19" width="54" height="26" rx="6" /><text class="mono" x="283" y="32" dy=".35em" text-anchor="middle">OUT=1</text></g>
+              </svg>
+            </div>
+            <div class="pg-verdict is-ok">
+              <strong><P name="ok" size={16} /> Verified (4/4 rows)</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="copy">
+        <h3>Playground</h3>
+        <p>Create your own math problems or build logic diagrams backed by programmatic checks.</p>
+      </div>
+    </article>
+
+    <article class="tile note full">
       <div class="note-body">
         <div class="cfl note-hint">
           <span class="btn hintbtn" data-variant="outline" data-size="sm"><P name="bulb" size={16} /> Hint <span class="left">2</span></span>
@@ -234,6 +263,7 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
   #cards .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   #cards .tile { display: flex; flex-direction: column; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-ground); }
   #cards .tile.lead, #cards .tile.wide { grid-column: span 2; }
+  #cards .tile.full { grid-column: 1 / -1; }
   #cards .art { position: relative; height: 250px; overflow: hidden; background: var(--well); box-shadow: inset 0 -1px 0 var(--well-edge); }
   #cards .lead .art { height: 350px; }
   #cards .copy { padding: 20px 24px 24px; }
@@ -286,7 +316,7 @@ app.<span class="f">use</span>(<span class="f">auth</span>)
   #cards .note { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
   #cards .note-body { padding: 28px; display: grid; gap: 16px; align-content: start; height: 100%; }
   #cards .note h3 { font-size: 24px; }
-  #cards .note ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15.5px; }
+  #cards .note ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 24px; font-size: 15.5px; }
   #cards .note li { display: flex; gap: 10px; }
   #cards .note li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 0.62em; border-radius: 50%; background: currentColor; opacity: 0.6; }
   #cards .note-hint .btn { box-shadow: 0 6px 16px -6px rgb(0 0 0 / 30%); border-color: transparent; }

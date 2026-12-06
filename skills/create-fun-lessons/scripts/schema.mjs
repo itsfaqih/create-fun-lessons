@@ -117,7 +117,7 @@ export const CARD_TYPES = {
   },
 }
 
-export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } = {}) {
+export function validateCourse({ COURSE, UNITS, GLOSSARY, PLAYGROUNDS }, { languages = [] } = {}) {
   const problems = []
   const scope = (s, msg) => problems.push({ scope: s, msg })
   for (const k of ['title', 'logoHtml', 'heading', 'subtitle', 'storageKey'])
@@ -154,6 +154,7 @@ export function validateCourse({ COURSE, UNITS, GLOSSARY }, { languages = [] } =
     for (const l of Array.isArray(u?.lessons) ? u.lessons : []) seen(l?.id, { lesson: l?.id ?? '?' })
     problems.push(...validateUnit(u, ui, { languages, glossary }))
   }
+  problems.push(...validatePlaygrounds(PLAYGROUNDS, { units: UNITS, glossary, languages }))
   return problems
 }
 
@@ -415,8 +416,19 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v)
 const num = v => typeof v === 'number' && Number.isFinite(v)
 const IDENT = /^[A-Za-z_]\w*$/
 const STATE_ID = /^[A-Za-z_][\w-]*$/
-const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'arithmetic', 'widget'])
+const VIZ_TYPES = new Set(['step', 'inspect', 'switch', 'param', 'machine', 'arithmetic', 'widget', 'playground'])
 const PARAM_KINDS = new Set(['cells', 'bars', 'line', 'custom'])
+export const LOGIC_GATES = {
+  AND:  { arity: 2, label: 'AND',  fn: (a, b) => (a && b ? 1 : 0) },
+  OR:   { arity: 2, label: 'OR',   fn: (a, b) => (a || b ? 1 : 0) },
+  NOT:  { arity: 1, label: 'NOT',  fn: a => (a ? 0 : 1) },
+  NAND: { arity: 2, label: 'NAND', fn: (a, b) => (a && b ? 0 : 1) },
+  NOR:  { arity: 2, label: 'NOR',  fn: (a, b) => (a || b ? 0 : 1) },
+  XOR:  { arity: 2, label: 'XOR',  fn: (a, b) => ((a ? 1 : 0) !== (b ? 1 : 0) ? 1 : 0) },
+  XNOR: { arity: 2, label: 'XNOR', fn: (a, b) => ((a ? 1 : 0) === (b ? 1 : 0) ? 1 : 0) },
+  BUF:  { arity: 1, label: 'BUF',  fn: a => (a ? 1 : 0) },
+}
+export const PLAYGROUND_KINDS = new Set(['arithmetic', 'logic', 'formula', 'custom'])
 export const ANIM_PRESETS = {
   flow:         { needs: 'edge',   desc: 'step-by-step control flow along edges' },
   sequence:     { needs: 'edge',   desc: 'chronological message travel between lifelines' },
@@ -540,6 +552,17 @@ export function mapVizHtml(type, spec, fn) {
     if (Array.isArray(spec.states)) spec.states.forEach((s, i) => { if (isObj(s) && typeof s.note === 'string') s.note = fn(s.note, `states[${i}].note`) })
     if (Array.isArray(spec.transitions)) spec.transitions.forEach((t, i) => { if (isObj(t) && typeof t.note === 'string') t.note = fn(t.note, `transitions[${i}].note`) })
     if (isObj(spec.blocked)) for (const [k, msg] of Object.entries(spec.blocked)) if (typeof msg === 'string') spec.blocked[k] = fn(msg, `blocked.${k}`)
+  } else if (type === 'playground') {
+    mapPlaygroundHtml(spec, fn)
+  }
+}
+
+export function mapPlaygroundHtml(spec, fn) {
+  if (!isObj(spec)) return
+  if (spec.kind === 'logic' && Array.isArray(spec.goals)) {
+    spec.goals.forEach((g, i) => { if (isObj(g) && typeof g.prompt === 'string') g.prompt = fn(g.prompt, `goals[${i}].prompt`) })
+  } else if (spec.kind === 'formula' && typeof spec.question === 'string') {
+    spec.question = fn(spec.question, 'question')
   }
 }
 
@@ -1163,8 +1186,395 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
       if (!str(spec.script)) err(`${pfx}: requires a non-empty script`)
       else try { new Function('ctx', spec.script) } catch (e) { err(`${pfx}: script syntax error: ${e.message}`) }
       if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+    } else if (fig.type === 'playground') {
+      validatePlaygroundSpec(spec, { svg: fig.svg, caption: fig.caption, glossary, forbidTermLinks, pfx, err })
     }
   }
+}
+
+const PG_ARITH_BASE_RE = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^[0-9]+$/, 16: /^[0-9a-fA-F]+$/ }
+const normPgArithOp = o => (o === '−' ? '-' : o === '×' ? '*' : o)
+function parsePgBaseBigInt(s, base, maxDigits) {
+  if (typeof s !== 'string' || s.length < 1 || s.length > maxDigits) return null
+  const re = PG_ARITH_BASE_RE[base]
+  if (!re || !re.test(s)) return null
+  return BigInt(base === 2 ? `0b${s}` : base === 8 ? `0o${s}` : base === 16 ? `0x${s}` : s)
+}
+
+function hasLogicCycle(gates) {
+  const byId = new Map(gates.map(g => [g.id, g]))
+  const state = new Map()
+  const visit = id => {
+    const st = state.get(id) ?? 0
+    if (st === 1) return true
+    if (st === 2) return false
+    state.set(id, 1)
+    const g = byId.get(id)
+    if (g && Array.isArray(g.inputs)) {
+      for (const src of g.inputs) if (typeof src === 'string' && byId.has(src) && visit(src)) return true
+    }
+    state.set(id, 2)
+    return false
+  }
+  for (const g of gates) if (visit(g.id)) return true
+  return false
+}
+
+export function validatePlaygroundSpec(spec, { svg = null, caption = null, glossary, forbidTermLinks, pfx = 'playground', err }) {
+  if (!isObj(spec)) { err(`${pfx}: spec must be a JSON object`); return }
+  if (typeof spec.kind !== 'string' || !PLAYGROUND_KINDS.has(spec.kind)) {
+    err(`${pfx}: kind must be arithmetic, logic, formula, or custom`)
+    return
+  }
+  mapPlaygroundHtml(spec, val => {
+    for (const p of shownProblems(val, 'html')) err(p.msg, undefined, true)
+    checkTermLinks(val, { glossary, forbidden: forbidTermLinks, err: (msg, find) => err(msg, find) })
+    checkSvg(val, msg => err(msg))
+    return val
+  })
+
+  if (spec.kind === 'arithmetic') {
+    if (svg) err(`${pfx}: builds its own <svg>; remove the inline <svg> section`)
+    const normOps = []
+    if (!Array.isArray(spec.ops) || spec.ops.length < 1 || spec.ops.length > 3) {
+      err(`${pfx}: ops needs 1–3 entries ("+", "-", or "*")`)
+    } else {
+      const seen = new Set()
+      spec.ops.forEach((raw, i) => {
+        if (typeof raw !== 'string') return err(`${pfx}: ops[${i}] must be a string`)
+        const op = normPgArithOp(raw.trim())
+        if (!['+', '-', '*'].includes(op)) return err(`${pfx}: ops[${i}] "${raw}" must be "+", "-", or "*"`)
+        if (seen.has(op)) return err(`${pfx}: duplicate operator "${op}" in ops`)
+        seen.add(op); normOps.push(op)
+      })
+    }
+    let bases = [10]
+    if (spec.bases !== undefined) {
+      if (!Array.isArray(spec.bases) || spec.bases.length < 1 || spec.bases.length > 4) {
+        err(`${pfx}: bases needs 1–4 entries from [2, 8, 10, 16]`)
+      } else {
+        const seenB = new Set(), validB = []
+        for (const b of spec.bases) {
+          if (![2, 8, 10, 16].includes(b)) err(`${pfx}: base ${b} must be 2, 8, 10, or 16`)
+          else if (seenB.has(b)) err(`${pfx}: duplicate base ${b} in bases`)
+          else { seenB.add(b); validB.push(b) }
+        }
+        if (validB.length) bases = validB
+      }
+    }
+    const defBase = spec.defaultBase ?? bases[0]
+    if (spec.defaultBase !== undefined && !bases.includes(spec.defaultBase)) {
+      err(`${pfx}: defaultBase ${spec.defaultBase} must be listed in bases`)
+    }
+    const maxDigits = spec.maxDigits ?? 4
+    if (!Number.isInteger(maxDigits) || maxDigits < 1 || maxDigits > 8) {
+      err(`${pfx}: maxDigits must be an integer 1–8`)
+    }
+    if (spec.allowNegative !== undefined && typeof spec.allowNegative !== 'boolean') {
+      err(`${pfx}: allowNegative must be boolean`)
+    }
+    if (spec.showWork !== undefined && typeof spec.showWork !== 'boolean') {
+      err(`${pfx}: showWork must be boolean`)
+    }
+    const checkArithCase = (entry, label) => {
+      if (!isObj(entry)) return err(`${pfx}: ${label} must be an object`)
+      const b = entry.base ?? defBase
+      if (!bases.includes(b)) err(`${pfx}: ${label}.base ${b} is not in bases`)
+      const op = normPgArithOp(typeof entry.op === 'string' ? entry.op.trim() : (normOps[0] ?? '+'))
+      if (normOps.length && !normOps.includes(op)) err(`${pfx}: ${label}.op "${op}" is not in ops`)
+      const okDigits = Number.isInteger(maxDigits) && maxDigits >= 1 && maxDigits <= 8 ? maxDigits : 4
+      const aVal = bases.includes(b) ? parsePgBaseBigInt(entry.a, b, okDigits) : null
+      const bVal = bases.includes(b) ? parsePgBaseBigInt(entry.b, b, okDigits) : null
+      if (bases.includes(b) && aVal === null) err(`${pfx}: ${label}.a must be 1–${okDigits} base-${b} digits`)
+      if (bases.includes(b) && bVal === null) err(`${pfx}: ${label}.b must be 1–${okDigits} base-${b} digits`)
+      if (aVal !== null && bVal !== null && op === '-' && !spec.allowNegative && aVal < bVal) {
+        err(`${pfx}: ${label} subtraction needs a >= b when allowNegative is false`)
+      }
+    }
+    if (spec.initial !== undefined) checkArithCase(spec.initial, 'initial')
+    if (spec.presets !== undefined) {
+      if (!Array.isArray(spec.presets) || spec.presets.length > 6) err(`${pfx}: presets needs 0–6 entries`)
+      else spec.presets.forEach((pr, i) => {
+        if (!str(pr?.label)) err(`${pfx}: preset ${i + 1} needs a label`)
+        checkArithCase(pr, `presets[${i}]`)
+      })
+    }
+    return
+  }
+
+  if (spec.kind === 'logic') {
+    if (svg) err(`${pfx}: builds its own <svg>; remove the inline <svg> section`)
+    const inputSet = new Set(), outputSet = new Set(), gateSet = new Set()
+    if (!Array.isArray(spec.inputs) || spec.inputs.length < 1 || spec.inputs.length > 4) {
+      err(`${pfx}: inputs needs 1–4 pin names`)
+    } else {
+      spec.inputs.forEach((pin, i) => {
+        if (typeof pin !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{0,5}$/.test(pin)) err(`${pfx}: input ${i + 1} "${pin}" must be 1–6 identifier chars starting with a letter`)
+        else if (inputSet.has(pin)) err(`${pfx}: duplicate input "${pin}"`)
+        else inputSet.add(pin)
+      })
+    }
+    if (!Array.isArray(spec.outputs) || spec.outputs.length < 1 || spec.outputs.length > 3) {
+      err(`${pfx}: outputs needs 1–3 pin names`)
+    } else {
+      spec.outputs.forEach((pin, i) => {
+        if (typeof pin !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{0,7}$/.test(pin)) err(`${pfx}: output ${i + 1} "${pin}" must be 1–8 identifier chars starting with a letter`)
+        else if (inputSet.has(pin)) err(`${pfx}: output "${pin}" conflicts with an input pin of the same name`)
+        else if (outputSet.has(pin)) err(`${pfx}: duplicate output "${pin}"`)
+        else outputSet.add(pin)
+      })
+    }
+    if (!Array.isArray(spec.gates) || spec.gates.length < 1 || spec.gates.length > 8) {
+      err(`${pfx}: gates needs 1–8 gate types`)
+    } else {
+      spec.gates.forEach(gt => {
+        if (typeof gt !== 'string' || !(gt in LOGIC_GATES)) err(`${pfx}: unknown gate type "${gt}"; use ${Object.keys(LOGIC_GATES).join(', ')}`)
+        else if (gateSet.has(gt)) err(`${pfx}: duplicate gate type "${gt}"`)
+        else gateSet.add(gt)
+      })
+    }
+    const maxGates = spec.maxGates ?? 6
+    if (!Number.isInteger(maxGates) || maxGates < 1 || maxGates > 8) err(`${pfx}: maxGates must be an integer 1–8`)
+    const initGateIds = new Set()
+    if (spec.initial !== undefined) {
+      if (!isObj(spec.initial)) err(`${pfx}: initial must be an object`)
+      else {
+        const initGates = []
+        if (spec.initial.gates !== undefined) {
+          if (!Array.isArray(spec.initial.gates)) err(`${pfx}: initial.gates must be a list`)
+          else {
+            if (Number.isInteger(maxGates) && spec.initial.gates.length > maxGates) err(`${pfx}: initial.gates exceeds maxGates (${maxGates})`)
+            spec.initial.gates.forEach((g, i) => {
+              if (!isObj(g)) return err(`${pfx}: initial.gates[${i}] must be an object`)
+              if (typeof g.id !== 'string' || !STATE_ID.test(g.id)) err(`${pfx}: initial.gates[${i}].id must be an identifier`)
+              else if (inputSet.has(g.id) || outputSet.has(g.id)) err(`${pfx}: initial.gates[${i}].id "${g.id}" conflicts with an input or output pin`)
+              else if (initGateIds.has(g.id)) err(`${pfx}: duplicate gate id "${g.id}" in initial.gates`)
+              else { initGateIds.add(g.id); initGates.push(g) }
+            })
+            initGates.forEach((g, i) => {
+              if (typeof g.type !== 'string' || !(g.type in LOGIC_GATES)) { err(`${pfx}: initial.gates[${i}] unknown type "${g.type}"`); return }
+              if (gateSet.size && !gateSet.has(g.type)) err(`${pfx}: initial.gates[${i}] uses "${g.type}" which is not in gates`)
+              const need = LOGIC_GATES[g.type].arity
+              if (!Array.isArray(g.inputs) || g.inputs.length !== need) err(`${pfx}: initial.gates[${i}] (${g.type}) needs ${need} input(s)`)
+              else g.inputs.forEach((src, pi) => {
+                if (src !== null && (typeof src !== 'string' || (!inputSet.has(src) && !initGateIds.has(src)))) {
+                  err(`${pfx}: initial.gates[${i}].inputs[${pi}] "${src}" matches no input pin or gate id`)
+                }
+              })
+            })
+            if (initGates.length && hasLogicCycle(initGates)) err(`${pfx}: initial.gates contains a feedback cycle`)
+          }
+        }
+        if (spec.initial.outputs !== undefined) {
+          if (!isObj(spec.initial.outputs)) err(`${pfx}: initial.outputs must be an object`)
+          else for (const [k, v] of Object.entries(spec.initial.outputs)) {
+            if (!outputSet.has(k)) err(`${pfx}: initial.outputs names unknown output "${k}"`)
+            if (v !== null && (typeof v !== 'string' || (!inputSet.has(v) && !initGateIds.has(v)))) {
+              err(`${pfx}: initial.outputs["${k}"] "${v}" matches no input pin or gate id`)
+            }
+          }
+        }
+        if (spec.initial.values !== undefined) {
+          if (!isObj(spec.initial.values)) err(`${pfx}: initial.values must be an object`)
+          else for (const [k, v] of Object.entries(spec.initial.values)) {
+            if (!inputSet.has(k)) err(`${pfx}: initial.values names unknown input "${k}"`)
+            if (v !== 0 && v !== 1 && typeof v !== 'boolean') err(`${pfx}: initial.values["${k}"] must be 0, 1, or boolean`)
+          }
+        }
+      }
+    }
+    if (spec.goals !== undefined) {
+      if (!Array.isArray(spec.goals) || spec.goals.length > 6) err(`${pfx}: goals needs 0–6 entries`)
+      else {
+        const goalIds = new Set()
+        spec.goals.forEach((g, i) => {
+          const gp = `${pfx}: goal ${i + 1}`
+          if (!isObj(g)) return err(`${gp} must be an object`)
+          if (typeof g.id !== 'string' || !STATE_ID.test(g.id)) err(`${gp} needs an identifier id`)
+          else if (goalIds.has(g.id)) err(`${gp} duplicate id "${g.id}"`)
+          else goalIds.add(g.id)
+          if (!str(g.label)) err(`${gp} needs a label`)
+          if (!str(g.prompt)) err(`${gp} needs a prompt`)
+          if (!isObj(g.expr) || !Object.keys(g.expr).length) err(`${gp} needs expr mapping output names to boolean expressions`)
+          else for (const [outPin, ex] of Object.entries(g.expr)) {
+            if (!outputSet.has(outPin)) err(`${gp} expr names unknown output "${outPin}"`)
+            if (!str(ex)) err(`${gp} expr["${outPin}"] must be a non-empty expression`)
+            else {
+              const r = validateExpr(ex, inputSet)
+              if (!r.ok) err(`${gp} expr["${outPin}"]: ${r.error}`)
+            }
+          }
+          if (g.maxGates !== undefined && (!Number.isInteger(g.maxGates) || g.maxGates < 1 || (Number.isInteger(maxGates) && g.maxGates > maxGates))) {
+            err(`${gp} maxGates must be an integer 1–${Number.isInteger(maxGates) ? maxGates : 8}`)
+          }
+          if (g.allowedGates !== undefined) {
+            if (!Array.isArray(g.allowedGates) || !g.allowedGates.length || !g.allowedGates.every(x => typeof x === 'string')) {
+              err(`${gp} allowedGates must be a non-empty list of gate types`)
+            } else {
+              const seenAG = new Set()
+              for (const ag of g.allowedGates) {
+                if (!gateSet.has(ag)) err(`${gp} allowedGates "${ag}" is not in gates`)
+                else if (seenAG.has(ag)) err(`${gp} duplicate "${ag}" in allowedGates`)
+                seenAG.add(ag)
+              }
+            }
+          }
+        })
+      }
+    }
+    return
+  }
+
+  if (spec.kind === 'formula') {
+    if (svg) checkSvg(`<figure class="viz">${svg}</figure>`, msg => err(`${pfx}: ${msg}`))
+    const byId = new Map(), initEnv = {}
+    let inputsOk = true
+    if (!Array.isArray(spec.inputs) || spec.inputs.length < 1 || spec.inputs.length > 4) {
+      err(`${pfx}: inputs needs 1–4 entries`); inputsOk = false
+    } else {
+      spec.inputs.forEach((c, i) => {
+        if (!isObj(c)) { err(`${pfx}: input ${i + 1} must be an object`); inputsOk = false; return }
+        if (typeof c.id !== 'string' || !IDENT.test(c.id)) { err(`${pfx}: input ${i + 1} id must be an identifier`); inputsOk = false }
+        else if (byId.has(c.id)) { err(`${pfx}: duplicate input id "${c.id}"`); inputsOk = false }
+        else byId.set(c.id, c)
+        if (!str(c.label)) err(`${pfx}: input ${i + 1} needs a label`)
+        if (!['number', 'stepper', 'range', 'toggle', 'select'].includes(c.kind)) {
+          err(`${pfx}: input "${c.id ?? i + 1}" kind must be number, stepper, range, toggle, or select`); inputsOk = false
+        } else if (c.kind === 'toggle') {
+          if (typeof c.value !== 'boolean' && c.value !== 0 && c.value !== 1) { err(`${pfx}: toggle "${c.id}" value must be boolean or 0/1`); inputsOk = false }
+          else initEnv[c.id] = c.value ? 1 : 0
+        } else if (c.kind === 'select') {
+          if (!Array.isArray(c.options) || c.options.length < 2 || c.options.length > 8) { err(`${pfx}: select "${c.id}" needs 2–8 options`); inputsOk = false }
+          else {
+            c.options.forEach((o, oi) => {
+              if (!isObj(o) || !str(o.label) || (!num(o.value) && !str(o.value))) { err(`${pfx}: select "${c.id}" option ${oi + 1} needs label and value`); inputsOk = false }
+            })
+            if (!c.options.some(o => o?.value === c.value)) { err(`${pfx}: select "${c.id}" value must match one of its options`); inputsOk = false }
+            else initEnv[c.id] = c.value
+          }
+        } else {
+          if (!num(c.min) || !num(c.max) || c.min >= c.max) { err(`${pfx}: input "${c.id}" needs numeric min < max`); inputsOk = false }
+          if (!num(c.value) || c.value < c.min || c.value > c.max) { err(`${pfx}: input "${c.id}" value must be between min and max`); inputsOk = false }
+          if (c.step !== undefined && (!num(c.step) || c.step <= 0)) err(`${pfx}: input "${c.id}" step must be a positive number`)
+          initEnv[c.id] = c.value
+        }
+      })
+    }
+    const inputIds = new Set(byId.keys())
+    if (!str(spec.question)) err(`${pfx}: question is required`)
+    else {
+      for (const m of spec.question.matchAll(/\{([A-Za-z_]\w*)\}/g)) {
+        if (!inputIds.has(m[1])) err(`${pfx}: question placeholder "{${m[1]}}" matches no input id`)
+      }
+    }
+    if (!isObj(spec.answer)) err(`${pfx}: answer object is required`)
+    else {
+      if (spec.answer.format !== undefined && !['number', 'integer', 'percent', 'string'].includes(spec.answer.format)) {
+        err(`${pfx}: answer.format must be number, integer, percent, or string`)
+      }
+      if (spec.answer.tolerance !== undefined && (!num(spec.answer.tolerance) || spec.answer.tolerance < 0)) {
+        err(`${pfx}: answer.tolerance must be a non-negative number`)
+      }
+      if (!str(spec.answer.expr)) err(`${pfx}: answer.expr is required`)
+      else {
+        const r = validateExpr(spec.answer.expr, inputIds)
+        if (!r.ok) err(`${pfx}: answer.expr: ${r.error}`)
+        else if (inputsOk && Object.keys(initEnv).length === inputIds.size) {
+          const val = evalExpr(r.ast, initEnv)
+          if (spec.answer.format === 'string') {
+            if (!str(val)) err(`${pfx}: answer.expr must evaluate to a non-empty string on initial inputs`)
+          } else if (typeof val !== 'number' || !Number.isFinite(val)) {
+            err(`${pfx}: answer.expr must evaluate to a finite number on initial inputs`)
+          }
+        }
+      }
+    }
+    if (spec.explain !== undefined) {
+      if (!Array.isArray(spec.explain) || spec.explain.length < 1 || spec.explain.length > 6) err(`${pfx}: explain needs 1–6 entries`)
+      else spec.explain.forEach((st, i) => {
+        if (!isObj(st) || !str(st.label) || !str(st.expr)) return err(`${pfx}: explain[${i}] needs label and expr`)
+        const r = validateExpr(st.expr, inputIds)
+        if (!r.ok) err(`${pfx}: explain[${i}].expr: ${r.error}`)
+        else if (inputsOk && Object.keys(initEnv).length === inputIds.size) {
+          try { if (evalExpr(r.ast, initEnv) === undefined) err(`${pfx}: explain[${i}].expr evaluated to undefined`) }
+          catch (e) { err(`${pfx}: explain[${i}].expr: ${e.message}`) }
+        }
+      })
+    }
+    if (spec.presets !== undefined) {
+      if (!Array.isArray(spec.presets) || spec.presets.length > 6) err(`${pfx}: presets needs 0–6 entries`)
+      else spec.presets.forEach((pr, i) => {
+        if (!isObj(pr) || !str(pr.label) || !isObj(pr.values)) return err(`${pfx}: preset ${i + 1} needs label and values`)
+        for (const [k, v] of Object.entries(pr.values)) {
+          const ctrl = byId.get(k)
+          if (!ctrl) { err(`${pfx}: preset ${i + 1} sets unknown input "${k}"`); continue }
+          if (ctrl.kind === 'toggle') {
+            if (typeof v !== 'boolean' && v !== 0 && v !== 1) err(`${pfx}: preset ${i + 1} toggle "${k}" takes boolean or 0/1`)
+          } else if (ctrl.kind === 'select') {
+            if (!Array.isArray(ctrl.options) || !ctrl.options.some(o => o?.value === v)) err(`${pfx}: preset ${i + 1} "${k}" matches no option value`)
+          } else {
+            if (!num(v) || v < ctrl.min || v > ctrl.max) err(`${pfx}: preset ${i + 1} "${k}" (${v}) is outside ${ctrl.min}..${ctrl.max}`)
+          }
+        }
+      })
+    }
+    return
+  }
+
+  if (!str(spec.script)) err(`${pfx}: custom playground requires a non-empty script`)
+  else try { new Function('ctx', spec.script) } catch (e) { err(`${pfx}: script syntax error: ${e.message}`) }
+  if (svg) checkSvg(`<figure class="viz">${svg}</figure>`, msg => err(`${pfx}: ${msg}`))
+  if (!svg && !str(caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+}
+
+export function validatePlaygrounds(PLAYGROUNDS, { units = [], glossary, languages = [] } = {}) {
+  if (PLAYGROUNDS === undefined) return []
+  const problems = []
+  if (!Array.isArray(PLAYGROUNDS)) {
+    problems.push({ scope: 'PLAYGROUNDS', msg: 'must be an array' })
+    return problems
+  }
+  const ids = new Set()
+  const unitIds = new Set((Array.isArray(units) ? units : []).map(u => u?.id).filter(Boolean))
+  PLAYGROUNDS.forEach((pg, i) => {
+    const pgId = str(pg?.id) ? pg.id : `#${i + 1}`
+    const err = (msg, field, find, shown) => problems.push({ playground: pgId, field, find, msg, ...(shown && { shown }) })
+    if (!isObj(pg)) { err('playground must be an object'); return }
+    if (!str(pg.id) || !/^\w[\w.-]*$/.test(pg.id)) err('missing or invalid id; use letters, digits, _, . and -', 'id')
+    else if (ids.has(pg.id)) err(`duplicate playground id "${pg.id}"`, 'id')
+    else ids.add(pg.id)
+    if (!str(pg.title)) err('missing title', 'title')
+    else {
+      for (const p of shownProblems(pg.title, 'html')) err(p.msg, 'title', undefined, true)
+      checkTermLinks(pg.title, { forbidden: 'a playground title', err: (msg, find) => err(msg, 'title', find) })
+    }
+    if (!str(pg.summary)) err('missing summary', 'summary')
+    else {
+      for (const p of shownProblems(pg.summary, 'html')) err(p.msg, 'summary', undefined, true)
+      checkTermLinks(pg.summary, { glossary, err: (msg, find) => err(msg, 'summary', find) })
+      checkSvg(pg.summary, msg => err(msg, 'summary'))
+      checkAnimViz(pg.summary, msg => err(msg, 'summary'))
+      for (const m of pg.summary.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) {
+        const l = m[1]
+        if (l !== undefined && !['text', 'code', 'shell'].includes(l) && !loaded(l, languages))
+          err(`lang "${l}" is not a highlight.js language this page loads`, 'summary')
+      }
+      for (const m of pg.summary.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
+        checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, 'summary', find))
+    }
+    if (pg.unit !== undefined && (!str(pg.unit) || !unitIds.has(pg.unit))) {
+      err(`unit "${pg.unit}" matches no unit id in course.json`, 'unit')
+    }
+    if (pg.svg !== undefined && typeof pg.svg !== 'string') err('svg must be a string', 'spec')
+    validatePlaygroundSpec(pg.spec, {
+      svg: typeof pg.svg === 'string' ? pg.svg : null,
+      caption: pg.summary,
+      glossary,
+      pfx: 'playground',
+      err: (msg, find, shown) => err(msg, 'spec', find, shown),
+    })
+  })
+  return problems
 }
 
 // A highlighted span's padding takes about one more column.
@@ -1561,7 +1971,7 @@ function extractCodeTerms(html) {
 
 // Audit glossary link usage and check whether concepts, acronyms, and code terms
 // appearing in quizzes were introduced in a prior learn card or defined in terms:.
-export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
+export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
   const entries = [], byLow = new Map()
   if (Array.isArray(GLOSSARY)) {
     for (const g of GLOSSARY) {
@@ -1596,6 +2006,14 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY }) {
     for (const low of extractTermLinks(html)) {
       const e = byLow.get(low)
       if (e) e.linkedCount++
+    }
+  }
+
+  if (Array.isArray(PLAYGROUNDS)) {
+    for (const pg of PLAYGROUNDS) {
+      if (!isObj(pg)) continue
+      if (typeof pg.summary === 'string') countLinks(pg.summary)
+      if (isObj(pg.spec)) mapPlaygroundHtml(pg.spec, s => { countLinks(s); return s })
     }
   }
 

@@ -13,6 +13,7 @@ Patterns for drawing a concept inside a card: static diagrams, charts, and illus
 | inputs affecting cells, bars, curves, or shapes | [Interactive: Param](#param) |
 | a lifecycle with valid and blocked transitions | [Interactive: Machine](#machine) |
 | vertical column-by-column arithmetic (addition, subtraction, carry/borrow, 2's complement, multiplication, base comparison) | [Arithmetic](#arithmetic) |
+| open-ended experimentation with programmatic answer or circuit verification inside a card | [Interactive: Playground](#playground) |
 | custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
 | a self-explanatory glance (1 short line), animated diagram, or static quiz `q` | [Flow](#flow), [Sequence](#sequence), [Architecture](#architecture), [Bar chart](#bar-chart), [Line chart](#line-chart), [Illustration](#illustrations) (add `data-anim="..."` for replayable motion) |
 
@@ -217,7 +218,7 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, 
 - **Target elements by `data-id`.** Wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi`, `.is-dim`, `.is-gone`, and feedback classes style both shape and text. Put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`.
 - **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
 - **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
-- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, or `arithmetic` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
+- **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `playground` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, circuits, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
 
 ### Step
 
@@ -466,6 +467,30 @@ Single-column quiz prompt with carry-in on column `0` (no trailing space in `"ca
   "operands": ["1", "1"],
   "op": "+",
   "result": "??"
+}
+```
+````
+
+### Playground
+
+Embeds an interactive, programmatically verified sandbox (`kind`: `arithmetic`, `logic`, `formula`, or `custom`) directly inside a `learn` card (or author standalone course labs in `playgrounds.md`; see [`lessons.md`](lessons.md)).
+
+````md
+```viz
+{
+  "type": "playground",
+  "caption": "Try your own numbers or wire your own circuit.",
+  "kind": "formula",
+  "inputs": [
+    { "id": "a", "label": "a", "kind": "stepper", "min": 1, "max": 20, "value": 7 },
+    { "id": "b", "label": "b", "kind": "stepper", "min": 1, "max": 20, "value": 5 }
+  ],
+  "question": "Compute `2 * {a} + {b}`.",
+  "answer": { "expr": "2 * a + b", "label": "Result" },
+  "explain": [
+    { "label": "Double a", "expr": "2 * a" },
+    { "label": "Add b", "expr": "2 * a + b" }
+  ]
 }
 ```
 ````

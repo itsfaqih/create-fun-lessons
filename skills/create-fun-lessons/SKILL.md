@@ -1,6 +1,6 @@
 ---
 name: create-fun-lessons
-description: Build a self-contained HTML course with bite-sized lessons, interactive visuals, quizzes, flashcards, and spaced-repetition review. Use when asked to learn or drill a topic, document, library, or codebase with quizzes, exercises, or study decks.
+description: Build a self-contained HTML course with bite-sized lessons, interactive visuals, quizzes, interactive playgrounds, flashcards, and spaced-repetition review. Use when asked to learn or drill a topic, document, library, or codebase with quizzes, exercises, or study decks.
 ---
 
 # Create fun lessons
@@ -38,11 +38,11 @@ Tailor every course to the learner's level, scope, and depth, proving full cover
    - foundations (calibrated to level or diagnostic) → spine (one end-to-end request/flow) → remaining major areas → cross-cutting concerns → mixed capstone (3+ unit courses)
    - Keep 3–6 cards per lesson; split larger areas across lessons and give unfamiliar notations/languages their own toy unit first.
    - Assign each unit a **framing question**, sequence along **earned transitions** with a **checkpoint** before edge-case lessons in 4+ lesson units, and close 3+ unit courses with a **mixed capstone** ([`references/lessons.md`](references/lessons.md)).
-   - Plan each lesson's `covers`, **toy example**, **isomorphic analogies**, **naive model**, **falsifiable probes**, visuals ([`references/visuals.md`](references/visuals.md)), **interleaved callbacks**, **recall progression**, and **flashcards**. Delete the sample `lessons/u1.md`.
+   - Plan each lesson's `covers`, **toy example**, **isomorphic analogies**, **naive model**, **falsifiable probes**, visuals ([`references/visuals.md`](references/visuals.md)), **interleaved callbacks**, **recall progression**, **flashcards**, and any standalone `playgrounds.md` labs when learners benefit from experimenting with their own inputs or diagrams. Delete the sample `lessons/u1.md`.
 
    Done when every syllabus row maps to planned lessons or `skip: <reason>`, each unit has a framing question and earned progression, 3+ unit courses end with a mixed capstone, and every lesson relies solely on earlier ones.
 
-5. **Write.** Author `lessons/<unit id>.md` following every rule in [`references/lessons.md`](references/lessons.md) and [`references/visuals.md`](references/visuals.md). Write units sequentially unless >6 units, where parallel writers receive `references/lessons.md`, `references/visuals.md`, the course outline, and row research notes. Validate each unit with `node <skill-dir>/scripts/lessons.mjs check <course-dir> <unit id>`.
+5. **Write.** Author `lessons/<unit id>.md` (plus optional `playgrounds.md`) following every rule in [`references/lessons.md`](references/lessons.md) and [`references/visuals.md`](references/visuals.md). Write units sequentially unless >6 units, where parallel writers receive `references/lessons.md`, `references/visuals.md`, the course outline, and row research notes. Validate each unit with `node <skill-dir>/scripts/lessons.mjs check <course-dir> <unit id>`.
 
    Done when every unit checks `OK` with every card, visual, and glossary rule satisfied.
 
@@ -73,7 +73,7 @@ Edit lesson files or `course.json`, then rebuild. To revise a pre-existing built
 
 The engine persists progress after every card, review quiz answer, and flashcard rating to `localStorage` under `storageKey` (mirroring to the URL hash and exporting via the map's progress code), keyed by lesson `id`, quiz prompt hash, and flashcard hash:
 
-- **Persisted**: completed lessons, active mid-lesson position/queue, flashcard Leitner boxes and due days (`S.fc`), and spaced-repetition review quiz boxes and due days (`S.sr`, with Box 0 weak items surfaced in Review's `Weak` filter).
+- **Persisted**: completed lessons, active mid-lesson position/queue, flashcard Leitner boxes and due days (`S.fc`), and spaced-repetition review quiz boxes and due days (`S.sr`, with Box 0 weak items surfaced in Review's `Weak` filter). Playgrounds are ungraded practice labs and do not alter lesson completion or spaced-repetition schedules.
 - **Kept across visits**: opening the exact same desktop file path or served URL (`scheme`, `host`, `port`) in the same non-private browser tab.
 - **Lost or stranded**: changing port, hostname/IP, or browser; private windows; sandboxed viewers (page warns and links `homeUrl`); Safari clearing inactive site data (~7 days; restore via progress code); opening `#selfcheck` in a non-test browser.
 - **Keep across revisions**: preserve `storageKey`, existing lesson `id:`s, existing quiz prompts, existing flashcard fronts, and `homeUrl`; append new lessons with new `id:`s anywhere in a unit file. Change `storageKey` only for an intentional reset.

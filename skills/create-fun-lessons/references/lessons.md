@@ -8,6 +8,7 @@ A course is a folder of Markdown and JSON files compiled into one HTML page by [
 course.json        course settings and ordered unit manifest
 syllabus.md        subject coverage table (see SKILL.md, Syllabus)
 lessons/u1.md      one file per unit, holding its lessons in order
+playgrounds.md     optional standalone interactive labs with programmatic checks
 index.html         generated page; always update via build
 ```
 
@@ -199,7 +200,7 @@ Helpers for the body:
 - ``<div class="where">📄 `path`</div>``, for a source file
 - `<div class="tip">`
 - a ``` fence, with `«…»` around the part that matters
-- `<figure class="viz">`, an inline SVG diagram, chart, or illustration (add `data-anim="flow|sequence|architecture|bars|line|cells|layers|tree"` for replayable motion), in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `widget`); see [`visuals.md`](visuals.md)
+- `<figure class="viz">`, an inline SVG diagram, chart, or illustration (add `data-anim="flow|sequence|architecture|bars|line|cells|layers|tree"` for replayable motion), in a ```` ```raw ```` fence or as HTML; or a ```` ```viz ```` fence for an interactive visual (`step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, `playground`, or `widget`); see [`visuals.md`](visuals.md)
 
 ### mcq
 
@@ -388,3 +389,60 @@ Shape each unit and lesson as a causal progression rather than an inventory of f
 - **Socratic quiz archetypes.** Test reasoning on fresh inputs, scenarios, or claims across five moves: predict an outcome on concrete code or inputs, explain the causal mechanism in `why`, find the flaw in a plausible claim or broken snippet, apply an invariant to a novel scenario, and probe a boundary edge case right after a core check.
 - **Second angle and callbacks.** Re-test important invariants from a second card type later in the unit (`mcq` prediction → `challenge`/`blanks`/`type`), and weave brief interleaved callback questions from earlier units into later lessons without preceding recap cards.
 - **Plausible distractors.** Craft wrong choices (`mcq` `o`, `fill` `o`, `blanks` `extra`) from real misconceptions, neighbouring files/APIs/steps, swapped roles, off-by-one/boundary slips, or credible failure modes so luck and elimination fail, pairing wrong `mcq`/`fill` choices with `>` misconception diagnostics whenever a distractor reflects a concrete wrong model. Match length, technical specificity, code styling, and grammar across every option; put rationales in `why:` rather than inline justification clauses on the right choice, use concrete domain alternatives instead of meta fillers (`All/None of the above`), and keep distinctive prompt keywords from echoing solely in the right option.
+
+## Playgrounds
+
+Add an optional `playgrounds.md` file beside `course.json` when a topic benefits from free-form experimentation backed by programmatic verification (for example, creating arithmetic problems or wiring logic gates). You can also embed any playground spec inside a `learn` card using ```` ```viz ```` with `"type": "playground"`.
+
+Each playground entry in `playgrounds.md` starts with `# <title>`, header fields (`id:`, optional `unit:`, `summary:`), and one ```` ```playground ```` fence holding its JSON spec (plus optional `---` `<svg>` and `---` `script` sections for `kind: "custom"`):
+
+````md
+# Addition lab
+id: pg-add
+unit: u1
+summary: Create your own addition or subtraction problem in base 10 or base 2 and check your answer.
+
+```playground
+{
+  "kind": "arithmetic",
+  "ops": ["+", "-"],
+  "bases": [10, 2],
+  "defaultBase": 10,
+  "maxDigits": 4,
+  "initial": { "a": "47", "b": "38", "op": "+", "base": 10 },
+  "presets": [
+    { "label": "Carry cascade", "a": "99", "b": "14", "op": "+", "base": 10 },
+    { "label": "4-bit binary", "a": "1011", "b": "0110", "op": "+", "base": 2 }
+  ]
+}
+```
+
+# Logic gate builder
+id: pg-logic
+unit: u1
+summary: Wire logic gates, flip inputs, and verify live outputs against the truth table.
+
+```playground
+{
+  "kind": "logic",
+  "inputs": ["A", "B"],
+  "outputs": ["OUT"],
+  "gates": ["AND", "OR", "NOT", "NAND", "NOR", "XOR"],
+  "maxGates": 6,
+  "initial": {
+    "gates": [{ "id": "g1", "type": "XOR", "inputs": ["A", "B"] }],
+    "outputs": { "OUT": "g1" }
+  },
+  "goals": [
+    { "id": "xor", "label": "XOR gate", "prompt": "Output `1` only when `A` and `B` differ.", "expr": { "OUT": "(A && !B) || (!A && B)" } },
+    { "id": "nand", "label": "NAND gate", "prompt": "Output `0` only when both `A` and `B` are `1`.", "expr": { "OUT": "!(A && B)" } }
+  ]
+}
+```
+````
+
+Supported `kind` values:
+- `arithmetic`: Create-your-own column math (`ops`: 1–3 of `+`, `-`, `*`; `bases`: subset of `[2, 8, 10, 16]`; `defaultBase`; `maxDigits`: `1..8`; optional `allowNegative`, `showWork`, `initial`, `presets`). Checks answers with `BigInt` precision, diagnoses the first wrong column, and reveals carries, borrows, or partial products.
+- `logic`: Interactive gate builder (`inputs`: `1–4` names; `outputs`: `1–3` names; `gates`: subset of `AND`, `OR`, `NOT`, `NAND`, `NOR`, `XOR`, `XNOR`, `BUF`; `maxGates`: `1..8`; optional `initial` circuit; optional `goals` with `id`, `label`, `prompt`, `expr`, `maxGates`, `allowedGates`). Enforces acyclic wiring and verifies all $2^n$ truth-table rows programmatically.
+- `formula`: General create-your-own-problem lab (`inputs`: `1–4` controls of kind `number`, `stepper`, `range`, `toggle`, or `select`; `question` template using `{id}`; `answer` with pure `expr`, optional `format`, `unit`, `tolerance`; optional `explain` breakdown rows and `presets`).
+- `custom`: Scripted lab with an optional inline `<svg>` after `---` and a third `---` JS section using `ctx.svg`, `ctx.controls.button/stepper/range/input/select/tabs`, `ctx.setNote(html)`, `ctx.setResult({ ok, title, detail, expected })`, `ctx.onCleanup(fn)`, and `ctx.reduced`.

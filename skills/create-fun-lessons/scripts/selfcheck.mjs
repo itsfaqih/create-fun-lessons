@@ -144,6 +144,19 @@ const DESKTOP_AUDIT = `(async () => {
     F = null
   }
   if (QUIZ_ITEMS.length) { startReview('all'); checkState('review'); L = null }
+  if (typeof PLAYGROUNDS !== 'undefined' && Array.isArray(PLAYGROUNDS) && PLAYGROUNDS.length) {
+    for (let i = 0; i < PLAYGROUNDS.length; i++) {
+      startPlayground(i)
+      const pLbl = 'playground ' + PLAYGROUNDS[i].id
+      checkState(pLbl)
+      const panel = document.querySelector('.panel')
+      if (typeof probePlayground === 'function' && panel) {
+        const fig = document.getElementById('pg-fig')
+        if (fig) probePlayground(fig, pLbl, l => checkState(l, panel))
+      }
+    }
+    P = null
+  }
   return issues
 })()`
 

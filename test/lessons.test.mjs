@@ -150,6 +150,7 @@ test('importing the template and building gives back the same content', () => {
   assert.deepEqual(course(got.COURSE), course(want.COURSE))
   assert.deepEqual(got.UNITS, want.UNITS)
   assert.deepEqual(got.GLOSSARY, want.GLOSSARY)
+  assert.deepEqual(got.PLAYGROUNDS, want.PLAYGROUNDS)
 })
 
 test('a second build changes no byte', () => {
@@ -5151,5 +5152,625 @@ test('every example in references/lessons.md and Step/Inspect templates in refer
     assert.equal(sc.code, 0, sc.out)
     assert.match(sc.out, /^Self-check PASS/)
     assert.match(sc.out, /Resume OK\./)
+  }
+})
+
+function makePlaygroundCourse(dir, { playgroundsMd, extraLessonBody = '', terms = '- Bit: A single binary digit, either `0` or `1`.' } = {}) {
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Playground Suite',
+    logoHtml: 'Playground <span>Suite</span>',
+    heading: 'Play and verify',
+    subtitle: 'Interactive experiments.',
+    storageKey: 'pg-suite-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Foundations', blurb: 'Core concepts.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Core | `template.html` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Foundations',
+    'id: u1l1',
+    'recap: Every [[bit]] combines in gates or arithmetic.',
+    'covers: Core',
+    'terms:',
+    terms,
+    '',
+    '## learn: Explore a [[bit]]',
+    '<p>Toggle values and verify the outcome.</p>',
+    extraLessonBody,
+    '',
+    '## mcq',
+    'q: What values can a [[bit]] hold?',
+    'o:',
+    '- [x] `0` or `1`',
+    '- [ ] `1` or `2`',
+    '- [ ] `-1` or `2`',
+    'hint: Binary means base 2.',
+    'why: Base-2 digits are `0` and `1`.',
+    '',
+    '## type',
+    'q: How many possible states does a single [[bit]] have?',
+    'expect: Exact number (one digit)',
+    'accept:',
+    '- 2',
+    '- two',
+    'hint:',
+    '- Count the digits a single binary digit can hold.',
+    '- There are `0` and `1`: two choices in total.',
+    'why: A single [[bit]] holds `0` or `1`, so two states.',
+    '',
+  ].join('\n'))
+  if (playgroundsMd !== undefined) writeFileSync(join(dir, 'playgrounds.md'), playgroundsMd)
+}
+
+const ALL_KINDS_PLAYGROUNDS_MD = [
+  '# Math Lab',
+  'id: pg-math',
+  'unit: u1',
+  'summary: Test custom addition, subtraction, and multiplication.',
+  '',
+  '```playground',
+  JSON.stringify({
+    kind: 'arithmetic',
+    ops: ['+', '-', '*'],
+    bases: [10, 2],
+    defaultBase: 10,
+    maxDigits: 4,
+    initial: { a: '168', b: '57', op: '+', base: 10 },
+    presets: [
+      { label: 'Carry', a: '168', b: '57', op: '+', base: 10 },
+      { label: 'Borrow', a: '52', b: '17', op: '-', base: 10 },
+      { label: 'Multiply', a: '23', b: '14', op: '*', base: 10 },
+    ],
+  }, null, 2),
+  '```',
+  '',
+  '# Half Adder Lab',
+  'id: pg-half',
+  'unit: u1',
+  'summary: Build a half adder producing `SUM` and `CARRY`.',
+  '',
+  '```playground',
+  JSON.stringify({
+    kind: 'logic',
+    inputs: ['A', 'B'],
+    outputs: ['SUM', 'CARRY'],
+    gates: ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR'],
+    maxGates: 6,
+    initial: {
+      gates: [{ id: 'g1', type: 'XOR', inputs: ['A', 'B'] }],
+      outputs: { SUM: 'g1', CARRY: null },
+    },
+    goals: [
+      {
+        id: 'ha',
+        label: 'Half adder',
+        prompt: 'Produce `SUM` (`A ^ B`) and `CARRY` (`A & B`) from [[bit]] inputs.',
+        expr: { SUM: '(A && !B) || (!A && B)', CARRY: 'A && B' },
+      },
+    ],
+  }, null, 2),
+  '```',
+  '',
+  '# Area Lab',
+  'id: pg-formula',
+  'unit: u1',
+  'summary: Pick dimensions and verify the rectangle area.',
+  '',
+  '```playground',
+  JSON.stringify({
+    kind: 'formula',
+    inputs: [
+      { id: 'w', label: 'Width', kind: 'number', min: 10, max: 100, step: 1, value: 12, unit: 'm' },
+      { id: 'h', label: 'Height', kind: 'stepper', min: 2, max: 20, step: 1, value: 4, unit: 'm' },
+      { id: 'pad', label: 'Border', kind: 'range', min: 0, max: 5, step: 1, value: 1, unit: 'm' },
+      { id: 'dbl', label: 'Double', kind: 'toggle', value: false },
+    ],
+    question: 'Compute effective area: width {w}, height {h}, border {pad}, doubled={dbl}.',
+    answer: { expr: '(w + pad) * h * (dbl ? 2 : 1)', format: 'integer', label: 'Area', unit: 'm^2' },
+    explain: [
+      { label: 'Adjusted width', expr: 'w + pad' },
+      { label: 'Result', expr: '(w + pad) * h * (dbl ? 2 : 1)' },
+    ],
+    presets: [
+      { label: 'Standard', values: { w: 12, h: 4, pad: 1, dbl: false } },
+    ],
+  }, null, 2),
+  '```',
+  '',
+  '# Custom Parity Lab',
+  'id: pg-custom',
+  'summary: Toggle `A` and verify parity.',
+  '',
+  '```playground',
+  JSON.stringify({ kind: 'custom', ariaLabel: 'Parity checker' }),
+  '---',
+  '<svg viewBox="0 0 320 52" role="img" aria-label="Parity readout"><rect class="box hi" x="40" y="8" width="240" height="36" rx="8"/><text id="p-txt" x="160" y="26" dy=".35em" text-anchor="middle">val = 2</text></svg>',
+  '---',
+  'const st = ctx.controls.stepper("Value", { min: 0, max: 8, step: 1, value: 2 }, v => {',
+  '  const t = ctx.svg.querySelector("#p-txt");',
+  '  if (t) t.textContent = "val = " + v;',
+  '});',
+  'ctx.controls.button("Check even", () => {',
+  '  const v = st.get();',
+  '  ctx.setResult({ ok: v % 2 === 0, title: v % 2 === 0 ? "Even!" : "Odd", detail: "Value is " + v + "." });',
+  '});',
+  'ctx.setNote("<p>Set an even number and check.</p>");',
+  '```',
+  '',
+].join('\n')
+
+test('playgrounds: build, check, init --from round-trip for all 4 kinds and inline viz, omission, and reference example', async () => {
+  const root = tmp(), dir = join(root, 'course')
+  const inlineViz = [
+    '```viz',
+    JSON.stringify({
+      type: 'playground',
+      kind: 'arithmetic',
+      ops: ['+'],
+      bases: [10],
+      maxDigits: 3,
+      initial: { a: '19', b: '24', op: '+', base: 10 },
+    }),
+    '---',
+    'Try an inline addition problem inside the learn card.',
+    '```',
+  ].join('\n')
+  makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD, extraLessonBody: inlineViz })
+
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  assert.match(built.out, /4 playgrounds/)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  const checked = run(root, CHECK, 'course/index.html')
+  assert.equal(checked.code, 0, checked.out)
+  assert.match(checked.out, /, 4 playgrounds\n/)
+
+  const orig = pageData(join(dir, 'index.html'))
+  assert.equal(orig.PLAYGROUNDS.length, 4)
+
+  const reinit = lessons(root, 'init', 'roundtrip', '--from', 'course/index.html')
+  assert.equal(reinit.code, 0, reinit.out)
+  assert.ok(existsSync(join(root, 'roundtrip/playgrounds.md')))
+  const rebuilt = lessons(root, 'build', 'roundtrip')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
+  const rt = pageData(join(root, 'roundtrip/index.html'))
+  assert.deepEqual(rt.PLAYGROUNDS, orig.PLAYGROUNDS)
+  assert.deepEqual(rt.UNITS, orig.UNITS)
+
+  const bareDir = join(root, 'no-pg')
+  makePlaygroundCourse(bareDir)
+  const bareBuilt = lessons(root, 'build', 'no-pg')
+  assert.equal(bareBuilt.code, 0, bareBuilt.out)
+  assert.doesNotMatch(bareBuilt.out, /playground/)
+  const bareChecked = run(root, CHECK, 'no-pg/index.html')
+  assert.equal(bareChecked.code, 0, bareChecked.out)
+  assert.doesNotMatch(bareChecked.out, /playground/)
+  assert.deepEqual(pageData(join(bareDir, 'index.html')).PLAYGROUNDS ?? [], [])
+  if (CHROME) {
+    await withChrome(join(bareDir, 'index.html'), async ({ evalJs }) => {
+      assert.equal(await evalJs("!!document.getElementById('pg-open')"), false)
+    })
+  }
+
+  const refDoc = read(SKILL, 'references/lessons.md')
+  const blocks = []
+  const lines = refDoc.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(`{4})(\w*)$/.exec(lines[i])
+    if (!m) continue
+    const end = lines.indexOf(m[1], i + 1)
+    blocks.push({ info: m[2], text: lines.slice(i + 1, end).join('\n') })
+    i = end
+  }
+  const refPg = blocks.find(b => b.info === 'md' && b.text.includes('# Addition lab'))?.text
+  assert.ok(refPg, 'references/lessons.md contains Addition lab playground example')
+  const refDir = join(root, 'ref-pg')
+  makePlaygroundCourse(refDir, { playgroundsMd: refPg })
+  const refBuilt = lessons(root, 'build', 'ref-pg')
+  assert.equal(refBuilt.code, 0, refBuilt.out)
+  if (CHROME) {
+    const sc = lessons(root, 'selfcheck', 'ref-pg')
+    if (!sc.out.includes('highlight.js did not load')) {
+      assert.equal(sc.code, 0, sc.out)
+      assert.match(sc.out, /^Self-check PASS/)
+      assert.match(sc.out, /Resume OK\./)
+    }
+  }
+})
+
+test('playground schema validation rejects malformed specs, cycles, bad vars/terms, and broken scripts', () => {
+  const baseData = pageData(TEMPLATE)
+  const cloneBase = () => ({
+    COURSE: structuredClone(baseData.COURSE),
+    UNITS: structuredClone(baseData.UNITS),
+    GLOSSARY: structuredClone(baseData.GLOSSARY),
+    PLAYGROUNDS: [],
+  })
+  const checkPg = pg => {
+    const d = cloneBase()
+    d.PLAYGROUNDS = Array.isArray(pg) ? pg : [pg]
+    return validateCourse(d).filter(p => p.playground || p.scope === 'PLAYGROUNDS').map(p => p.msg)
+  }
+
+  assert.ok(checkPg({ id: 'x', title: 'Bad kind', summary: 'S', spec: { kind: 'bogus' } }).some(m => /kind must be arithmetic, logic, formula, or custom/.test(m)))
+  assert.ok(checkPg({ id: '', title: 'No id', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'] } }).some(m => /missing or invalid id/.test(m)))
+  assert.ok(checkPg([
+    { id: 'dup', title: 'A', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'] } },
+    { id: 'dup', title: 'B', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'] } },
+  ]).some(m => /duplicate playground id "dup"/.test(m)))
+  assert.ok(checkPg({ id: 'u', title: 'Bad unit', unit: 'u99', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'] } }).some(m => /unit "u99" matches no unit id/.test(m)))
+  assert.ok(checkPg({ id: 'tm', title: 'Term', summary: 'Missing <span class="g-term" data-term="MissingTerm">MissingTerm</span> here.', spec: { kind: 'arithmetic', ops: ['+'] } }).some(m => /"MissingTerm"/.test(m)))
+
+  assert.ok(checkPg({ id: 'a1', title: 'Op', summary: 'S', spec: { kind: 'arithmetic', ops: ['/'] } }).some(m => /must be "\+", "-", or "\*"/.test(m)))
+  assert.ok(checkPg({ id: 'a2', title: 'Base', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'], bases: [3] } }).some(m => /base 3 must be 2, 8, 10, or 16/.test(m)))
+  assert.ok(checkPg({ id: 'a3', title: 'Def', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'], bases: [10], defaultBase: 2 } }).some(m => /defaultBase 2 must be listed in bases/.test(m)))
+  assert.ok(checkPg({ id: 'a4', title: 'Digits', summary: 'S', spec: { kind: 'arithmetic', ops: ['+'], bases: [2], initial: { a: '8', b: '1', op: '+', base: 2 } } }).some(m => /initial\.a must be/.test(m)))
+  assert.ok(checkPg({ id: 'a5', title: 'Sub', summary: 'S', spec: { kind: 'arithmetic', ops: ['-'], initial: { a: '12', b: '45', op: '-' } } }).some(m => /a >= b/.test(m)))
+  assert.ok(checkPg({ id: 'a6', title: 'Svg', summary: 'S', svg: '<svg viewBox="0 0 320 40"></svg>', spec: { kind: 'arithmetic', ops: ['+'] } }).some(m => /remove the inline <svg>/.test(m)))
+
+  const validLogic = () => ({
+    kind: 'logic',
+    inputs: ['A', 'B'],
+    outputs: ['OUT'],
+    gates: ['AND', 'NOT'],
+    initial: { gates: [{ id: 'g1', type: 'AND', inputs: ['A', 'B'] }], outputs: { OUT: 'g1' } },
+    goals: [{ id: 'g', label: 'Goal', prompt: 'Match.', expr: { OUT: 'A && B' } }],
+  })
+  const lGate = validLogic(); lGate.gates.push('FOO')
+  assert.ok(checkPg({ id: 'l1', title: 'L1', summary: 'S', spec: lGate }).some(m => /unknown gate type "FOO"/.test(m)))
+  const lCycle = validLogic(); lCycle.initial.gates = [{ id: 'g1', type: 'NOT', inputs: ['g2'] }, { id: 'g2', type: 'NOT', inputs: ['g1'] }]
+  assert.ok(checkPg({ id: 'l2', title: 'L2', summary: 'S', spec: lCycle }).some(m => /feedback cycle/.test(m)))
+  const lArity = validLogic(); lArity.initial.gates = [{ id: 'g1', type: 'NOT', inputs: ['A', 'B'] }]
+  assert.ok(checkPg({ id: 'l3', title: 'L3', summary: 'S', spec: lArity }).some(m => /needs 1 input/.test(m)))
+  const lOut = validLogic(); lOut.initial.outputs.OUT = 'g99'
+  assert.ok(checkPg({ id: 'l4', title: 'L4', summary: 'S', spec: lOut }).some(m => /"g99" matches no input pin or gate id/.test(m)))
+  const lGoalVar = validLogic(); lGoalVar.goals[0].expr.OUT = 'A && C'
+  assert.ok(checkPg({ id: 'l5', title: 'L5', summary: 'S', spec: lGoalVar }).some(m => /C/.test(m)))
+  const lGoalPrompt = validLogic(); lGoalPrompt.goals[0].prompt = 'Use <span class="g-term" data-term="UnknownTerm">UnknownTerm</span>.'
+  assert.ok(checkPg({ id: 'l6', title: 'L6', summary: 'S', spec: lGoalPrompt }).some(m => /"UnknownTerm"/.test(m)))
+  const lAllowed = validLogic(); lAllowed.goals[0].allowedGates = ['XOR']
+  assert.ok(checkPg({ id: 'l7', title: 'L7', summary: 'S', spec: lAllowed }).some(m => /allowedGates "XOR" is not in gates/.test(m)))
+
+  const validFormula = () => ({
+    kind: 'formula',
+    inputs: [{ id: 'x', label: 'X', kind: 'stepper', min: 1, max: 10, value: 3 }],
+    question: 'Double {x}',
+    answer: { expr: 'x * 2', format: 'integer' },
+  })
+  const fQ = validFormula(); fQ.question = 'Double {nope}'
+  assert.ok(checkPg({ id: 'f1', title: 'F1', summary: 'S', spec: fQ }).some(m => /"\{nope\}" matches no input id/.test(m)))
+  const fE = validFormula(); fE.answer.expr = 'y * 2'
+  assert.ok(checkPg({ id: 'f2', title: 'F2', summary: 'S', spec: fE }).some(m => /y/.test(m)))
+  const fP = validFormula(); fP.presets = [{ label: 'High', values: { x: 99 } }]
+  assert.ok(checkPg({ id: 'f3', title: 'F3', summary: 'S', spec: fP }).some(m => /outside 1\.\.10/.test(m)))
+
+  assert.ok(checkPg({ id: 'c1', title: 'C1', summary: 'S', spec: { kind: 'custom', script: 'if (' } }).some(m => /script syntax error/.test(m)))
+  assert.ok(checkPg({ id: 'c2', title: 'C2', summary: 'S', spec: { kind: 'custom', script: '' } }).some(m => /requires a non-empty script/.test(m)))
+  assert.ok(checkPg({ id: 'c3', title: 'C3', summary: 'S', svg: '<svg viewBox="0 0 320 40"><rect x="1" y="1" width="10" height="10"/></svg>', spec: { kind: 'custom', script: 'ctx.setResult({ok:true})' } }).some(m => /role="img"|box/.test(m)))
+
+  const root = tmp(), dir = join(root, 'bad-pg')
+  makePlaygroundCourse(dir, { playgroundsMd: '# Broken\nid: pg-bad\nsummary: Missing [[MissingTerm]]\n\n```playground\n{ "kind": "unknown" }\n```\n' })
+  const r = lessons(root, 'check', 'bad-pg')
+  assert.equal(r.code, 1)
+  assert.match(r.out, /kind must be arithmetic, logic, formula, or custom/)
+  assert.match(r.out, /unknown glossary term "MissingTerm"/)
+})
+
+test('arithmetic playground in Chrome: custom problem, carry diagnostic, solution reveal, binary mode, borrow, multiplication, Random, and invalid digits', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const root = tmp(), dir = join(root, 'course')
+  makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD })
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
+    const out = await evalJs(`(() => {
+      document.getElementById('pg-open').click()
+      const openedState = !!history.state?.playground && !!document.getElementById('pg-fig')
+      document.getElementById('pg-quit').click()
+      return { openedState }
+    })()`)
+    assert.equal(out.openedState, true)
+    await sleep(80)
+    const homeAfterQuit = await evalJs(`({
+      backHome: !!document.getElementById('pg-open'),
+      hasDone: Object.keys(S.done).length === 0,
+    })`)
+    assert.equal(homeAfterQuit.backHome, true)
+    assert.equal(homeAfterQuit.hasDone, true)
+
+    await evalJs("document.getElementById('pg-open').click()")
+
+    const setInput = (sel, val) => `(() => {
+      const el = document.querySelector(${JSON.stringify(sel)})
+      el.value = ${JSON.stringify(val)}
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })()`
+
+    await evalJs(setInput('[data-pg-a]', '168'))
+    await evalJs(setInput('[data-pg-b]', '57'))
+    const stackedText = await evalJs("document.querySelector('#pg-fig svg').textContent")
+    assert.match(stackedText, /168/)
+    assert.match(stackedText, /57/)
+    assert.match(stackedText, /\?/)
+
+    await evalJs(setInput('[data-pg-ans]', '215'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    const wrongVerdict = await evalJs(`({
+      cls: document.querySelector('.pg-verdict').className,
+      txt: document.querySelector('.pg-verdict').textContent,
+    })`)
+    assert.match(wrongVerdict.cls, /is-no/)
+    assert.match(wrongVerdict.txt, /carry|tens/i)
+
+    await evalJs("document.querySelector('[data-pg-act=\"reveal\"]').click()")
+    const revealedSvg = await evalJs("document.querySelector('#pg-fig svg').textContent")
+    assert.match(revealedSvg, /225/)
+    assert.match(revealedSvg, /1/)
+
+    await evalJs(setInput('[data-pg-ans]', '225'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    assert.match(await evalJs("document.querySelector('.pg-verdict').className"), /is-ok/)
+
+    await evalJs("document.querySelector('[data-pg-base=\"2\"]').click()")
+    await evalJs(setInput('[data-pg-a]', '1011'))
+    await evalJs(setInput('[data-pg-b]', '0110'))
+    await evalJs(setInput('[data-pg-ans]', '10001'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    const binOk = await evalJs(`({
+      cls: document.querySelector('.pg-verdict').className,
+      txt: document.querySelector('.pg-verdict').textContent,
+    })`)
+    assert.match(binOk.cls, /is-ok/)
+    assert.match(binOk.txt, /17/)
+
+    await evalJs(setInput('[data-pg-a]', '2'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    assert.match(await evalJs("document.querySelector('.pg-verdict').className"), /is-warn/)
+
+    await evalJs("document.querySelector('[data-pg-base=\"10\"]').click()")
+    await evalJs("document.querySelector('[data-pg-op=\"-\"]').click()")
+    await evalJs(setInput('[data-pg-a]', '52'))
+    await evalJs(setInput('[data-pg-b]', '17'))
+    await evalJs(setInput('[data-pg-ans]', '35'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    assert.match(await evalJs("document.querySelector('.pg-verdict').className"), /is-ok/)
+    assert.match(await evalJs("document.querySelector('#pg-fig svg').textContent"), /35/)
+
+    await evalJs("document.querySelector('[data-pg-op=\"*\"]').click()")
+    await evalJs(setInput('[data-pg-a]', '23'))
+    await evalJs(setInput('[data-pg-b]', '14'))
+    await evalJs(setInput('[data-pg-ans]', '322'))
+    await evalJs("document.querySelector('[data-pg-act=\"check\"]').click()")
+    const mulSvg = await evalJs("document.querySelector('#pg-fig svg').textContent")
+    assert.match(await evalJs("document.querySelector('.pg-verdict').className"), /is-ok/)
+    assert.match(mulSvg, /92/)
+    assert.match(mulSvg, /322/)
+
+    await evalJs("document.querySelector('[data-pg-act=\"random\"]').click()")
+    const afterRand = await evalJs(`({
+      a: document.querySelector('[data-pg-a]').value,
+      b: document.querySelector('[data-pg-b]').value,
+      verdictHidden: document.querySelector('.pg-verdict').hidden,
+    })`)
+    assert.match(afterRand.a, /^\d+$/)
+    assert.match(afterRand.b, /^\d+$/)
+    assert.equal(afterRand.verdictHidden, true)
+
+    for (const width of [360, 400, 1280]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false })
+      for (const theme of ['light', 'dark']) {
+        const res = await evalJs(`(() => {
+          document.documentElement.dataset.theme = ${JSON.stringify(theme)}
+          document.documentElement.classList.toggle('dark', ${JSON.stringify(theme === 'dark')})
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+            svgIssues: auditSvgs(document.querySelector('#pg-fig')),
+          }
+        })()`)
+        assert.ok(res.scrollWidth <= res.innerWidth, `overflow at ${width}px ${theme}: ${res.scrollWidth} > ${res.innerWidth}`)
+        assert.deepEqual(res.svgIssues, [], `SVG issues at ${width}px ${theme}`)
+      }
+    }
+  })
+})
+
+test('logic gate playground in Chrome: wire gates, prevent cycles, verify goals, test counterexamples, and verify multi-output Half Adder', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  await withChrome(TEMPLATE, async ({ send, evalJs }) => {
+    const setSel = (sel, val) => `(() => {
+      const s = document.querySelector(${JSON.stringify(sel)})
+      s.value = ${JSON.stringify(val)}
+      s.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`
+
+    await evalJs("startPlayground('pg-logic')")
+    await evalJs("document.querySelector('[data-lg-act=\"clear\"]').click()")
+    await evalJs("document.querySelector('[data-lg-add=\"AND\"]').click()")
+    await evalJs("document.querySelector('[data-lg-add=\"NOT\"]').click()")
+    await evalJs(setSel('[data-lg-out-src="OUT"]', 'g2'))
+
+    await evalJs("document.querySelector('[data-lg-pick=\"g1\"]').click()")
+    const g1Opts = await evalJs("[...document.querySelectorAll('[data-lg-pin=\"0\"] option')].map(o => o.value)")
+    assert.ok(!g1Opts.includes('g1'), 'cycle prevention excludes self')
+    assert.ok(!g1Opts.includes('g2'), 'cycle prevention excludes downstream gate g2')
+
+    const readOut = () => evalJs(`({
+      badge: document.querySelector('[data-lg-out-badge="OUT"]').textContent,
+      eq: document.querySelector('.viz-out').textContent,
+      nowRow: document.querySelector('.pg-tt-tbl tbody tr.is-now').textContent,
+      hiWires: document.querySelectorAll('.lg-wire.is-hi').length,
+      aPressed: document.querySelector('[data-lg-toggle="A"]').getAttribute('aria-pressed'),
+      bPressed: document.querySelector('[data-lg-toggle="B"]').getAttribute('aria-pressed'),
+    })`)
+
+    let s00 = await readOut()
+    assert.equal(s00.badge, 'OUT: 1')
+    assert.ok(s00.hiWires > 0)
+
+    await evalJs("document.querySelector('.lg-in[data-lg-in=\"A\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+    await evalJs("document.querySelector('[data-lg-toggle=\"B\"]').click()")
+    const s11 = await readOut()
+    assert.equal(s11.aPressed, 'true')
+    assert.equal(s11.bPressed, 'true')
+    assert.equal(s11.badge, 'OUT: 0')
+    assert.match(s11.eq, /¬\(A · B\)/)
+
+    await evalJs("document.querySelector('[data-lg-goal=\"1\"]').click()")
+    await evalJs("document.querySelector('[data-pg-act=\"verify\"]').click()")
+    assert.match(await evalJs("document.querySelector('.pg-verdict').className"), /is-ok/)
+    assert.match(await evalJs("document.querySelector('.pg-verdict').textContent"), /Verified \(4\/4 rows\)/)
+
+    await evalJs(setSel('[data-lg-out-src="OUT"]', 'g1'))
+    await evalJs("document.querySelector('[data-pg-act=\"verify\"]').click()")
+    const failInfo = await evalJs(`({
+      cls: document.querySelector('.pg-verdict').className,
+      txt: document.querySelector('.pg-verdict').textContent,
+    })`)
+    assert.match(failInfo.cls, /is-no/)
+    assert.match(failInfo.txt, /Fails at/)
+    await evalJs("document.querySelector('[data-lg-act=\"counterexample\"]').click()")
+    const ceState = await readOut()
+    assert.equal(ceState.aPressed, 'false')
+    assert.equal(ceState.bPressed, 'false')
+
+    for (const width of [360, 400, 1280]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false })
+      for (const theme of ['light', 'dark']) {
+        const res = await evalJs(`(() => {
+          document.documentElement.dataset.theme = ${JSON.stringify(theme)}
+          document.documentElement.classList.toggle('dark', ${JSON.stringify(theme === 'dark')})
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+            svgIssues: auditSvgs(document.querySelector('#pg-fig')),
+          }
+        })()`)
+        assert.ok(res.scrollWidth <= res.innerWidth, `logic overflow at ${width}px ${theme}: ${res.scrollWidth} > ${res.innerWidth}`)
+        assert.deepEqual(res.svgIssues, [], `logic SVG issues at ${width}px ${theme}`)
+      }
+    }
+  })
+
+  const root = tmp(), dir = join(root, 'half')
+  makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD })
+  assert.equal(lessons(root, 'build', 'half').code, 0)
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    await evalJs("startPlayground('pg-half')")
+    await evalJs("document.querySelector('[data-lg-add=\"AND\"]').click()")
+    await evalJs(`(() => {
+      const s = document.querySelector('[data-lg-out-src="CARRY"]')
+      s.value = 'g2'
+      s.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`)
+    await evalJs("document.querySelector('[data-pg-act=\"verify\"]').click()")
+    const ha = await evalJs(`({
+      cls: document.querySelector('.pg-verdict').className,
+      txt: document.querySelector('.pg-verdict').textContent,
+    })`)
+    assert.match(ha.cls, /is-ok/)
+    assert.match(ha.txt, /Verified \(4\/4 rows\)/)
+  })
+})
+
+test('formula, custom, inline viz Enter guard, and full selfcheck pass with all playground kinds', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const root = tmp(), dir = join(root, 'course')
+  const inlineViz = [
+    '```viz',
+    JSON.stringify({
+      type: 'playground',
+      kind: 'arithmetic',
+      ops: ['+'],
+      bases: [10],
+      maxDigits: 3,
+      initial: { a: '19', b: '24', op: '+', base: 10 },
+    }),
+    '---',
+    'Try an inline addition problem inside the learn card.',
+    '```',
+  ].join('\n')
+  makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD, extraLessonBody: inlineViz })
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    await evalJs("startPlayground('pg-formula')")
+    const typingCheck = await evalJs(`(() => {
+      const numInp = document.querySelector('#pg-fig input[type="number"]')
+      numInp.value = '1'
+      numInp.dispatchEvent(new Event('input', { bubbles: true }))
+      const midVal = numInp.value
+      numInp.value = '15'
+      numInp.dispatchEvent(new Event('input', { bubbles: true }))
+      return { midVal, qText: document.querySelector('.pg-qbox').textContent }
+    })()`)
+    assert.equal(typingCheck.midVal, '1', 'mid-typing "1" is not overwritten to min "10"')
+    assert.match(typingCheck.qText, /15m/)
+
+    await evalJs(`(() => {
+      const ans = document.querySelector('#pg-fig [data-pg-ans]')
+      ans.value = '999'
+      ans.dispatchEvent(new Event('input', { bubbles: true }))
+      document.querySelector('#pg-fig [data-pg-act="check"]').click()
+    })()`)
+    assert.match(await evalJs("document.querySelector('#pg-fig .pg-verdict').className"), /is-no/)
+    await evalJs("document.querySelector('#pg-fig [data-pg-act=\"reveal\"]').click()")
+    assert.match(await evalJs("document.querySelector('#pg-fig .pg-steps').textContent"), /Adjusted width/)
+
+    await evalJs(`(() => {
+      const ans = document.querySelector('#pg-fig [data-pg-ans]')
+      ans.value = '64'
+      ans.dispatchEvent(new Event('input', { bubbles: true }))
+      document.querySelector('#pg-fig [data-pg-act="check"]').click()
+    })()`)
+    assert.match(await evalJs("document.querySelector('#pg-fig .pg-verdict').className"), /is-ok/)
+
+    await evalJs("document.querySelector('[data-pg-tab=\"3\"]').click()")
+    await evalJs("Array.from(document.querySelectorAll('#pg-fig button')).find(b => b.textContent === 'Check even').click()")
+    const customRes = await evalJs(`({
+      cls: document.querySelector('#pg-fig .pg-verdict').className,
+      txt: document.querySelector('#pg-fig .pg-verdict').textContent,
+    })`)
+    assert.match(customRes.cls, /is-ok/)
+    assert.match(customRes.txt, /Even!/)
+
+    await evalJs("leavePlayground()")
+    await sleep(80)
+    const inlineCheck = await evalJs(`(() => {
+      startLesson('u1l1')
+      const posBefore = L.pos
+      const inp = document.querySelector('.panel .pg-shell [data-pg-ans]')
+      inp.focus()
+      inp.value = '43'
+      inp.dispatchEvent(new Event('input', { bubbles: true }))
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      return {
+        posBefore,
+        posAfter: L.pos,
+        verdictCls: document.querySelector('.panel .pg-shell .pg-verdict').className,
+        svgText: document.querySelector('.panel .pg-shell svg').textContent,
+      }
+    })()`)
+    assert.equal(inlineCheck.posBefore, 0)
+    assert.equal(inlineCheck.posAfter, 0, 'pressing Enter inside inline playground must not advance learn card')
+    assert.match(inlineCheck.verdictCls, /is-ok/)
+    assert.match(inlineCheck.svgText, /43/)
+  })
+
+  const sc = lessons(root, 'selfcheck', 'course')
+  if (sc.out.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.equal(sc.code, 0, sc.out)
+  assert.match(sc.out, /^Self-check PASS/, sc.out)
+  assert.match(sc.out, /Resume OK\./, sc.out)
+  assert.doesNotMatch(sc.out, /^WARN:/m, sc.out)
+
+  const tmplRoot = tmp()
+  assert.equal(lessons(tmplRoot, 'init', 'tmpl').code, 0)
+  assert.equal(lessons(tmplRoot, 'build', 'tmpl').code, 0)
+  const tmplSc = await selfcheck(join(tmplRoot, 'tmpl/index.html'))
+  if (!tmplSc.report.includes('highlight.js did not load')) {
+    assert.match(tmplSc.report, /^Self-check PASS/, tmplSc.report)
+    assert.deepEqual(tmplSc.desktop, [])
   }
 })
