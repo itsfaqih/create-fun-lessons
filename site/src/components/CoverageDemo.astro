@@ -122,6 +122,9 @@ const rows = [
     .cov-stage .term { font-size: 11.5px; min-height: 118px; }
     .cov-stage .term-body { padding: 2px 12px 12px; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .stage-ctl[data-cov-replay] { display: none; }
+  }
 </style>
 
 <script>

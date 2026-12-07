@@ -281,9 +281,15 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
 
   test('workbench supports ARIA tablists, persistent glossary Escape, order/blanks undo, code typing, and clickable logic pins', async () => {
     const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    const wbList = s.q('[data-wb-tablist]')
+    expect(wbList.getAttribute('aria-orientation')).toBe('vertical')
     const mcqTab = s.q('[data-wb-tab="mcq"]')
     mcqTab.focus()
-    s.press('ArrowRight', { target: mcqTab })
+    s.press('ArrowDown', { target: mcqTab })
+    expect(s.doc.activeElement?.getAttribute('data-wb-tab')).toBe('order')
+    s.press('ArrowUp', { target: s.doc.activeElement })
+    expect(s.doc.activeElement).toBe(mcqTab)
+    s.press('ArrowDown', { target: mcqTab })
     expect(s.doc.activeElement?.getAttribute('data-wb-tab')).toBe('order')
     expect(s.q('[data-wb-tab="order"]').tabIndex).toBe(0)
     expect(mcqTab.tabIndex).toBe(-1)
@@ -463,6 +469,198 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(mob.q('#mobile-nav').hidden).toBe(true)
     expect(mob.auditLayout()).toEqual([])
     expect(mob.errors).toEqual([])
+    await s.unmount()
+  })
+
+  test('audit regressions: tooltip contrast, hero progress/probe/done, HowItWorks/DoneDemo bounds, workbench orientation/popover/math/logic, reduced-motion, nav toggle, and unique agent labels', async () => {
+    const parseCssColor = (doc, value) => {
+      const c = doc.createElement('canvas')
+      c.width = 1
+      c.height = 1
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = value
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+      return [r, g, b]
+    }
+    const luminance = ([r, g, b]) => {
+      const ch = [r, g, b].map(v => {
+        const srgb = v / 255
+        return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    }
+    const contrast = (doc, fg, bg) => {
+      const l1 = luminance(parseCssColor(doc, fg))
+      const l2 = luminance(parseCssColor(doc, bg))
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+    }
+
+    for (const theme of ['light', 'dark']) {
+      const s = await mountSite({ viewport: VIEWPORTS.wide, theme })
+      s.doc.dispatchEvent(new s.win.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      const btn = s.q('[data-theme-toggle]')
+      btn.focus()
+      await s.waitForFrame(2)
+      const tip = btn.closest('ui-tooltip')?.querySelector('[data-slot="tooltip-content"]')
+      expect(tip?.hidden).toBe(false)
+      const st = s.win.getComputedStyle(tip)
+      expect(st.color).not.toBe(st.backgroundColor)
+      expect(contrast(s.doc, st.color, st.backgroundColor)).toBeGreaterThanOrEqual(4.5)
+      btn.blur()
+
+      if (theme === 'light') {
+        s.win.localStorage.removeItem('cfl-site-theme')
+        s.click(btn)
+        expect(s.doc.documentElement.dataset.theme).toBe('dark')
+        expect(s.q('[data-theme-label]').textContent).toBe('Dark')
+
+        const progFill = s.q('[data-prog-fill]')
+        const progTrack = s.q('[data-hero-prog]')
+        const w1 = progFill.getBoundingClientRect().width
+        const trackW = progTrack.getBoundingClientRect().width
+        expect(w1 / trackW).toBeGreaterThanOrEqual(0.28)
+        expect(w1 / trackW).toBeLessThanOrEqual(0.38)
+        expect(progFill.getBoundingClientRect().height).toBeGreaterThanOrEqual(6)
+
+        s.click('[data-val="highlight"]')
+        s.click('[data-check-btn]')
+        await s.waitForFrame(3)
+        expect(s.q('[data-val="re-read"]').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          s.q('[data-player-footer]').getBoundingClientRect().top + 1
+        )
+        s.click('[data-val="forget"]')
+        s.click('[data-check-btn]')
+        s.click('[data-check-btn]')
+        expect(await poll(() => s.q('[data-prog-fill]').getBoundingClientRect().width > w1 + 20, 1000)).toBe(true)
+
+        const doneNext = s.q('.done-stage .next').getBoundingClientRect()
+        const doneWell = s.q('.done-well').getBoundingClientRect()
+        const doneReplay = s.q('[data-done-replay]').getBoundingClientRect()
+        const doneWin = s.q('.done-win').getBoundingClientRect()
+        expect(doneNext.bottom).toBeLessThanOrEqual(doneWell.bottom - 2)
+        expect(doneReplay.bottom).toBeLessThanOrEqual(doneWin.top + 1)
+
+        s.click('[data-wb-tab="mcq"]')
+        s.click('[data-g-toggle]')
+        await s.waitForFrame(2)
+        const gToggleR = s.q('[data-g-toggle]').getBoundingClientRect()
+        const gPopR = s.q('[data-g-pop]').getBoundingClientRect()
+        const maxOptBottom = Math.max(...s.qa('.pg-wb-opt').map(o => o.getBoundingClientRect().bottom))
+        expect(gPopR.top).toBeGreaterThanOrEqual(gToggleR.bottom - 1)
+        expect(gPopR.top).toBeGreaterThanOrEqual(maxOptBottom - 1)
+        s.click('[data-g-close]')
+
+        s.click('[data-wb-tab="playground"]')
+        s.type('[data-pg-a]', '9999')
+        s.type('[data-pg-b]', '9999')
+        await s.waitForFrame(2)
+        const carryDot = s.q('[data-pg-carry-dot]').getBoundingClientRect()
+        const svgA = s.q('[data-pg-svg-a]').getBoundingClientRect()
+        const svgPlus = s.q('[data-pg-svg-plus]').getBoundingClientRect()
+        expect(carryDot.bottom).toBeLessThan(svgA.top + 1)
+        expect(svgPlus.right).toBeLessThanOrEqual(svgA.left + 2)
+        expect(carryDot.left + carryDot.width / 2).toBeGreaterThan(svgA.left + svgA.width * 0.45)
+
+        const copyTooltips = s.win.agent.snapshot().filter(c => c.component === 'tooltip' && /install/i.test(c.label || ''))
+        expect(copyTooltips.length).toBeGreaterThanOrEqual(2)
+        expect(new Set(copyTooltips.map(c => c.label)).size).toBe(copyTooltips.length)
+      }
+      await s.unmount()
+    }
+
+    const mob = await mountSite({ viewport: VIEWPORTS.narrow, theme: 'light', reducedMotion: true })
+    expect(mob.win.getComputedStyle(mob.q('[data-cov-replay]')).display).toBe('none')
+    expect(mob.qa('.pg-meta span').length).toBeGreaterThanOrEqual(4)
+    expect(mob.q('.pg-meta').textContent).not.toContain('·')
+
+    const wbList = mob.q('[data-wb-tablist]')
+    expect(wbList.getAttribute('aria-orientation')).not.toBe('vertical')
+    expect(mob.q('.pg-wb-rail').classList.contains('can-scroll-r')).toBe(true)
+    const mobMcq = mob.q('[data-wb-tab="mcq"]')
+    mobMcq.focus()
+    mob.press('ArrowRight', { target: mobMcq })
+    expect(mob.doc.activeElement?.getAttribute('data-wb-tab')).toBe('order')
+
+    mob.click('[data-wb-tab="playground"]')
+    mob.click('[data-pg-tab="logic"]')
+    const gateLblR = mob.q('label[for="wb-pg-gate"]').getBoundingClientRect()
+    const gateSelR = mob.q('#wb-pg-gate').getBoundingClientRect()
+    expect(Math.abs(gateLblR.top - gateSelR.top)).toBeLessThan(16)
+
+    const player = mob.q('#pg-hero-player')
+    mob.click('[data-val="highlight"]')
+    mob.click('[data-check-btn]')
+    await mob.waitForFrame(2)
+    expect(mob.q('[data-val="re-read"]').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      mob.q('[data-player-footer]').getBoundingClientRect().top + 1
+    )
+    mob.click('[data-val="forget"]')
+    mob.click('[data-check-btn]')
+    mob.click('[data-check-btn]')
+    mob.clickCenter('.pg-cell[data-cell="1"]')
+    mob.clickCenter('.pg-cell[data-cell="2"]')
+    mob.click('[data-check-btn]')
+    mob.click('[data-check-btn]')
+    mob.click('[data-step-btn="reviews:1"]')
+    mob.click('[data-step-btn="reviews:1"]')
+    mob.click('[data-step-btn="gap:1"]')
+    mob.click('[data-step-btn="gap:1"]')
+    mob.click('[data-step-btn="gap:1"]')
+    mob.click('[data-check-btn]')
+    mob.click('[data-check-btn]')
+    await mob.waitForFrame(2)
+    const pRect = player.getBoundingClientRect()
+    for (const sel of ['.pg-explore-btn', '.pg-replay-btn']) {
+      const bRect = mob.q(sel).getBoundingClientRect()
+      expect(bRect.height).toBeGreaterThanOrEqual(40)
+      expect(bRect.bottom).toBeLessThanOrEqual(pRect.bottom + 1)
+    }
+
+    const wellHeights = []
+    for (let i = 0; i < 4; i++) {
+      mob.click(`[data-how-pill="${i}"]`)
+      await mob.waitForFrame(2)
+      wellHeights.push(Math.round(mob.q('.how-well').getBoundingClientRect().height))
+    }
+    expect(new Set(wellHeights).size).toBe(1)
+
+    mob.click('[data-how-pill="2"]')
+    await mob.waitForFrame(2)
+    const agWinR = mob.q('.ag-win').getBoundingClientRect()
+    const chipR = mob.q('.ag-file-chip').getBoundingClientRect()
+    expect(chipR.bottom).toBeLessThanOrEqual(agWinR.bottom + 1)
+    for (const li of mob.qa('.ag-tools li')) {
+      const liR = li.getBoundingClientRect()
+      expect(liR.right).toBeLessThanOrEqual(agWinR.right + 1)
+      expect(li.scrollWidth).toBeLessThanOrEqual(li.clientWidth + 1)
+    }
+
+    mob.click('[data-how-pill="3"]')
+    await mob.waitForFrame(2)
+    const howLogo = mob.q('.how-browser-layer .logo')
+    expect(howLogo.scrollWidth).toBeLessThanOrEqual(howLogo.clientWidth + 1)
+
+    mob.click('[data-wb-tab="mcq"]')
+    mob.click('[data-g-toggle]')
+    await mob.waitForFrame(2)
+    const mobGPop = mob.q('[data-g-pop]').getBoundingClientRect()
+    const mobWbStage = mob.q('.pg-wb-stage').getBoundingClientRect()
+    expect(mobGPop.bottom).toBeLessThanOrEqual(mobWbStage.bottom + 1)
+    mob.click('[data-g-close]')
+
+    const doneNextMob = mob.q('.done-stage .next').getBoundingClientRect()
+    const doneWellMob = mob.q('.done-well').getBoundingClientRect()
+    expect(doneNextMob.bottom).toBeLessThanOrEqual(doneWellMob.bottom - 2)
+    expect(mob.auditLayout()).toEqual([])
     await mob.unmount()
+
+    const tab = await mountSite({ viewport: { width: 768, height: 1024 }, theme: 'light', reducedMotion: true })
+    tab.click('[data-how-pill="2"]')
+    await tab.waitForFrame(2)
+    expect(tab.q('.ag-file-chip').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      tab.q('.ag-win').getBoundingClientRect().bottom + 1
+    )
+    await tab.unmount()
   })
 })

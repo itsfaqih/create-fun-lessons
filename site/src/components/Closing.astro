@@ -18,7 +18,7 @@ const navLinks = [
   <div class="cta-box">
     <h2>Finish the next thing you want to learn</h2>
     <p class="lede">Install the free skill in one command, open your AI agent, and ask for your first course.</p>
-    <Install />
+    <Install copyLabel="Copy closing install command" />
     <ui-tabs class="closing-prompts" default-value={prompts[0].id} data-closing-tabs>
       <ui-tabs-list class="closing-tabs" aria-label="Example prompts by source" data-closing-tablist>
         {prompts.map((p, i) => (
@@ -114,6 +114,9 @@ const navLinks = [
     transition: color var(--duration-quick) var(--ease);
   }
   .foot-nav a:hover { color: var(--ink); }
+  @media (pointer: coarse), (max-width: 480px) {
+    .foot-nav a { min-height: 36px; }
+  }
   @media (max-width: 560px) {
     .closing-panel { flex-direction: column; align-items: stretch; gap: 8px; }
     .closing-copy { justify-content: center; height: 36px; }

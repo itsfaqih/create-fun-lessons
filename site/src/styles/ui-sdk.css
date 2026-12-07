@@ -8,8 +8,8 @@
   padding: 5px 9px;
   border-radius: 6px;
   background: var(--ink);
-  color: var(--bg);
-  border: 1px solid color-mix(in oklab, var(--bg) 14%, var(--ink));
+  color: var(--page);
+  border: 1px solid color-mix(in oklab, var(--page) 14%, var(--ink));
   font: 500 12px/1.3 var(--sans);
   letter-spacing: -0.005em;
   white-space: nowrap;

@@ -24,9 +24,11 @@ import P from '../components/ProductIcon.astro'
           <p class="lede pg-in" style="--i:1">
             Give your AI agent a book, a PDF, a codebase, or a topic. It writes one offline HTML file with quizzes, interactive diagrams, playgrounds, and a build check that blocks missing chapters.
           </p>
-          <p class="pg-meta pg-in" style="--i:1">1 HTML file · Works offline · No account · Open source</p>
+          <p class="pg-meta pg-in" style="--i:1">
+            <span>1 HTML file</span><span>Works offline</span><span>No account</span><span>Open source</span>
+          </p>
           <div class="pg-get pg-in" style="--i:2">
-            <Install />
+            <Install copyLabel="Copy hero install command" />
             <div class="pg-prompt-wrap">
               <span class="pg-then-lbl">Install once, then ask your agent:</span>
               <div class="pg-prompt-chip">
@@ -216,7 +218,7 @@ import P from '../components/ProductIcon.astro'
         <p class="lede">Try each format to see how cards check answers and explain mistakes. Every format works for prose, math, and code.</p>
       </div>
 
-      <ui-tabs class="pg-wb" id="pg-workbench" default-value="mcq">
+      <ui-tabs class="pg-wb" id="pg-workbench" default-value="mcq" orientation="vertical">
         <ui-tabs-list class="pg-wb-rail" aria-label="Card formats" data-wb-tablist>
           {[
             { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Missed cards come back at the end.' },
@@ -257,27 +259,29 @@ import P from '../components/ProductIcon.astro'
                 <ui-radio as-child value="1"><button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">2</span><span class="label">You needed to highlight more sentences</span></button></ui-radio>
                 <ui-radio as-child value="2"><button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">3</span><span class="label">You studied the chapter in the wrong order</span></button></ui-radio>
               </ui-radio-group>
-              <ui-popover id="wb-glossary-popover">
-                <p class="pg-g-row">
-                  Look up <ui-popover-trigger><button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button></ui-popover-trigger>
-                </p>
-                <p class="pg-wb-msg" data-wb-mcq-msg role="status" aria-live="polite">
-                  Pick an option to check your answer.
-                </p>
-                <ui-popover-content as-child keep-mounted inline>
-                  <div class="pg-g-pop" data-g-pop aria-label="Glossary definition" hidden>
-                    <div class="pg-g-head">
-                      <strong>Active recall</strong>
-                      <ui-popover-close>
-                        <button type="button" class="btn fb-close pg-g-close" data-variant="ghost" data-g-close aria-label="Close glossary entry">
-                          <P name="x" size={14} />
-                        </button>
-                      </ui-popover-close>
+              <div class="pg-g-wrap">
+                <ui-popover id="wb-glossary-popover">
+                  <p class="pg-g-row">
+                    Look up <ui-popover-trigger><button type="button" class="g-term pg-g-inline" data-g-toggle aria-expanded="false">active recall</button></ui-popover-trigger>
+                  </p>
+                  <ui-popover-content as-child keep-mounted inline>
+                    <div class="pg-g-pop" data-g-pop aria-label="Glossary definition" hidden>
+                      <div class="pg-g-head">
+                        <strong>Active recall</strong>
+                        <ui-popover-close>
+                          <button type="button" class="btn fb-close pg-g-close" data-variant="ghost" data-g-close aria-label="Close glossary entry">
+                            <P name="x" size={14} />
+                          </button>
+                        </ui-popover-close>
+                      </div>
+                      <span>Pulling an answer from memory instead of re-reading. Every course includes a searchable glossary and inline definitions.</span>
                     </div>
-                    <span>Pulling an answer from memory instead of re-reading. Every course includes a searchable glossary and inline definitions.</span>
-                  </div>
-                </ui-popover-content>
-              </ui-popover>
+                  </ui-popover-content>
+                </ui-popover>
+              </div>
+              <p class="pg-wb-msg" data-wb-mcq-msg role="status" aria-live="polite">
+                Pick an option to check your answer.
+              </p>
             </div>
           </ui-tabs-panel>
 
@@ -433,16 +437,16 @@ import P from '../components/ProductIcon.astro'
               <ui-tabs-panel as-child keep-mounted value="math">
               <div class="pg-demo-pane" id="wb-pg-math" aria-labelledby="pg-tab-math" data-pg-demo="math">
                 <div class="viz-stage">
-                  <svg viewBox="0 0 320 82" role="img" aria-label="Stacked addition preview">
+                  <svg viewBox="0 0 320 90" role="img" aria-label="Stacked addition preview">
                     <g data-pg-carry-g>
-                      <circle class="pg-carry-dot" cx="163" cy="14" r="9" />
-                      <text class="mono pg-carry-t" x="163" y="14" dy=".35em" text-anchor="middle">+1</text>
+                      <circle class="pg-carry-dot" data-pg-carry-dot cx="180" cy="12" r="8.5" />
+                      <text class="mono pg-carry-t" data-pg-carry-t x="180" y="12" dy=".35em" text-anchor="middle">+1</text>
                     </g>
-                    <text class="mono" x="184" y="32" text-anchor="end" data-pg-svg-a>47</text>
-                    <text class="mono" x="132" y="49" text-anchor="middle">+</text>
-                    <text class="mono" x="184" y="49" text-anchor="end" data-pg-svg-b>38</text>
-                    <path class="edge" d="M124 56H192" />
-                    <text class="mono" x="184" y="73" text-anchor="end" data-pg-svg-res>?</text>
+                    <text class="mono" x="190" y="37" text-anchor="end" data-pg-svg-a>47</text>
+                    <text class="mono" x="132" y="55" text-anchor="middle" data-pg-svg-plus>+</text>
+                    <text class="mono" x="190" y="55" text-anchor="end" data-pg-svg-b>38</text>
+                    <path class="edge" data-pg-svg-rule d="M124 63H196" />
+                    <text class="mono" x="190" y="81" text-anchor="end" data-pg-svg-res>?</text>
                   </svg>
                 </div>
                 <div class="pg-form">
@@ -489,13 +493,15 @@ import P from '../components/ProductIcon.astro'
                   <div class="pg-row">
                     <ui-toggle value="A"><button type="button" class="viz-toggle" data-pg-lg-in="A" aria-pressed="false"><i class="pg-toggle-dot" aria-hidden="true"></i><span>A: 0</span></button></ui-toggle>
                     <ui-toggle value="B"><button type="button" class="viz-toggle" data-pg-lg-in="B" aria-pressed="false"><i class="pg-toggle-dot" aria-hidden="true"></i><span>B: 0</span></button></ui-toggle>
-                    <label for="wb-pg-gate">Gate</label>
-                    <select class="pg-select" id="wb-pg-gate" data-pg-lg-gate aria-label="Gate type">
-                      <option value="XOR" selected>XOR</option>
-                      <option value="AND">AND</option>
-                      <option value="OR">OR</option>
-                      <option value="NAND">NAND</option>
-                    </select>
+                    <span class="pg-gate-field">
+                      <label for="wb-pg-gate">Gate</label>
+                      <select class="pg-select" id="wb-pg-gate" data-pg-lg-gate aria-label="Gate type">
+                        <option value="XOR" selected>XOR</option>
+                        <option value="AND">AND</option>
+                        <option value="OR">OR</option>
+                        <option value="NAND">NAND</option>
+                      </select>
+                    </span>
                   </div>
                 </div>
                 <div class="viz-out" data-pg-lg-out>OUT = (A XOR B) = 0</div>
@@ -534,8 +540,10 @@ import P from '../components/ProductIcon.astro'
   }
   .pg-hero-copy h1 { font-size: clamp(36px, 4.8vw, 60px); line-height: 1.04; letter-spacing: -0.03em; margin-bottom: 20px; }
   .pg-meta {
-    margin: 16px 0 0; font: 400 13px/1.5 var(--mono); color: var(--ink-3);
+    margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px;
+    font: 400 13px/1.5 var(--mono); color: var(--ink-3);
   }
+  .pg-meta span { white-space: nowrap; }
   .pg-get { display: grid; gap: 12px; margin-top: 24px; max-width: 520px; }
   .pg-prompt-wrap { display: grid; gap: 8px; }
   .pg-then-lbl { font-size: 13.5px; color: var(--ink-2); }
@@ -583,7 +591,7 @@ import P from '../components/ProductIcon.astro'
 
   .pg-player {
     position: relative; display: flex; flex-direction: column;
-    height: 520px; background: var(--background); overflow: hidden;
+    height: 556px; background: var(--background); overflow: hidden;
   }
   .pg-lesson-top {
     flex: none; display: flex; align-items: center; gap: 12px;
@@ -598,12 +606,11 @@ import P from '../components/ProductIcon.astro'
   }
   .pg-reset-mini[hidden] { display: none; }
   @media (hover: hover) and (pointer: fine) { .pg-reset-mini:hover { color: var(--foreground); background: var(--muted); } }
-  @media (pointer: coarse) { .pg-reset-mini { min-height: 36px; padding: 6px 12px; } }
+  @media (pointer: coarse), (max-width: 480px) { .pg-reset-mini { min-height: 36px; padding: 6px 12px; } }
 
   .pg-panel-body {
-    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 96px;
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px;
   }
-  .pg-player.is-graded .pg-panel-body, .pg-player.is-probing .pg-panel-body { padding-bottom: 184px; }
   .pg-player.is-done .pg-panel-body { padding-bottom: 24px; }
   .pg-cloze-tail { white-space: nowrap; }
 
@@ -675,12 +682,14 @@ import P from '../components/ProductIcon.astro'
   .pg-done-recap b { display: block; margin-bottom: 4px; font-weight: 600; }
   .pg-done-actions { display: flex; gap: 8px; max-width: 400px; margin: 0 auto; }
   .pg-explore-btn, .pg-replay-btn { flex: 1; height: 42px; cursor: pointer; text-decoration: none; }
-  @media (max-width: 400px) { .pg-done-actions { flex-direction: column-reverse; } }
+  @media (max-width: 400px) {
+    .pg-done-actions { flex-direction: column-reverse; }
+    .pg-explore-btn, .pg-replay-btn { flex: none; width: 100%; height: 42px; }
+  }
 
-  /* Pinned bottom footer -> expanding .fb overlaps reserved bottom space, 0px outer shift */
   .pg-footer {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
-    padding: 16px;
+    position: relative; flex: none; z-index: 2;
+    padding: 14px 16px 16px;
   }
   .pg-fb-collapse .fb { padding-bottom: 12px; }
   .pg-check-btn { cursor: pointer; }
@@ -703,17 +712,18 @@ import P from '../components/ProductIcon.astro'
   }
   .pg-wb-mobile-sub { display: none; font-size: 14px; color: var(--ink-2); line-height: 1.45; margin: -4px 0 0; }
 
-  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; min-height: 560px; height: 100%; }
+  .pg-wb-stage { padding: clamp(20px, 3vw, 36px); display: grid; align-items: center; min-height: 560px; height: 100%; overflow: visible; }
   .pg-demo-pane[hidden], .pg-wb-card[hidden] { display: none; }
   .pg-wb-card {
     position: relative; display: none; max-width: 560px; width: 100%; margin: 0 auto;
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
     padding: 24px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), var(--shadow-satellite);
   }
+  .pg-g-wrap { position: relative; }
   .pg-g-row { margin-top: 12px; font-size: 13.5px; color: var(--muted-foreground); }
   .pg-g-inline { border: 0; background: none; padding: 0; font: inherit; color: var(--foreground); }
   .pg-g-pop {
-    position: absolute; left: 24px; right: 24px; bottom: 56px; z-index: 5;
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10;
     padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
     box-shadow: var(--shadow-satellite); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45;
   }
@@ -770,7 +780,8 @@ import P from '../components/ProductIcon.astro'
   .pg-curve-cram.is-hi { stroke: var(--bad-text); opacity: 1; }
 
   .pg-carry-dot { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
-  .pg-carry-t { fill: var(--ok-text); font-weight: 600; font-size: 10.5px !important; }
+  .pg-carry-t { fill: var(--ok-text); font-weight: 600; font-size: 9.5px !important; }
+  .pg-gate-field { display: inline-flex; align-items: center; gap: 8px; }
 
   /* Real template.html .chips bank for blanks (dashed placeholder preserves layout) */
   .pg-chip-bank { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -792,18 +803,26 @@ import P from '../components/ProductIcon.astro'
     .pg-wb { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .pg-wb-rail {
       display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 4px;
-      scrollbar-width: none;
+      overscroll-behavior-x: contain; scrollbar-width: none;
     }
     .pg-wb-rail::-webkit-scrollbar { display: none; }
+    .pg-wb-rail.can-scroll-r { -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 28px), transparent 100%); }
+    .pg-wb-rail.can-scroll-l { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 100%); }
+    .pg-wb-rail.can-scroll-l.can-scroll-r { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%); }
     .pg-wb-tab { flex: none; padding: 8px 16px; border-radius: 8px; white-space: nowrap; }
     .pg-wb-tab strong { font-size: 13.5px; }
     .pg-wb-tab span { display: none; }
     .pg-wb-mobile-sub { display: block; }
     .pg-wb-stage { min-height: 460px; height: auto; }
+    .pg-g-pop { position: static; margin-top: 8px; }
   }
   @media (max-width: 560px) {
-    .pg-player { height: 540px; }
+    .pg-player { height: 616px; }
     .pg-wb-stage { min-height: 460px; height: auto; }
+  }
+  @media (pointer: coarse), (max-width: 480px) {
+    .pg-prompt-copy { height: 36px; min-height: 36px; }
+    .pg-g-close { width: 36px; height: 36px; min-width: 36px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pg-in, .pg-slide.is-active, .pg-wb-card.is-on { animation: none !important; }
@@ -1205,8 +1224,29 @@ import P from '../components/ProductIcon.astro'
   const wb = document.getElementById('pg-workbench')
   if (wb) {
     const mobileSub = wb.querySelector<HTMLElement>('[data-wb-mobile-sub]')
+    const wbRail = wb.querySelector<HTMLElement>('[data-wb-tablist]')
     const wbTabs = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]')]
     const wbPanels = [...wb.querySelectorAll<HTMLElement>('[data-wb-panel]')]
+    const wbNarrowMq = window.matchMedia('(max-width: 960px)')
+    const syncWbScrollFade = () => {
+      if (!wbRail) return
+      if (!wbNarrowMq.matches) {
+        wbRail.classList.remove('can-scroll-l', 'can-scroll-r')
+        return
+      }
+      const left = wbRail.scrollLeft > 2
+      const right = wbRail.scrollLeft + wbRail.clientWidth < wbRail.scrollWidth - 2
+      wbRail.classList.toggle('can-scroll-l', left)
+      wbRail.classList.toggle('can-scroll-r', right)
+    }
+    const syncWbOrientation = () => {
+      wb.setAttribute('orientation', wbNarrowMq.matches ? 'horizontal' : 'vertical')
+      syncWbScrollFade()
+    }
+    syncWbOrientation()
+    wbNarrowMq.addEventListener('change', syncWbOrientation)
+    wbRail?.addEventListener('scroll', syncWbScrollFade, { passive: true })
+    window.addEventListener('resize', syncWbScrollFade, { passive: true })
     wb.addEventListener('valuechange', (e) => {
       if (e.target !== wb) return
       const id = (e as CustomEvent<{ value: string | null }>).detail?.value
@@ -1219,6 +1259,10 @@ import P from '../components/ProductIcon.astro'
       })
       wbPanels.forEach((p) => p.classList.toggle('is-on', p.dataset.wbPanel === id))
       if (mobileSub && activeTab?.dataset.sub) mobileSub.textContent = activeTab.dataset.sub
+      if (wbNarrowMq.matches) {
+        activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        syncWbScrollFade()
+      }
     })
 
     const mcqPanel = wb.querySelector<HTMLElement>('#wb-panel-mcq')
@@ -1501,7 +1545,11 @@ import P from '../components/ProductIcon.astro'
     const pgSvgA = wb.querySelector<SVGTextElement>('[data-pg-svg-a]')
     const pgSvgB = wb.querySelector<SVGTextElement>('[data-pg-svg-b]')
     const pgSvgRes = wb.querySelector<SVGTextElement>('[data-pg-svg-res]')
+    const pgSvgPlus = wb.querySelector<SVGTextElement>('[data-pg-svg-plus]')
+    const pgSvgRule = wb.querySelector<SVGPathElement>('[data-pg-svg-rule]')
     const pgCarryG = wb.querySelector<SVGGElement>('[data-pg-carry-g]')
+    const pgCarryDot = wb.querySelector<SVGCircleElement>('[data-pg-carry-dot]')
+    const pgCarryT = wb.querySelector<SVGTextElement>('[data-pg-carry-t]')
     const pgVerdict = wb.querySelector<HTMLElement>('[data-pg-math-verdict]')
     const syncPgMath = (resText = '?') => {
       const aStr = pgInA?.value.trim() || '0'
@@ -1509,9 +1557,18 @@ import P from '../components/ProductIcon.astro'
       if (pgSvgA) pgSvgA.textContent = aStr
       if (pgSvgB) pgSvgB.textContent = bStr
       if (pgSvgRes) pgSvgRes.textContent = resText
+      const measuredLen = pgSvgA && aStr.length > 0 ? pgSvgA.getComputedTextLength() : 0
+      const chW = measuredLen > 0 ? measuredLen / aStr.length : 6.6
+      const maxCols = Math.max(aStr.length, bStr.length, resText.length, 2)
+      const plusX = Math.min(132, Math.round((190 - maxCols * chW - 14) * 10) / 10)
+      if (pgSvgPlus) pgSvgPlus.setAttribute('x', String(plusX))
+      if (pgSvgRule) pgSvgRule.setAttribute('d', `M${plusX - 8} 63H196`)
       if (pgCarryG) {
         const hasCarry = /^\d+$/.test(aStr) && /^\d+$/.test(bStr) && ((Number(aStr) % 10) + (Number(bStr) % 10) >= 10)
         pgCarryG.toggleAttribute('hidden', !hasCarry)
+        const carryX = Math.round((190 - 1.5 * chW) * 10) / 10
+        if (pgCarryDot) pgCarryDot.setAttribute('cx', String(carryX))
+        if (pgCarryT) pgCarryT.setAttribute('x', String(carryX))
       }
     }
     const clearPgVerdict = () => {

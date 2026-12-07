@@ -149,7 +149,12 @@ import Icon from './Icon.astro'
 
   btn?.addEventListener('click', () => {
     const cur = readMode()
-    const next = cur === 'system' ? 'light' : cur === 'light' ? 'dark' : 'system'
+    const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    const next = cur === 'system'
+      ? (sysDark ? 'light' : 'dark')
+      : cur === 'dark'
+        ? (sysDark ? 'system' : 'light')
+        : (sysDark ? 'dark' : 'system')
     applyMode(next)
   })
   syncThemeUI(readMode())

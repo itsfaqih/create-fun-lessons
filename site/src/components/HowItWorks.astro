@@ -112,10 +112,10 @@ const steps = [
 
                   <!-- Beat 2: Tool steps -->
                   <ul class="ag-tools" data-ag-tools>
-                    <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span>Mapped 4 areas in <code>syllabus.md</code></li>
-                    <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span>Read sources and wrote 12 lessons</li>
-                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><code>lessons.mjs build</code> printed OK for 54 cards</li>
-                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><code>selfcheck</code> passed at 400px</li>
+                    <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Mapped 4 areas in <code>syllabus.md</code></span></li>
+                    <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Read sources and wrote 12 lessons</span></li>
+                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>lessons.mjs build</code> printed OK for 54 cards</span></li>
+                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>selfcheck</code> passed at 400px</span></li>
                   </ul>
 
                   <!-- Beat 3: Delivered file path -->
@@ -319,15 +319,16 @@ const steps = [
     transition: opacity 280ms var(--ease), transform 340ms var(--ease);
   }
   .ag-tools li {
-    display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
+    display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px;
     background: var(--well); border: 1px solid var(--rule); font-size: 12.5px; color: var(--ink);
     opacity: 0; transform: translateY(6px);
     transition: opacity 240ms var(--ease), transform 300ms var(--ease);
     transition-delay: calc(var(--d, 0) * 55ms);
   }
+  .ag-tool-txt { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
   .ag-tools code { font-size: 0.9em; color: var(--ink-2); }
   .ag-ok {
-    flex: none; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+    flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
     background: color-mix(in oklab, var(--dot) 16%, transparent); color: var(--dot);
   }
 
@@ -423,9 +424,21 @@ const steps = [
     .how-rail-wrap { display: none; }
     .how-sticky { position: static; }
     .how-mobile-controls { display: block; }
-    .how-well { height: 480px; }
+    .how-well { height: 560px; }
     .how-agent-layer { padding: 16px; }
-    .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; height: 448px; }
+    .ag-body { padding: 12px; gap: 10px; }
+    .ag-tools li { padding: 6px 10px; font-size: 12px; }
+    .ag-deliver { padding: 10px; gap: 6px; }
+    .ag-file-chip { padding: 6px 10px; }
+    .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; height: calc(100% - 32px); }
+  }
+  @media (max-width: 480px) {
+    .how-well { height: 610px; }
+    .ag-file-chip { flex-wrap: wrap; gap: 6px; }
+    .how-browser-layer .topbar { padding: 0 10px; gap: 5px; }
+    .how-browser-layer .logo { font-size: 12.5px; letter-spacing: -0.015em; }
+    .how-browser-layer .logo span { display: none; }
+    .how-browser-layer .topbar .btn[data-size='sm'] { height: 26px; min-height: 26px; padding: 0 7px; font-size: 11.5px; }
   }
   @media (max-width: 420px) {
     .how-pill { font-size: 11.5px; padding: 6px 4px; }

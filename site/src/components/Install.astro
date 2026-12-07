@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro'
-interface Props { command?: string; label?: string }
-const { command = 'npx skills add itsfaqih/create-fun-lessons', label = 'Install command' } = Astro.props
+interface Props { command?: string; label?: string; copyLabel?: string }
+const { command = 'npx skills add itsfaqih/create-fun-lessons', label = 'Install command', copyLabel = 'Copy install command' } = Astro.props
 const cut = command.lastIndexOf(' ') + 1
 ---
 <div class="install" data-install>
@@ -9,7 +9,7 @@ const cut = command.lastIndexOf(' ') + 1
   <code><span class="prompt" aria-hidden="true">$</span>{command.slice(0, cut)}<span class="nw">{command.slice(cut)}</span></code>
   <ui-tooltip>
     <ui-tooltip-trigger>
-      <button type="button" class="copy" data-copy={command} aria-label="Copy install command">
+      <button type="button" class="copy" data-copy={command} data-copy-label={copyLabel} aria-label={copyLabel}>
         <span class="ico ico-copy"><Icon name="copy" size={16} /></span>
         <span class="ico ico-done"><Icon name="check" size={16} /></span>
       </button>
@@ -62,7 +62,7 @@ const cut = command.lastIndexOf(' ') + 1
       clearTimeout(t)
       t = setTimeout(() => {
         delete btn.dataset.done
-        btn.setAttribute('aria-label', 'Copy install command')
+        btn.setAttribute('aria-label', btn.dataset.copyLabel ?? 'Copy install command')
         if (status) status.textContent = ''
       }, 1600)
     })
