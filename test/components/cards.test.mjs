@@ -283,6 +283,25 @@ describe('lesson card components', () => {
     expect(c.footer.classList.contains('no')).toBe(true)
     expect(c.q('#fb').textContent).toContain('Correct order:')
     expect(c.errors).toEqual([])
+    await c.unmount()
+
+    const ordFocus = await mountCard({
+      t: 'order',
+      q: 'Return focus check.',
+      items: ['First', 'Second'],
+      why: 'First before Second.',
+    })
+    ordFocus.click('#bank .chip[data-i="0"]')
+    ordFocus.click('#bank .chip[data-i="1"]')
+    const rmPlaced = ordFocus.q('#slots .chip[data-i="0"]')
+    rmPlaced.focus()
+    ordFocus.press('Enter', { target: rmPlaced })
+    expect(ordFocus.doc.activeElement?.closest('#slots')?.id).toBe('slots')
+    const lastPlaced = ordFocus.q('#slots .chip[data-i="1"]')
+    ordFocus.press('Enter', { target: lastPlaced })
+    expect(ordFocus.doc.activeElement?.closest('#bank')?.id).toBe('bank')
+    expect(ordFocus.doc.activeElement?.dataset.i).toBe('1')
+    expect(ordFocus.errors).toEqual([])
   })
 
   test('blanks card shows blank count, locks hint blanks, and grades per blank', async () => {

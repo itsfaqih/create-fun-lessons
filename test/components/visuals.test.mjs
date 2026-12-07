@@ -295,6 +295,23 @@ describe('visual components and animations', () => {
     await broken.waitForFrame(2)
     expect(broken.q('.viz-err').textContent).toContain('widget boom')
     expect(broken.errors.some(m => m.includes('widget boom'))).toBe(true)
+    await broken.unmount()
+
+    const htmlOnly = await mountViz({
+      type: 'widget',
+      script: 'const box=document.createElement("div");box.className="html-only-widget";box.textContent="DOM output";ctx.stage.append(box);',
+    })
+    expect(htmlOnly.q('.html-only-widget').textContent).toBe('DOM output')
+    expect(htmlOnly.q('.viz-stage svg')).toBeNull()
+    expect(htmlOnly.errors).toEqual([])
+    await htmlOnly.unmount()
+
+    const svgDrawn = await mountViz({
+      type: 'widget',
+      script: 'ctx.svg.innerHTML="<circle cx=\\"24\\" cy=\\"24\\" r=\\"10\\"/>";',
+    })
+    expect(svgDrawn.q('.viz-stage svg circle')).not.toBeNull()
+    expect(svgDrawn.errors).toEqual([])
   })
 
   test('all 8 ANIM_PRESETS attach Replay controls, stay bounded, and honour reduced-motion', async () => {

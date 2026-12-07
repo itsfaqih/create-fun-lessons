@@ -444,4 +444,164 @@ describe('home map, navigation, persistence, and spaced repetition review', () =
     }
     expect(bare.errors).toEqual([])
   })
+
+  test('audit regressions: mobile unit header, confirm guard, theme tooltip sync, review tab focus, and WCAG contrast', async () => {
+    const sampleRGBA = (doc, color, baseRgba = [255, 255, 255, 255]) => {
+      const c = doc.createElement('canvas')
+      c.width = 1
+      c.height = 1
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = `rgb(${baseRgba[0]} ${baseRgba[1]} ${baseRgba[2]})`
+      ctx.fillRect(0, 0, 1, 1)
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      return [...ctx.getImageData(0, 0, 1, 1).data]
+    }
+    const lum = ([r, g, b]) => {
+      const ch = [r, g, b].map(v => {
+        const s = v / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    }
+    const contrastOver = (doc, fg, bg, backdrop = [255, 255, 255, 255]) => {
+      const bgRgba = sampleRGBA(doc, bg, backdrop)
+      const fgRgba = sampleRGBA(doc, fg, bgRgba)
+      const l1 = lum(fgRgba)
+      const l2 = lum(bgRgba)
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+    }
+
+    const c = await mountCourse({
+      units: [
+        {
+          id: 'u1',
+          title: 'Functions',
+          blurb: 'Pass data into functions and return results cleanly.',
+          color: '#1f9d6b',
+          dark: '#157a52',
+          lessons: [{
+            id: 'u1l1',
+            title: 'Intro',
+            recap: 'Done.',
+            cards: [{
+              t: 'mcq',
+              q: 'Pick one',
+              o: ['Right', 'Wrong', 'Other'],
+              a: 0,
+              wrong: { 1: 'Wrong hint.' },
+              why: 'Right.',
+            }],
+          }],
+        },
+        {
+          id: 'u2',
+          title: 'Using Libraries',
+          blurb: 'Import modules and reuse tested helpers across files.',
+          color: '#2563eb',
+          dark: '#1d4ed8',
+          lessons: [{ id: 'u2l1', title: 'Imports', recap: 'Done.', cards: [{ t: 'learn', h: 'H', body: '<p>B</p>' }] }],
+        },
+      ],
+      playgrounds: [
+        {
+          id: 'pg-1',
+          title: 'Sum lab',
+          unit: 'u1',
+          summary: 'Sums.',
+          spec: { kind: 'arithmetic', ops: ['+', '-'], bases: [10], defaultBase: 10, maxDigits: 3, initial: { a: '12', b: '34', op: '+', base: 10 } },
+        },
+        {
+          id: 'pg-2',
+          title: 'Sub lab',
+          unit: 'u1',
+          summary: 'Sub.',
+          spec: { kind: 'arithmetic', ops: ['+', '-'], bases: [10], defaultBase: 10, maxDigits: 3, initial: { a: '20', b: '10', op: '+', base: 10 } },
+        },
+      ],
+    })
+
+    expect(c.q('#cfl-dlg-ok').hasAttribute('data-agent-confirm')).toBe(true)
+    c.press('?')
+    expect(c.q('#cfl-dialog').open).toBe(true)
+    c.click('#cfl-dlg-ok')
+    await c.waitForFrame(2)
+    expect(c.q('#cfl-dlg-ok').hasAttribute('data-agent-confirm')).toBe(true)
+
+    const thBtn = c.q('#theme-toggle')
+    expect(thBtn.hasAttribute('title')).toBe(false)
+    const tipEl = thBtn.closest('ui-tooltip').querySelector('ui-tooltip-content')
+    c.click(thBtn)
+    await c.waitForFrame()
+    expect(tipEl.textContent).toBe(`Theme: ${thBtn.querySelector('span').textContent}`)
+    c.click(thBtn)
+    await c.waitForFrame()
+    expect(tipEl.textContent).toBe(`Theme: ${thBtn.querySelector('span').textContent}`)
+    if (c.doc.documentElement.classList.contains('dark')) {
+      c.click(thBtn)
+      await c.waitForFrame()
+    }
+
+    c.cfl.setS({ done: { u1l1: true }, cur: null, sr: { [c.cfl.QUIZ_ITEMS[0].id]: [0, 0] } })
+    c.cfl.renderHome()
+    await c.waitForFrame()
+
+    for (const vp of [VIEWPORTS.narrow, VIEWPORTS.mobile]) {
+      c.setViewport(vp)
+      await c.waitForFrame()
+      const h2R = c.q('#unit-card-0 h2').getBoundingClientRect()
+      const pR = c.q('#unit-card-0 .unit-head p').getBoundingClientRect()
+      const actsR = c.q('#unit-card-0 .unit-acts').getBoundingClientRect()
+      const dotR = c.q('#unit-card-0 .unit-head small i').getBoundingClientRect()
+      expect(h2R.width).toBeGreaterThanOrEqual(200)
+      expect(actsR.top).toBeGreaterThanOrEqual(pR.bottom - 1)
+      expect(dotR.width).toBeGreaterThanOrEqual(7)
+    }
+
+    c.setViewport(VIEWPORTS.desktop)
+    c.setTheme('light')
+    await c.waitForFrame()
+    c.click('[data-toggle-unit="u1"]')
+    await c.waitForFrame()
+    const bodyBg = c.win.getComputedStyle(c.doc.body).backgroundColor
+    const cardBg = c.win.getComputedStyle(c.q('.unit')).backgroundColor
+    const mutedFg = c.win.getComputedStyle(c.q('#unit-card-0 .unit-head p')).color
+    const badgeBg = c.win.getComputedStyle(c.q('#unit-card-0 .unit-head .badge')).backgroundColor
+    expect(contrastOver(c.doc, mutedFg, bodyBg)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastOver(c.doc, mutedFg, badgeBg, sampleRGBA(c.doc, cardBg))).toBeGreaterThanOrEqual(4.5)
+
+    const doneDotSt = c.win.getComputedStyle(c.q('#unit-card-0 .node.is-done .dot'))
+    expect(contrastOver(c.doc, doneDotSt.color, doneDotSt.backgroundColor)).toBeGreaterThanOrEqual(4.5)
+    const startBadgeSt = c.win.getComputedStyle(c.q('#unit-card-1 .node.next .badge'))
+    expect(contrastOver(c.doc, startBadgeSt.color, startBadgeSt.backgroundColor)).toBeGreaterThanOrEqual(4.5)
+
+    c.click('[data-reset-unit="0"]')
+    await c.waitForFrame()
+    const okBtnSt = c.win.getComputedStyle(c.q('#cfl-dlg-ok'))
+    const dlgBg = c.win.getComputedStyle(c.q('#cfl-dialog-content')).backgroundColor
+    expect(contrastOver(c.doc, okBtnSt.color, okBtnSt.backgroundColor, sampleRGBA(c.doc, dlgBg))).toBeGreaterThanOrEqual(4.5)
+    c.click('#cfl-dlg-cancel')
+    await c.waitForFrame()
+
+    c.setTheme('dark')
+    await c.waitForFrame()
+    const darkCardBg = c.win.getComputedStyle(c.q('.unit')).backgroundColor
+    const darkDoneDotSt = c.win.getComputedStyle(c.q('#unit-card-0 .node.is-done .dot'))
+    expect(contrastOver(c.doc, darkDoneDotSt.color, darkDoneDotSt.backgroundColor)).toBeGreaterThanOrEqual(4.5)
+    const darkBlueDotSt = c.win.getComputedStyle(c.q('#unit-card-1 .node.next .dot'))
+    expect(contrastOver(c.doc, darkBlueDotSt.color, darkCardBg)).toBeGreaterThanOrEqual(4.5)
+
+    c.setTheme('light')
+    c.click('[data-nav="review"]')
+    await c.waitForFrame()
+    const dueTab = c.q('[data-sr-scope="due"]')
+    dueTab.focus()
+    c.press('ArrowRight', { target: dueTab })
+    await c.flush()
+    await c.waitForFrame()
+    expect(c.doc.activeElement?.matches('[data-sr-scope]')).toBe(true)
+    expect(c.doc.activeElement?.dataset.srScope).toBe(c.state().L.scope)
+    expect(c.state().L.scope).not.toBe('due')
+    expect(c.errors).toEqual([])
+  })
 })

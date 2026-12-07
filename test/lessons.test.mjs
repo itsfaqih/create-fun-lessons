@@ -935,7 +935,7 @@ test('selfcheck gives up on a browser that stops answering, naming what it waite
   await assert.rejects(selfcheck(join(dir, 'index.html'), { chrome: fakeChrome(root, 'silent'), timeoutMs: 1000 }), { message: 'timed out after 1s waiting for the page to open' })
 })
 
-async function withChrome(file, fn) {
+async function withChrome(file, fn, { blockedUrls = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'glossary-test-'))
   const proc = spawn(CHROME, chromeArgs(profile), { stdio: 'ignore' })
   const gone = new Promise(r => { proc.on('exit', r); proc.on('error', r) })
@@ -970,6 +970,10 @@ async function withChrome(file, fn) {
       else ok?.(m.result)
     }
     await send('Runtime.enable')
+    if (blockedUrls.length) {
+      await send('Network.enable')
+      await send('Network.setBlockedURLs', { urls: blockedUrls })
+    }
     await send('Emulation.setDeviceMetricsOverride', { ...SCREEN, deviceScaleFactor: 1, mobile: false })
     await send('Page.navigate', { url: pathToFileURL(file).href })
     for (let i = 0; i < 100; i++) {
@@ -6617,4 +6621,35 @@ test('i18n selfcheck and live CDP language switching pass on bilingual en+id and
   assert.match(idSc.out, /Kartu 2 dari 3/, idSc.out)
   assert.match(idSc.out, /Resume OK\./, idSc.out)
   assert.doesNotMatch(idSc.out, /^WARN:/m, idSc.out)
+})
+
+test('built index.html offline Basecoat fallback provides tokens, component styles, and non-serif font when network is blocked over file://', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async () => {
+  const { root, dir } = freshCourse()
+  assert.equal(lessons(root, 'build', 'course').code, 0)
+
+  await withChrome(join(dir, 'index.html'), async ({ evalJs }) => {
+    const light = await evalJs(`(() => {
+      const rootCs = getComputedStyle(document.documentElement)
+      const bodyCs = getComputedStyle(document.body)
+      const btn = document.querySelector('.btn[data-variant="outline"]')
+      const btnCs = btn ? getComputedStyle(btn) : null
+      return {
+        bgVar: rootCs.getPropertyValue('--background').trim(),
+        bodyFont: bodyCs.fontFamily,
+        btnDisplay: btnCs?.display,
+        btnBorder: btnCs?.borderTopStyle,
+      }
+    })()`)
+    assert.ok(light.bgVar.length > 0, 'expected --background token defined offline')
+    assert.match(light.bodyFont, /system-ui|sans-serif/i)
+    assert.doesNotMatch(light.bodyFont, /^"?Times/i)
+    assert.ok(['inline-flex', 'flex'].includes(light.btnDisplay), `expected flex button display offline, got ${light.btnDisplay}`)
+    assert.equal(light.btnBorder, 'solid')
+
+    const darkBg = await evalJs(`(() => {
+      applyTheme('dark')
+      return getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
+    })()`)
+    assert.notEqual(darkBg, light.bgVar)
+  }, { blockedUrls: ['https://*/*', 'http://*/*'] })
 })

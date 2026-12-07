@@ -135,7 +135,11 @@ describe('flashcards review deck', () => {
     const fcTabG = c.q('[data-fc-scope="glossary"]')
     fcTabG.focus()
     c.press('ArrowLeft', { target: fcTabG })
+    await c.flush()
+    await c.waitForFrame()
     expect(c.doc.activeElement).not.toBe(fcTabG)
+    expect(c.doc.activeElement?.matches('[data-fc-scope]')).toBe(true)
+    expect(c.doc.activeElement?.dataset.fcScope).toBe(c.state().F.scope)
 
     for (const [vp, theme] of [
       [VIEWPORTS.narrow, 'light'],
