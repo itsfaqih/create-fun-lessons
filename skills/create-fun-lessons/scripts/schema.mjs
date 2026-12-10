@@ -12,6 +12,8 @@
 // A problem from shownProblems also has shown: true; lessons.mjs reports those
 // from the lesson source, where it knows the line.
 
+import { normalizeI18nConfig, resolveUiPack } from './i18n.mjs'
+
 // highlight.js languages in its main build; any other needs its
 // languages/<name>.min.js script tag in the page.
 export const BUNDLED = 'bash c cpp csharp css diff go graphql ini java javascript json kotlin less lua makefile markdown objectivec perl php php-template plaintext python python-repl r ruby rust scss shell sql swift typescript vbnet wasm xml yaml js jsx ts tsx sh zsh html svg py rb rs kt yml golang console'.split(' ')
@@ -2229,4 +2231,310 @@ export function formatGlossaryStats(stats) {
   const inLearn = stats.linkedInLearn ?? stats.introducedInLearn
   const quizGap = stats.unlinkedQuizMentions > 0 ? ` · ${stats.unlinkedQuizMentions} unlinked quiz/recap mention${stats.unlinkedQuizMentions === 1 ? '' : 's'}` : ''
   return `Glossary: ${stats.linked}/${stats.total} terms linked (${pct}%), ${inLearn}/${stats.total} in learn cards${quizGap}${fc}`
+}
+
+function canonJson(v) {
+  if (Array.isArray(v)) return `[${v.map(canonJson).join(',')}]`
+  if (isObj(v)) return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(',')}}`
+  return JSON.stringify(v)
+}
+
+const hintCount = h => (h === undefined ? 0 : Array.isArray(h) ? h.length : 1)
+
+function vizStructure(fig) {
+  if (!fig?.specAttr) return null
+  let spec
+  try { spec = decodeSpec(fig.specAttr) } catch { return null }
+  if (!isObj(spec)) return null
+  if (fig.type === 'step') return { steps: Array.isArray(spec.steps) ? spec.steps.length : 0 }
+  if (fig.type === 'arithmetic') return { steps: Array.isArray(spec.steps) ? spec.steps.length : 0 }
+  if (fig.type === 'switch') return { views: Array.isArray(spec.views) ? spec.views.length : 0 }
+  if (fig.type === 'inspect') return { items: isObj(spec.items) ? Object.keys(spec.items).sort() : [] }
+  if (fig.type === 'param') {
+    return {
+      kind: spec.kind ?? null,
+      controls: Array.isArray(spec.controls) ? spec.controls.map(c => `${c?.id ?? ''}:${c?.kind ?? ''}`) : [],
+    }
+  }
+  if (fig.type === 'machine') {
+    return {
+      initial: spec.initial ?? null,
+      states: Array.isArray(spec.states) ? spec.states.map(s => s?.id ?? '') : [],
+      events: Array.isArray(spec.events) ? spec.events.map(e => e?.id ?? '') : [],
+      transitions: Array.isArray(spec.transitions) ? spec.transitions.map(t => `${t?.from ?? ''}:${t?.event ?? ''}->${t?.to ?? ''}`).sort() : [],
+    }
+  }
+  return null
+}
+
+function checkVizListParity(defHtml, locHtml, field, err) {
+  const df = extractVizFigures(defHtml)
+  const lf = extractVizFigures(locHtml)
+  const dt = df.map(f => f.type), lt = lf.map(f => f.type)
+  if (canonJson(dt) !== canonJson(lt)) {
+    err(`interactive visuals in ${field} (${lt.join(', ') || 'none'}) do not match default locale (${dt.join(', ') || 'none'})`, field)
+    return
+  }
+  for (let i = 0; i < df.length; i++) {
+    const ds = vizStructure(df[i]), ls = vizStructure(lf[i])
+    if (ds && ls && canonJson(ds) !== canonJson(ls)) {
+      err(`interactive visual #${i + 1} (${df[i].type}) in ${field} structure does not match default locale`, field)
+    }
+  }
+}
+
+export function validateLessonParity(defLesson, locLesson, code) {
+  const problems = []
+  if (!isObj(defLesson) || !isObj(locLesson)) return problems
+  const pfx = `[locale ${code}] `
+  const lid = defLesson.id ?? locLesson.id ?? '?'
+  const defFc = Array.isArray(defLesson.flashcards) ? defLesson.flashcards.length : 0
+  const locFc = Array.isArray(locLesson.flashcards) ? locLesson.flashcards.length : 0
+  if (defFc !== locFc) {
+    problems.push({ lesson: lid, locale: code, field: 'flashcards', msg: `${pfx}has ${locFc} flashcard(s), but default locale has ${defFc}` })
+  }
+  const defCards = Array.isArray(defLesson.cards) ? defLesson.cards : []
+  const locCards = Array.isArray(locLesson.cards) ? locLesson.cards : []
+  if (defCards.length !== locCards.length) {
+    problems.push({ lesson: lid, locale: code, msg: `${pfx}has ${locCards.length} card(s), but default locale has ${defCards.length}` })
+    return problems
+  }
+  for (let ci = 0; ci < defCards.length; ci++) {
+    const dc = defCards[ci] ?? {}, lc = locCards[ci] ?? {}
+    const err = (msg, field) => problems.push({ lesson: lid, card: ci, t: lc.t ?? dc.t, locale: code, ...(field && { field }), msg: `${pfx}${msg}` })
+    if (dc.t !== lc.t) {
+      err(`card type "${lc.t}" does not match default locale "${dc.t}"`)
+      continue
+    }
+    if ((dc.lang ?? null) !== (lc.lang ?? null)) {
+      err(`lang "${lc.lang ?? '(none)'}" does not match default locale "${dc.lang ?? '(none)'}"`, 'lang')
+    }
+    if (hintCount(dc.hint) !== hintCount(lc.hint)) {
+      err(`has ${hintCount(lc.hint)} authored hint(s), but default locale has ${hintCount(dc.hint)}`, 'hint')
+    }
+    if (dc.t === 'learn') {
+      checkVizListParity(dc.body, lc.body, 'body', err)
+      continue
+    }
+    checkVizListParity(dc.q, lc.q, 'q', err)
+    if (dc.t === 'mcq' || dc.t === 'fill') {
+      const dLen = Array.isArray(dc.o) ? dc.o.length : 0
+      const lLen = Array.isArray(lc.o) ? lc.o.length : 0
+      if (dLen !== lLen) err(`has ${lLen} option(s), but default locale has ${dLen}`, 'o')
+      if (dc.a !== lc.a) err(`correct option index a=${lc.a} does not match default locale a=${dc.a}`, 'o')
+      const dWrong = isObj(dc.wrong) ? Object.keys(dc.wrong).sort() : []
+      const lWrong = isObj(lc.wrong) ? Object.keys(lc.wrong).sort() : []
+      if (canonJson(dWrong) !== canonJson(lWrong)) {
+        err(`wrong diagnostic indices [${lWrong.join(', ')}] do not match default locale [${dWrong.join(', ')}]`, 'wrong')
+      }
+    } else if (dc.t === 'order') {
+      const dLen = Array.isArray(dc.items) ? dc.items.length : 0
+      const lLen = Array.isArray(lc.items) ? lc.items.length : 0
+      if (dLen !== lLen) err(`has ${lLen} item(s), but default locale has ${dLen}`, 'items')
+    } else if (dc.t === 'blanks') {
+      const dAns = Array.isArray(dc.answers) ? dc.answers.length : 0
+      const lAns = Array.isArray(lc.answers) ? lc.answers.length : 0
+      if (dAns !== lAns) err(`has ${lAns} blank answer(s), but default locale has ${dAns}`, 'answers')
+      const dExt = Array.isArray(dc.extra) ? dc.extra.length : 0
+      const lExt = Array.isArray(lc.extra) ? lc.extra.length : 0
+      if (dExt !== lExt) err(`has ${lExt} extra chip(s), but default locale has ${dExt}`, 'extra')
+    } else if (dc.t === 'hotspot') {
+      const dIds = Array.isArray(dc.targets) ? dc.targets.map(t => parseTarget(t).id) : []
+      const lIds = Array.isArray(lc.targets) ? lc.targets.map(t => parseTarget(t).id) : []
+      if (canonJson(dIds) !== canonJson(lIds)) {
+        err(`hotspot target ids [${lIds.join(', ')}] do not match default locale [${dIds.join(', ')}]`, 'targets')
+      }
+      if (canonJson(dc.a ?? []) !== canonJson(lc.a ?? [])) {
+        err(`hotspot answer indices ${JSON.stringify(lc.a)} do not match default locale ${JSON.stringify(dc.a)}`, 'targets')
+      }
+    } else if (dc.t === 'challenge') {
+      if (dc.goal !== lc.goal) err(`goal "${lc.goal}" does not match default locale "${dc.goal}"`, 'goal')
+      if (dc.solution !== lc.solution) err(`solution "${lc.solution}" does not match default locale "${dc.solution}"`, 'solution')
+      const dFig = extractVizFigures(dc.q).find(f => f.type === 'param' || f.type === 'machine')
+      const lFig = extractVizFigures(lc.q).find(f => f.type === 'param' || f.type === 'machine')
+      if (dFig && lFig && dFig.type !== lFig.type) {
+        err(`challenge visual type "${lFig.type}" does not match default locale "${dFig.type}"`, 'q')
+      }
+    }
+  }
+  return problems
+}
+
+function playgroundParitySignature(pg) {
+  const s = pg?.spec
+  if (!isObj(s)) return null
+  if (s.kind === 'arithmetic') {
+    return {
+      kind: 'arithmetic',
+      ops: Array.isArray(s.ops) ? s.ops.map(o => normPgArithOp(String(o).trim())) : [],
+      bases: Array.isArray(s.bases) ? s.bases : [10],
+      maxDigits: s.maxDigits ?? 4,
+      allowNegative: !!s.allowNegative,
+    }
+  }
+  if (s.kind === 'logic') {
+    return {
+      kind: 'logic',
+      inputs: Array.isArray(s.inputs) ? s.inputs : [],
+      outputs: Array.isArray(s.outputs) ? s.outputs : [],
+      gates: Array.isArray(s.gates) ? s.gates : [],
+      maxGates: s.maxGates ?? 6,
+      goals: Array.isArray(s.goals) ? s.goals.map(g => ({
+        id: g?.id ?? null,
+        expr: isObj(g?.expr) ? g.expr : null,
+        maxGates: g?.maxGates ?? null,
+        allowedGates: Array.isArray(g?.allowedGates) ? g.allowedGates : null,
+      })) : [],
+    }
+  }
+  if (s.kind === 'formula') {
+    return {
+      kind: 'formula',
+      inputs: Array.isArray(s.inputs) ? s.inputs.map(c => ({
+        id: c?.id ?? null,
+        kind: c?.kind ?? null,
+        min: c?.min ?? null,
+        max: c?.max ?? null,
+        step: c?.step ?? null,
+        options: Array.isArray(c?.options) ? c.options.map(o => o?.value ?? null) : null,
+      })) : [],
+      answer: {
+        expr: s.answer?.expr ?? null,
+        format: s.answer?.format ?? 'number',
+        tolerance: s.answer?.tolerance ?? null,
+      },
+    }
+  }
+  return { kind: s.kind ?? null }
+}
+
+export function validateLocaleParity(def, loc, code) {
+  const problems = []
+  const pfx = `[locale ${code}] `
+  const defUnits = Array.isArray(def?.UNITS) ? def.UNITS : []
+  const locUnits = Array.isArray(loc?.UNITS) ? loc.UNITS : []
+  if (defUnits.length !== locUnits.length) {
+    problems.push({ scope: 'UNITS', locale: code, msg: `${pfx}has ${locUnits.length} unit(s), but default locale has ${defUnits.length}` })
+  } else {
+    for (let ui = 0; ui < defUnits.length; ui++) {
+      const du = defUnits[ui], lu = locUnits[ui]
+      if (du?.id !== lu?.id) {
+        problems.push({ unit: ui, locale: code, msg: `${pfx}unit id "${lu?.id}" does not match default locale "${du?.id}"` })
+        continue
+      }
+      if (du?.color !== lu?.color) problems.push({ unit: ui, locale: code, msg: `${pfx}unit color "${lu?.color}" does not match default locale "${du?.color}"` })
+      if (du?.dark !== lu?.dark) problems.push({ unit: ui, locale: code, msg: `${pfx}unit dark "${lu?.dark}" does not match default locale "${du?.dark}"` })
+      const dls = Array.isArray(du?.lessons) ? du.lessons : []
+      const lls = Array.isArray(lu?.lessons) ? lu.lessons : []
+      if (dls.length !== lls.length) {
+        problems.push({ unit: ui, locale: code, msg: `${pfx}unit "${du.id}" has ${lls.length} lesson(s), but default locale has ${dls.length}` })
+        continue
+      }
+      for (let li = 0; li < dls.length; li++) {
+        const dl = dls[li], ll = lls[li]
+        if (dl?.id !== ll?.id) {
+          problems.push({ unit: ui, locale: code, msg: `${pfx}unit "${du.id}" lesson #${li + 1} id "${ll?.id}" does not match default locale "${dl?.id}"` })
+          continue
+        }
+        problems.push(...validateLessonParity(dl, ll, code))
+      }
+    }
+  }
+
+  const defGloss = Array.isArray(def?.GLOSSARY) ? def.GLOSSARY : []
+  const locGloss = Array.isArray(loc?.GLOSSARY) ? loc.GLOSSARY : []
+  if (defGloss.length !== locGloss.length) {
+    problems.push({ scope: 'GLOSSARY', locale: code, msg: `${pfx}has ${locGloss.length} glossary term(s), but default locale has ${defGloss.length}` })
+  }
+
+  const defPgs = Array.isArray(def?.PLAYGROUNDS) ? def.PLAYGROUNDS : []
+  const locPgs = Array.isArray(loc?.PLAYGROUNDS) ? loc.PLAYGROUNDS : []
+  if (defPgs.length !== locPgs.length) {
+    problems.push({ scope: 'PLAYGROUNDS', locale: code, msg: `${pfx}has ${locPgs.length} playground(s), but default locale has ${defPgs.length}` })
+  } else {
+    for (let pi = 0; pi < defPgs.length; pi++) {
+      const dp = defPgs[pi], lp = locPgs[pi]
+      const pgId = str(lp?.id) ? lp.id : (str(dp?.id) ? dp.id : `#${pi + 1}`)
+      if (dp?.id !== lp?.id) {
+        problems.push({ playground: pgId, locale: code, field: 'id', msg: `${pfx}playground #${pi + 1} id "${lp?.id}" does not match default locale "${dp?.id}"` })
+        continue
+      }
+      if ((dp?.unit ?? null) !== (lp?.unit ?? null)) {
+        problems.push({ playground: pgId, locale: code, field: 'unit', msg: `${pfx}unit "${lp?.unit ?? '(none)'}" does not match default locale "${dp?.unit ?? '(none)'}"` })
+      }
+      if (dp?.spec?.kind !== lp?.spec?.kind) {
+        problems.push({ playground: pgId, locale: code, field: 'spec', msg: `${pfx}kind "${lp?.spec?.kind}" does not match default locale "${dp?.spec?.kind}"` })
+        continue
+      }
+      const ds = playgroundParitySignature(dp), ls = playgroundParitySignature(lp)
+      if (ds && ls && canonJson(ds) !== canonJson(ls)) {
+        problems.push({ playground: pgId, locale: code, field: 'spec', msg: `${pfx}structural spec does not match default locale` })
+      }
+    }
+  }
+  return problems
+}
+
+export function validateI18nCourse(data, opts = {}) {
+  const defaultBundle = {
+    COURSE: data?.COURSE,
+    UNITS: data?.UNITS,
+    GLOSSARY: data?.GLOSSARY,
+    PLAYGROUNDS: data?.PLAYGROUNDS,
+  }
+  const problems = validateCourse(defaultBundle, opts)
+  if (!data?.I18N) return problems
+  const { config, problems: cfgProblems } = normalizeI18nConfig(data.I18N, { allowCompiled: true })
+  for (const msg of cfgProblems) problems.push({ scope: 'I18N', msg })
+  if (!config) return problems
+
+  const localeCodes = new Set(config.locales.map(l => l.code))
+  if (data.I18N.ui !== undefined && !isObj(data.I18N.ui)) {
+    problems.push({ scope: 'I18N', msg: 'I18N.ui must be an object mapping locale codes to UI dictionaries' })
+  } else {
+    const uiMap = isObj(data.I18N.ui) ? data.I18N.ui : {}
+    for (const k of Object.keys(uiMap)) {
+      if (!localeCodes.has(k)) problems.push({ scope: 'I18N', msg: `I18N.ui has entry for unknown locale "${k}"` })
+    }
+    for (const loc of config.locales) {
+      const res = resolveUiPack(loc.code, uiMap[loc.code] ?? {})
+      for (const msg of res.problems) problems.push({ scope: `I18N.ui.${loc.code}`, msg })
+    }
+  }
+
+  const secondaryCodes = config.locales.map(l => l.code).filter(c => c !== config.defaultLocale)
+  if (data.I18N.content !== undefined && !isObj(data.I18N.content)) {
+    problems.push({ scope: 'I18N', msg: 'I18N.content must be an object mapping secondary locale codes to localized content' })
+    return problems
+  }
+  const content = isObj(data.I18N.content) ? data.I18N.content : {}
+  const secSet = new Set(secondaryCodes)
+  for (const k of Object.keys(content)) {
+    if (!secSet.has(k)) problems.push({ scope: 'I18N', msg: `I18N.content has unexpected locale "${k}" (only secondary locales belong in content)` })
+  }
+  for (const code of secondaryCodes) {
+    if (!Object.prototype.hasOwnProperty.call(content, code)) {
+      problems.push({ scope: 'I18N', msg: `I18N.content is missing locale "${code}"` })
+      continue
+    }
+    const c = content[code]
+    if (!isObj(c)) {
+      problems.push({ scope: 'I18N', locale: code, msg: `[locale ${code}] content must be an object` })
+      continue
+    }
+    for (const k of ['title', 'logoHtml', 'heading', 'subtitle']) {
+      if (!str(c.course?.[k])) problems.push({ scope: 'COURSE', locale: code, msg: `[locale ${code}] missing ${k}` })
+    }
+    const locBundle = {
+      COURSE: { ...(isObj(data.COURSE) ? data.COURSE : {}), ...(isObj(c.course) ? c.course : {}) },
+      UNITS: c.units,
+      GLOSSARY: c.glossary,
+      PLAYGROUNDS: c.playgrounds ?? [],
+    }
+    for (const p of validateCourse(locBundle, opts)) {
+      problems.push({ ...p, locale: code, msg: `[locale ${code}] ${p.msg}` })
+    }
+    problems.push(...validateLocaleParity(defaultBundle, locBundle, code))
+  }
+  return problems
 }

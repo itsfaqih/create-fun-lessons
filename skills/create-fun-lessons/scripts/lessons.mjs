@@ -5,14 +5,16 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, realpa
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { CARD_TYPES, validateCourse, validateUnit, validateLesson, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml, mapPlaygroundHtml } from './schema.mjs'
+import { CARD_TYPES, validateCourse, validateUnit, validateLesson, validateLessonParity, validateLocaleParity, parseSyllabus, checkCovers, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats, shownProblems, decode, encodeSpec, decodeSpec, mapVizHtml, mapPlaygroundHtml } from './schema.mjs'
+import { UI_EN, RTL_LOCALES, primarySubtag, findBuiltInUiPack, normalizeI18nConfig, resolveUiPack, diffUiOverrides } from './i18n.mjs'
 import { loadPage, checkPage, trackedFiles, summary } from './check.mjs'
 import { selfcheck, resumeMatches, SCREEN, DESKTOP_SCREEN, NoBrowser } from './selfcheck.mjs'
 
 const TEMPLATE = fileURLToPath(new URL('../template.html', import.meta.url))
 const USAGE = `usage:
   node lessons.mjs init <dir> [--from <page.html>] [--repo <repo-dir>]
-  node lessons.mjs check <dir> [<lesson-or-unit-id> ...] [--repo <repo-dir>]
+  node lessons.mjs i18n-init <dir> <locale> [--label <autonym>] [--short <badge>] [--dir <ltr|rtl>]
+  node lessons.mjs check <dir> [<lesson-or-unit-id> ...] [--locale <code>] [--repo <repo-dir>]
   node lessons.mjs build <dir> [--repo <repo-dir>]
   node lessons.mjs selfcheck <dir>`
 
@@ -772,6 +774,41 @@ export function serializePlaygrounds(playgrounds) {
 
 const rel = p => { const r = relative(process.cwd(), p) || '.'; return r.startsWith('..') ? p : r }
 
+const LOCALE_COURSE_KEYS = new Set(['title', 'logoHtml', 'heading', 'subtitle', 'units', 'ui'])
+const LOCALE_UNIT_KEYS = new Set(['title', 'blurb'])
+const DEFAULT_AUTONYMS = {
+  en: 'English',
+  id: 'Bahasa Indonesia',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  pt: 'Português',
+  ja: '日本語',
+  ko: '한국어',
+  zh: '中文',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  vi: 'Tiếng Việt',
+  ms: 'Bahasa Melayu',
+  nl: 'Nederlands',
+  it: 'Italiano',
+  tr: 'Türkçe',
+  pl: 'Polski',
+  ru: 'Русский',
+  th: 'ไทย',
+}
+
+function defaultAutonym(code) {
+  const low = String(code ?? '').trim().toLowerCase()
+  if (DEFAULT_AUTONYMS[low]) return DEFAULT_AUTONYMS[low]
+  if (DEFAULT_AUTONYMS[primarySubtag(low)]) return DEFAULT_AUTONYMS[primarySubtag(low)]
+  try {
+    const name = new Intl.DisplayNames([low], { type: 'language' }).of(low)
+    if (name) return name[0].toUpperCase() + name.slice(1)
+  } catch {}
+  return low.toUpperCase()
+}
+
 function readCourse(dir) {
   const file = join(dir, 'course.json')
   const fatal = msg => ({ fatal: `${rel(file)}: ${msg}` })
@@ -779,7 +816,7 @@ function readCourse(dir) {
   let json
   try { json = JSON.parse(readFileSync(file, 'utf8')) } catch (e) { return fatal(`not valid JSON: ${e.message}`) }
   if (!json || typeof json !== 'object' || Array.isArray(json)) return fatal('must be a JSON object')
-  const { units, languages = [], repo, ...COURSE } = json
+  const { units, languages = [], repo, i18n, ...COURSE } = json
   const problems = []
   const at = msg => problems.push(`${rel(file)}: ${msg}`)
   if (!Array.isArray(units) || !units.length) return fatal('needs "units": [{ "id", "title", "blurb", "color", "dark", "lessons": [lesson ids] }]')
@@ -789,7 +826,14 @@ function readCourse(dir) {
     if (!Array.isArray(u?.lessons) || !u.lessons.every(id => typeof id === 'string' && LESSON_ID.test(id)))
       at(`unit ${ui + 1} (${u?.id ?? '?'}): "lessons" must list lesson ids, such as "u1l1"`)
   })
-  return { file, COURSE, repo, units: units.map(u => ({ ...u, lessons: Array.isArray(u?.lessons) ? u.lessons.filter(id => typeof id === 'string') : [] })), languages: Array.isArray(languages) ? languages.filter(l => typeof l === 'string') : [], problems }
+  const { config: i18nConfig, problems: i18nProblems } = normalizeI18nConfig(i18n)
+  for (const p of i18nProblems) at(p)
+  return {
+    file, COURSE, repo, i18nConfig, hasRawI18n: i18n !== undefined,
+    units: units.map(u => ({ ...u, lessons: Array.isArray(u?.lessons) ? u.lessons.filter(id => typeof id === 'string') : [] })),
+    languages: Array.isArray(languages) ? languages.filter(l => typeof l === 'string') : [],
+    problems,
+  }
 }
 
 // Every lesson in lessons/*.md, in file order, and the first lesson with each
@@ -835,12 +879,173 @@ function locate(p, { course, lessons, unitsData, sylFile, playgrounds, pgFile })
   return `${rel(course.file)}: ${p.scope && p.scope !== 'COURSE' ? `${p.scope}: ` : ''}${p.msg}`
 }
 
+function readSecondaryLocale(dir, code, { course, rootLessons, rootData, listed, only, unitIdx, lessonIds, rootHasPg, opts }) {
+  const locDir = join(dir, 'locales', code)
+  const locCourseFile = join(locDir, 'course.json')
+  const problems = []
+  const atCourse = msg => problems.push(`${rel(locCourseFile)}: [locale ${code}] ${msg}`)
+  let locJson = null
+  if (!existsSync(locCourseFile)) {
+    atCourse(`missing; run: node lessons.mjs i18n-init ${dir} ${code}`)
+  } else {
+    try { locJson = JSON.parse(readFileSync(locCourseFile, 'utf8')) }
+    catch (e) { atCourse(`not valid JSON: ${e.message}`) }
+    if (locJson !== null && !isPlainObj(locJson)) {
+      atCourse('must be a JSON object')
+      locJson = null
+    }
+  }
+  const unitMetaMap = new Map()
+  let resolvedUi = null
+  if (locJson) {
+    for (const k of Object.keys(locJson)) {
+      if (!LOCALE_COURSE_KEYS.has(k)) {
+        atCourse(`"${k}" belongs only in root course.json; locales/${code}/course.json allows only title, logoHtml, heading, subtitle, units, ui`)
+      }
+    }
+    for (const k of ['title', 'logoHtml', 'heading', 'subtitle']) {
+      if (typeof locJson[k] !== 'string' || !locJson[k].trim()) atCourse(`missing ${k}`)
+    }
+    if (!isPlainObj(locJson.units)) {
+      atCourse('"units" must be an object mapping unit ids to { title, blurb }')
+    } else {
+      const rootUnitIds = new Set(course.units.map(u => u.id))
+      for (const uid of Object.keys(locJson.units)) {
+        if (!rootUnitIds.has(uid)) atCourse(`units["${uid}"] matches no unit id in root course.json`)
+      }
+      for (const u of course.units) {
+        const lu = locJson.units[u.id]
+        if (!isPlainObj(lu)) { atCourse(`units["${u.id}"] must be { title, blurb }`); continue }
+        for (const k of Object.keys(lu)) {
+          if (!LOCALE_UNIT_KEYS.has(k)) atCourse(`units["${u.id}"].${k} belongs only in root course.json; localized units allow only title and blurb`)
+        }
+        for (const k of ['title', 'blurb']) {
+          if (typeof lu[k] !== 'string' || !lu[k].trim()) atCourse(`units["${u.id}"] is missing ${k}`)
+        }
+        unitMetaMap.set(u.id, { title: lu.title, blurb: lu.blurb })
+      }
+    }
+    const uiRes = resolveUiPack(code, locJson.ui ?? {})
+    for (const p of uiRes.problems) atCourse(p)
+    resolvedUi = uiRes.ui
+  }
+
+  const disk = readLessons(locDir)
+  const locLessons = new Map(lessonIds.filter(id => disk.byId.has(id)).map(id => [id, disk.byId.get(id)]))
+  course.units.forEach((u, ui) => {
+    for (const id of u.lessons) {
+      if ((!only || unitIdx.includes(ui) || only.includes(id)) && !locLessons.has(id)) {
+        problems.push(`${rel(locCourseFile)}: [locale ${code}] unit ${ui + 1} (${u.id}) lists "${id}", but no lesson in locales/${code}/lessons/ has that id`)
+      }
+    }
+  })
+  const files = new Set(disk.all.filter(L => locLessons.has(L.id)).map(L => L.file))
+  for (const L of disk.all) {
+    if (only && !(L.id === undefined ? files.has(L.file) : lessonIds.includes(L.id))) continue
+    if (!only && L.id !== undefined && !listed.includes(L.id)) {
+      problems.push(`${L.where}: [locale ${code}] not listed in root course.json`)
+    }
+    if (L.lines.fields.covers !== undefined || L.covers.length) {
+      problems.push(`${rel(L.file)}:${L.lines.fields.covers ?? L.lines.title}: [locale ${code}] secondary locale lessons must not set covers:; syllabus coverage belongs in the root lessons`)
+    }
+    for (const p of L.problems) problems.push(`${rel(L.file)}:${p.line}: [locale ${code}] ${p.msg}`)
+    const rootL = L.id !== undefined ? rootLessons.get(L.id) : null
+    if (rootL && L.terms.length !== rootL.terms.length) {
+      problems.push(`${rel(L.file)}:${L.lines.fields.terms ?? L.lines.title}: [locale ${code}] has ${L.terms.length} glossary term(s), but default locale lesson "${L.id}" has ${rootL.terms.length}`)
+    }
+  }
+
+  const locUnitsData = course.units.map(u => {
+    const meta = unitMetaMap.get(u.id) ?? {}
+    return {
+      id: u.id,
+      title: meta.title,
+      blurb: meta.blurb,
+      color: u.color,
+      dark: u.dark,
+      lessons: u.lessons.filter(id => locLessons.has(id)).map(id => locLessons.get(id).lesson),
+    }
+  })
+  const locGlossary = new Map()
+  for (const id of listed) {
+    for (const [k, m] of locLessons.get(id)?.terms ?? []) {
+      if (!locGlossary.has(k.toLowerCase())) locGlossary.set(k.toLowerCase(), [k, m])
+    }
+  }
+
+  const locPgFile = join(locDir, 'playgrounds.md')
+  const locHasPg = existsSync(locPgFile)
+  let pgParsed = []
+  if (!only) {
+    if (rootHasPg && !locHasPg) problems.push(`${rel(locPgFile)}: [locale ${code}] missing; root has playgrounds.md so locale "${code}" needs its own playgrounds.md`)
+    else if (!rootHasPg && locHasPg) problems.push(`${rel(locPgFile)}: [locale ${code}] unexpected; root has no playgrounds.md`)
+    else if (locHasPg) pgParsed = parsePlaygroundsFile(readFileSync(locPgFile, 'utf8'))
+  }
+  const playgroundsMap = new Map()
+  for (const entry of pgParsed) {
+    for (const p of entry.problems) problems.push(`${rel(locPgFile)}:${p.line}: [locale ${code}] ${p.msg}`)
+    if (entry.id !== undefined && !playgroundsMap.has(entry.id)) playgroundsMap.set(entry.id, entry)
+  }
+  const playgroundsData = pgParsed.map(e => e.playground).filter(p => p && p.spec)
+  const locCourseObj = locJson
+    ? { title: locJson.title, logoHtml: locJson.logoHtml, heading: locJson.heading, subtitle: locJson.subtitle }
+    : {}
+  const locBundle = {
+    COURSE: { ...course.COURSE, ...locCourseObj },
+    UNITS: locUnitsData,
+    GLOSSARY: [...locGlossary.values()],
+    PLAYGROUNDS: playgroundsData,
+  }
+  const locCtx = { course: { file: locCourseFile }, lessons: locLessons, unitsData: locUnitsData, sylFile: join(dir, 'syllabus.md'), playgrounds: playgroundsMap, pgFile: locPgFile }
+  const found = only
+    ? [
+        ...unitIdx.flatMap(i => validateUnit(locUnitsData[i], i, opts)),
+        ...lessonIds.filter(id => !unitIdx.some(i => course.units[i].lessons.includes(id))).flatMap(id => validateLesson(locLessons.get(id)?.lesson, opts)),
+      ].map(p => ({ ...p, locale: code, msg: `[locale ${code}] ${p.msg}` }))
+    : validateCourse(locBundle, opts).map(p => ({ ...p, locale: code, msg: `[locale ${code}] ${p.msg}` }))
+  const parity = only
+    ? lessonIds.filter(id => rootLessons.has(id) && locLessons.has(id)).flatMap(id => validateLessonParity(rootLessons.get(id).lesson, locLessons.get(id).lesson, code))
+    : validateLocaleParity(rootData, locBundle, code)
+  const reported = p => p.shown || (p.card !== undefined && locLessons.get(p.lesson)?.lines.cards[p.card]?.failed?.has(p.field))
+  for (const p of [...found, ...parity]) {
+    if (!reported(p)) problems.push(locate(p, locCtx))
+  }
+  const cov = only ? null : analyzeGlossaryCoverage(locBundle)
+  const warnings = cov ? cov.warnings.map(w => locate({ ...w, msg: `[locale ${code}] ${w.msg}` }, locCtx)) : []
+  const cards = [...locLessons.values()].reduce((n, L) => n + L.lesson.cards.length, 0)
+  return {
+    problems,
+    warnings,
+    coverage: cov?.stats ?? null,
+    resolvedUi,
+    content: {
+      course: locCourseObj,
+      units: locUnitsData,
+      glossary: locBundle.GLOSSARY,
+      playgrounds: playgroundsData,
+    },
+    counts: { units: locUnitsData.length, lessons: locLessons.size, cards, playgrounds: playgroundsData.length },
+  }
+}
+
 // Everything `check` and `build` validate. With `only`, just those lessons
-// and units, and no course-wide rules.
-function checkFolder(dir, { only, repo } = {}) {
+// and units, and no course-wide rules. With `locale`, focuses on one locale.
+function checkFolder(dir, { only, repo, locale } = {}) {
   const course = readCourse(dir)
   if (course.fatal) return { problems: [course.fatal] }
   const problems = [...course.problems]
+  const targetLocale = locale ? locale.trim().toLowerCase() : null
+  if (targetLocale) {
+    if (!course.i18nConfig) {
+      problems.push(`${rel(course.file)}: --locale "${targetLocale}" given, but course.json has no "i18n" config`)
+      return { problems }
+    }
+    if (!course.i18nConfig.locales.some(l => l.code === targetLocale)) {
+      problems.push(`${rel(course.file)}: unknown locale "${targetLocale}"; configured locales are ${course.i18nConfig.locales.map(l => l.code).join(', ')}`)
+      return { problems }
+    }
+  }
+  const checkRootOnly = !targetLocale || targetLocale === course.i18nConfig?.defaultLocale
   const listed = course.units.flatMap(u => u.lessons)
   const disk = readLessons(dir)
   let unitIdx = course.units.map((_, i) => i), lessonIds = listed
@@ -850,81 +1055,144 @@ function checkFolder(dir, { only, repo } = {}) {
     lessonIds = [...new Set([...unitIdx.flatMap(i => course.units[i].lessons), ...only.filter(id => listed.includes(id) || disk.byId.has(id))])]
   }
   const lessons = new Map(lessonIds.filter(id => disk.byId.has(id)).map(id => [id, disk.byId.get(id)]))
-  course.units.forEach((u, ui) => {
-    for (const id of u.lessons) if ((!only || unitIdx.includes(ui) || only.includes(id)) && !lessons.has(id)) problems.push(`${rel(course.file)}: unit ${ui + 1} (${u.id}) lists "${id}", but no lesson in lessons/ has that id; write it under "# <title>" with the line "id: ${id}"`)
-  })
-  // A check of some lessons also reports a lesson with no id in their files,
-  // since it may be the one a writer meant to give that id.
-  const files = new Set(disk.all.filter(L => lessons.has(L.id)).map(L => L.file))
-  for (const L of disk.all) {
-    if (only && !(L.id === undefined ? files.has(L.file) : lessonIds.includes(L.id))) continue
-    if (!only && L.id !== undefined && !listed.includes(L.id)) problems.push(`${L.where}: not listed in course.json; add "${L.id}" to a unit's lessons, or delete ${L.lines.fields.id ? 'the lesson' : 'the file'}`)
-    for (const p of L.problems) problems.push(`${rel(L.file)}:${p.line}: ${p.msg}`)
+  if (checkRootOnly) {
+    course.units.forEach((u, ui) => {
+      for (const id of u.lessons) if ((!only || unitIdx.includes(ui) || only.includes(id)) && !lessons.has(id)) problems.push(`${rel(course.file)}: unit ${ui + 1} (${u.id}) lists "${id}", but no lesson in lessons/ has that id; write it under "# <title>" with the line "id: ${id}"`)
+    })
+    // A check of some lessons also reports a lesson with no id in their files,
+    // since it may be the one a writer meant to give that id.
+    const files = new Set(disk.all.filter(L => lessons.has(L.id)).map(L => L.file))
+    for (const L of disk.all) {
+      if (only && !(L.id === undefined ? files.has(L.file) : lessonIds.includes(L.id))) continue
+      if (!only && L.id !== undefined && !listed.includes(L.id)) problems.push(`${L.where}: not listed in course.json; add "${L.id}" to a unit's lessons, or delete ${L.lines.fields.id ? 'the lesson' : 'the file'}`)
+      for (const p of L.problems) problems.push(`${rel(L.file)}:${p.line}: ${p.msg}`)
+    }
   }
 
   const unitsData = course.units.map(u => ({ ...u, lessons: u.lessons.filter(id => lessons.has(id)).map(id => lessons.get(id).lesson) }))
   const glossary = new Map()
   for (const id of listed) for (const [k, m] of lessons.get(id)?.terms ?? []) if (!glossary.has(k.toLowerCase())) glossary.set(k.toLowerCase(), [k, m])
   const pgFile = join(dir, 'playgrounds.md')
-  const pgParsed = !only && existsSync(pgFile) ? parsePlaygroundsFile(readFileSync(pgFile, 'utf8')) : []
+  const rootHasPg = existsSync(pgFile)
+  const pgParsed = !only && rootHasPg ? parsePlaygroundsFile(readFileSync(pgFile, 'utf8')) : []
   const playgroundsMap = new Map()
   for (const entry of pgParsed) {
-    for (const p of entry.problems) problems.push(`${rel(pgFile)}:${p.line}: ${p.msg}`)
+    if (checkRootOnly) for (const p of entry.problems) problems.push(`${rel(pgFile)}:${p.line}: ${p.msg}`)
     if (entry.id !== undefined && !playgroundsMap.has(entry.id)) playgroundsMap.set(entry.id, entry)
   }
   const playgroundsData = pgParsed.map(e => e.playground).filter(p => p && p.spec)
-  const data = { COURSE: course.COURSE, UNITS: unitsData, GLOSSARY: [...glossary.values()], PLAYGROUNDS: playgroundsData }
+  const data = { COURSE: course.COURSE, UNITS: unitsData, GLOSSARY: [...glossary.values()], PLAYGROUNDS: playgroundsData, I18N: null }
   const ctx = { course, lessons, unitsData, sylFile: join(dir, 'syllabus.md'), playgrounds: playgroundsMap, pgFile }
   const opts = { languages: course.languages }
-  const found = only
-    ? [...unitIdx.flatMap(i => validateUnit(unitsData[i], i, opts)),
-      ...lessonIds.filter(id => !unitIdx.some(i => course.units[i].lessons.includes(id))).flatMap(id => validateLesson(lessons.get(id)?.lesson, opts))]
-    : validateCourse(data, opts)
+  const found = checkRootOnly
+    ? (only
+      ? [...unitIdx.flatMap(i => validateUnit(unitsData[i], i, opts)),
+        ...lessonIds.filter(id => !unitIdx.some(i => course.units[i].lessons.includes(id))).flatMap(id => validateLesson(lessons.get(id)?.lesson, opts))]
+      : validateCourse(data, opts))
+    : []
 
   // The repo whose top-level directories and contributing guide the syllabus must name:
   // --repo, else course.json's "repo". A check of some lessons names none.
-  let repoDir = !only && repo, repoSrc = `--repo ${repo}`
-  if (!repo && !only) {
+  let repoDir = !only && checkRootOnly && repo, repoSrc = `--repo ${repo}`
+  if (!repo && !only && checkRootOnly) {
     if (course.repo === undefined) problems.push(`${rel(course.file)}: missing "repo"; set it to ${REPO_RULE}`)
     else if (typeof course.repo === 'string' && course.repo.trim()) { repoDir = resolve(dir, course.repo); repoSrc = `${rel(course.file)}: "repo" ${course.repo}` }
   }
 
   let syllabus = null, rows = [], ids = new Map()
-  if (!existsSync(ctx.sylFile)) problems.push(`${rel(ctx.sylFile)}: missing; write the | Area | Sources | Lessons | table (see SKILL.md)`)
-  else {
-    syllabus = readFileSync(ctx.sylFile, 'utf8')
-    const parsed = parseSyllabus(syllabus)
-    rows = parsed.rows
-    if (!only) found.push(...parsed.problems)
-    const inOrder = (only ? lessonIds : listed).filter(id => lessons.has(id)).map(id => ({ id, covers: lessons.get(id).covers }))
-    const covers = checkCovers(rows, inOrder, { full: !only })
-    ids = covers.ids
-    found.push(...covers.problems)
-    if (repoDir) {
-      try { found.push(...checkRepoCoverage(rows, trackedFiles(repoDir), basename(resolve(repoDir)))) }
-      catch (e) { problems.push(`${repoSrc}: cannot list tracked files in ${rel(resolve(repoDir))}: ${e.message.split('\n')[0]}`) }
+  if (checkRootOnly) {
+    if (!existsSync(ctx.sylFile)) problems.push(`${rel(ctx.sylFile)}: missing; write the | Area | Sources | Lessons | table (see SKILL.md)`)
+    else {
+      syllabus = readFileSync(ctx.sylFile, 'utf8')
+      const parsed = parseSyllabus(syllabus)
+      rows = parsed.rows
+      if (!only) found.push(...parsed.problems)
+      const inOrder = (only ? lessonIds : listed).filter(id => lessons.has(id)).map(id => ({ id, covers: lessons.get(id).covers }))
+      const covers = checkCovers(rows, inOrder, { full: !only })
+      ids = covers.ids
+      found.push(...covers.problems)
+      if (repoDir) {
+        try { found.push(...checkRepoCoverage(rows, trackedFiles(repoDir), basename(resolve(repoDir)))) }
+        catch (e) { problems.push(`${repoSrc}: cannot list tracked files in ${rel(resolve(repoDir))}: ${e.message.split('\n')[0]}`) }
+      }
+    }
+    const reported = p => p.shown || (p.card !== undefined && lessons.get(p.lesson)?.lines.cards[p.card]?.failed?.has(p.field))
+    problems.push(...found.filter(p => !reported(p)).map(p => locate(p, ctx)))
+  }
+
+  const allWarnings = []
+  let coverage = null
+  if (!only && checkRootOnly) {
+    const cov = analyzeGlossaryCoverage(data)
+    coverage = cov.stats
+    allWarnings.push(...cov.warnings.map(w => locate(w, ctx)))
+  }
+
+  let focusedCounts = null
+  if (course.i18nConfig) {
+    const defCode = course.i18nConfig.defaultLocale
+    const defDir = join(dir, 'locales', defCode)
+    if (existsSync(defDir)) {
+      problems.push(`${rel(defDir)}: default locale "${defCode}" lives at the course root; remove locales/${defCode}/`)
+    }
+    const uiMap = {}
+    const defUiRes = resolveUiPack(defCode, course.i18nConfig.ui ?? {})
+    if (!findBuiltInUiPack(defCode) || JSON.stringify(defUiRes.ui) !== JSON.stringify(UI_EN)) uiMap[defCode] = defUiRes.ui
+    const contentMap = {}
+    const secondaryLocales = course.i18nConfig.locales.filter(l => l.code !== defCode)
+    const runSecondaries = targetLocale
+      ? secondaryLocales.filter(l => l.code === targetLocale)
+      : (only ? [] : secondaryLocales)
+    for (const loc of runSecondaries) {
+      const r = readSecondaryLocale(dir, loc.code, {
+        course, rootLessons: lessons, rootData: data, listed, only, unitIdx, lessonIds, rootHasPg, opts,
+      })
+      problems.push(...r.problems)
+      allWarnings.push(...r.warnings)
+      if (r.resolvedUi && (!findBuiltInUiPack(loc.code) || JSON.stringify(r.resolvedUi) !== JSON.stringify(UI_EN))) uiMap[loc.code] = r.resolvedUi
+      contentMap[loc.code] = r.content
+      if (targetLocale === loc.code) {
+        focusedCounts = { ...r.counts, rows: rows.length }
+        coverage = r.coverage
+      }
+    }
+    if (!targetLocale && !only) {
+      data.I18N = {
+        defaultLocale: defCode,
+        locales: course.i18nConfig.locales,
+        ui: uiMap,
+        content: contentMap,
+      }
     }
   }
-  const reported = p => p.shown || (p.card !== undefined && lessons.get(p.lesson)?.lines.cards[p.card]?.failed?.has(p.field))
-  problems.push(...found.filter(p => !reported(p)).map(p => locate(p, ctx)))
+
   const cards = [...lessons.values()].reduce((n, L) => n + L.lesson.cards.length, 0)
-  const cov = only ? null : analyzeGlossaryCoverage(data)
+  const localesList = course.i18nConfig ? course.i18nConfig.locales.map(l => l.code) : null
   return {
     problems, data, course, syllabus, rows, ids,
-    counts: { units: unitsData.length, lessons: lessons.size, cards, rows: rows.length, playgrounds: playgroundsData.length },
-    coverage: cov?.stats ?? null,
-    warnings: cov ? cov.warnings.map(w => locate(w, ctx)) : [],
+    counts: focusedCounts ?? {
+      units: unitsData.length, lessons: lessons.size, cards, rows: rows.length, playgrounds: playgroundsData.length,
+      ...(localesList ? { locales: localesList } : {}),
+    },
+    coverage,
+    warnings: allWarnings,
   }
 }
 
 const js = v => JSON.stringify(v, null, 1).replace(/<(\/script|!--)/gi, '\\u003c$1')
 function buildPage(data, languages) {
   const template = readFileSync(TEMPLATE, 'utf8')
+  const i18nLine = data.I18N ? `\nconst I18N = ${js(data.I18N)};\n` : ''
   const block = '/* ===== COURSE CONTENT: built by lessons.mjs from course.json and lessons/; edit those, then build again ===== */\n'
-    + `const COURSE = ${js(data.COURSE)};\n\nconst UNITS = ${js(data.UNITS)};\n\nconst GLOSSARY = ${js(data.GLOSSARY)};\n\nconst PLAYGROUNDS = ${js(data.PLAYGROUNDS ?? [])};\n`
-  return template
+    + `const COURSE = ${js(data.COURSE)};\n\nconst UNITS = ${js(data.UNITS)};\n\nconst GLOSSARY = ${js(data.GLOSSARY)};\n\nconst PLAYGROUNDS = ${js(data.PLAYGROUNDS ?? [])};\n${i18nLine}`
+  let out = template
     .replace(/\/\* ===== COURSE CONTENT[\s\S]*?(?=\/\* ===== END COURSE CONTENT ===== \*\/)/, () => block)
     .replace(/<script src="[^"]*\/highlight\.min\.js"[^>]*><\/script>/, tag => [tag, ...languages.map(n => `<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/${n}.min.js"></script>`)].join('\n'))
+  if (data.I18N) {
+    const def = data.I18N.locales?.find(l => l.code === data.I18N.defaultLocale)
+    if (def) out = out.replace(/<html lang="en">/, `<html lang="${escAttr(def.code)}" dir="${escAttr(def.dir || 'ltr')}">`)
+  }
+  return out
 }
 
 function fillSyllabus(text, rows, ids) {
@@ -985,7 +1253,7 @@ function init(dir, from, repo) {
   const page = from ?? TEMPLATE
   const sylPath = join(dirname(page), 'syllabus.md')
   const syllabus = from ? (existsSync(sylPath) ? readFileSync(sylPath, 'utf8') : '| Area | Sources | Lessons |\n|---|---|---|\n') : SAMPLE_SYLLABUS
-  const { data: { COURSE, UNITS, GLOSSARY, PLAYGROUNDS = [] }, languages } = loadPage(readFileSync(page, 'utf8'))
+  const { data: { COURSE, UNITS, GLOSSARY, PLAYGROUNDS = [], I18N = null }, languages } = loadPage(readFileSync(page, 'utf8'))
   const sampleKey = loadPage(readFileSync(TEMPLATE, 'utf8')).data.COURSE.storageKey
   const rows = parseSyllabus(syllabus).rows
   const lessons = UNITS.flatMap(u => u.lessons)
@@ -1003,12 +1271,15 @@ function init(dir, from, repo) {
   // Each glossary term goes to the first lesson that mentions it, never
   // earlier than the term before it, so the built glossary keeps its order.
   const terms = new Map(lessons.map(l => [l.id, []]))
+  const termSlots = []
   const text = lessons.map(l => JSON.stringify([l.title, l.recap, ...l.cards.flatMap(c => Object.values(c))]).toLowerCase())
   let floor = 0
   for (const [k, m] of GLOSSARY) {
     const i = text.findIndex((t, j) => j >= floor && t.includes(String(k).toLowerCase()))
     floor = i < 0 ? floor : i
-    terms.get(lessons[floor].id).push([k, m])
+    const slotId = lessons[floor].id
+    termSlots.push(slotId)
+    terms.get(slotId).push([k, m])
   }
   // One file per unit, named by the unit id, as SKILL.md has writers work.
   const files = new Map(), failed = []
@@ -1025,11 +1296,61 @@ function init(dir, from, repo) {
   }
   if (failed.length) throw new Error(`${failed.length} lesson(s) cannot be imported:\n- ${failed.join('\n- ')}`)
   const playgroundsMd = PLAYGROUNDS.length ? serializePlaygrounds(PLAYGROUNDS) : ''
+
+  const localeOutputs = []
+  if (from && I18N && isPlainObj(I18N)) {
+    const defCode = I18N.defaultLocale
+    const defUiOverrides = I18N.ui?.[defCode] ? diffUiOverrides(defCode, I18N.ui[defCode]) : null
+    course.i18n = {
+      defaultLocale: defCode,
+      locales: (I18N.locales || []).map(({ code, label, short, dir: d }) => ({
+        code, label, ...(short ? { short } : {}), ...(d === 'rtl' ? { dir: d } : {}),
+      })),
+      ...(defUiOverrides ? { ui: defUiOverrides } : {}),
+    }
+    for (const [code, loc] of Object.entries(I18N.content || {})) {
+      if (!isPlainObj(loc)) continue
+      const locUnits = Array.isArray(loc.units) ? loc.units : []
+      const locTerms = new Map(lessons.map(l => [l.id, []]))
+      const locGloss = Array.isArray(loc.glossary) ? loc.glossary : []
+      locGloss.forEach((entry, gi) => {
+        const slotId = termSlots[gi] ?? lessons.at(-1)?.id
+        if (slotId && locTerms.has(slotId)) locTerms.get(slotId).push(entry)
+      })
+      const locFiles = new Map()
+      for (const u of locUnits) {
+        const texts = []
+        for (const l of u.lessons || []) {
+          try { texts.push(serializeLesson(l, [], locTerms.get(l.id) ?? [])) }
+          catch (e) { failed.push(`[locale ${code}] lesson ${l.id}: ${e.message}`) }
+        }
+        if (texts.length) locFiles.set(u.id, texts.join('\n'))
+      }
+      const locCourse = {
+        title: loc.course?.title,
+        logoHtml: loc.course?.logoHtml,
+        heading: loc.course?.heading,
+        subtitle: loc.course?.subtitle,
+        units: Object.fromEntries(locUnits.map(u => [u.id, { title: u.title, blurb: u.blurb }])),
+      }
+      const locUiOverrides = I18N.ui?.[code] ? diffUiOverrides(code, I18N.ui[code]) : null
+      if (locUiOverrides) locCourse.ui = locUiOverrides
+      const locPgMd = Array.isArray(loc.playgrounds) && loc.playgrounds.length ? serializePlaygrounds(loc.playgrounds) : ''
+      localeOutputs.push({ code, course: locCourse, files: locFiles, playgroundsMd: locPgMd })
+    }
+    if (failed.length) throw new Error(`${failed.length} lesson(s) cannot be imported:\n- ${failed.join('\n- ')}`)
+  }
+
   // init writes a new course and never replaces a file someone wrote.
   const taken = [
     join(dir, 'syllabus.md'),
     ...(playgroundsMd ? [join(dir, 'playgrounds.md')] : []),
     ...[...files.keys()].map(id => join(dir, 'lessons', `${id}.md`)),
+    ...localeOutputs.flatMap(lo => [
+      join(dir, 'locales', lo.code, 'course.json'),
+      ...(lo.playgroundsMd ? [join(dir, 'locales', lo.code, 'playgrounds.md')] : []),
+      ...[...lo.files.keys()].map(id => join(dir, 'locales', lo.code, 'lessons', `${id}.md`)),
+    ]),
   ].filter(f => existsSync(f))
   if (taken.length) throw new Error(`init would replace ${taken.map(rel).join(', ')}; move ${taken.length > 1 ? 'them' : 'it'} aside, or init a new folder`)
   mkdirSync(join(dir, 'lessons'), { recursive: true })
@@ -1039,7 +1360,106 @@ function init(dir, from, repo) {
   writeFileSync(join(dir, 'syllabus.md'), syllabus)
   if (playgroundsMd) writeFileSync(join(dir, 'playgrounds.md'), playgroundsMd)
   for (const [id, text] of files) writeFileSync(join(dir, 'lessons', `${id}.md`), text)
-  return { lessons: lessons.length, files: files.size, playgrounds: PLAYGROUNDS.length, syllabus: !from || existsSync(sylPath), repo: course.repo, repos }
+  for (const lo of localeOutputs) {
+    const locDir = join(dir, 'locales', lo.code)
+    mkdirSync(join(locDir, 'lessons'), { recursive: true })
+    writeFileSync(join(locDir, 'course.json'), JSON.stringify(lo.course, null, 2) + '\n')
+    if (lo.playgroundsMd) writeFileSync(join(locDir, 'playgrounds.md'), lo.playgroundsMd)
+    for (const [id, text] of lo.files) writeFileSync(join(locDir, 'lessons', `${id}.md`), text)
+  }
+  return { lessons: lessons.length, files: files.size, playgrounds: PLAYGROUNDS.length, locales: localeOutputs.map(l => l.code), syllabus: !from || existsSync(sylPath), repo: course.repo, repos }
+}
+
+function i18nInit(dir, rawLocale, { label, short, dir: textDir } = {}) {
+  const courseFile = join(dir, 'course.json')
+  if (!existsSync(courseFile)) throw new Error(`${rel(courseFile)}: missing; create the course first with: node lessons.mjs init ${dir}`)
+  let json
+  try { json = JSON.parse(readFileSync(courseFile, 'utf8')) } catch (e) { throw new Error(`${rel(courseFile)}: not valid JSON: ${e.message}`) }
+  if (!isPlainObj(json) || !Array.isArray(json.units) || !json.units.length) {
+    throw new Error(`${rel(courseFile)}: invalid course.json (missing units)`)
+  }
+  const code = String(rawLocale ?? '').trim().toLowerCase()
+  const existingI18n = json.i18n
+  const defCode = existingI18n?.defaultLocale ? String(existingI18n.defaultLocale).trim().toLowerCase() : 'en'
+  if (code === defCode) {
+    throw new Error(`locale "${code}" is already the default locale at the course root`)
+  }
+  const newEntry = {
+    code,
+    label: label ? label.trim() : defaultAutonym(code),
+    short: short ? short.trim().toUpperCase() : primarySubtag(code).toUpperCase().slice(0, 4),
+    ...(textDir ? { dir: textDir } : RTL_LOCALES.has(primarySubtag(code)) ? { dir: 'rtl' } : {}),
+  }
+  const nextLocales = existingI18n && Array.isArray(existingI18n.locales)
+    ? [...existingI18n.locales]
+    : [{ code: defCode, label: defaultAutonym(defCode), short: primarySubtag(defCode).toUpperCase().slice(0, 4), ...(RTL_LOCALES.has(primarySubtag(defCode)) ? { dir: 'rtl' } : {}) }]
+  const alreadyIdx = nextLocales.findIndex(l => String(l?.code ?? '').trim().toLowerCase() === code)
+  if (alreadyIdx >= 0) {
+    if (label || short || textDir) nextLocales[alreadyIdx] = { ...nextLocales[alreadyIdx], ...newEntry }
+  } else {
+    nextLocales.push(newEntry)
+  }
+  const candidateI18n = {
+    ...(isPlainObj(existingI18n) ? existingI18n : {}),
+    defaultLocale: defCode,
+    locales: nextLocales,
+  }
+  const { problems: cfgProblems } = normalizeI18nConfig(candidateI18n)
+  if (cfgProblems.length) throw new Error(`invalid locale config:\n- ${cfgProblems.join('\n- ')}`)
+
+  const disk = readLessons(dir)
+  const files = new Map(), failed = []
+  let lessonCount = 0
+  for (const u of json.units) {
+    if (!LESSON_ID.test(u.id ?? '') || files.has(u.id)) { failed.push(`unit "${u.id}": invalid or duplicate unit id`); continue }
+    const texts = []
+    for (const lid of u.lessons || []) {
+      const L = disk.byId.get(lid)
+      if (!L) { failed.push(`lesson "${lid}" listed in unit "${u.id}" was not found in lessons/`); continue }
+      lessonCount++
+      try { texts.push(serializeLesson(L.lesson, [], L.terms)) }
+      catch (e) { failed.push(`lesson ${lid}: ${e.message}`) }
+    }
+    if (texts.length) files.set(u.id, texts.join('\n'))
+  }
+  if (failed.length) throw new Error(`cannot scaffold locale "${code}":\n- ${failed.join('\n- ')}`)
+
+  const rootPgFile = join(dir, 'playgrounds.md')
+  let playgroundsMd = ''
+  if (existsSync(rootPgFile)) {
+    const parsed = parsePlaygroundsFile(readFileSync(rootPgFile, 'utf8'))
+    const pgProbs = parsed.flatMap(e => e.problems.map(p => `${rel(rootPgFile)}:${p.line}: ${p.msg}`))
+    if (pgProbs.length) throw new Error(`cannot scaffold playgrounds.md:\n- ${pgProbs.join('\n- ')}`)
+    playgroundsMd = serializePlaygrounds(parsed.map(e => e.playground))
+  }
+
+  const locDir = join(dir, 'locales', code)
+  const taken = [
+    join(locDir, 'course.json'),
+    ...(playgroundsMd ? [join(locDir, 'playgrounds.md')] : []),
+    ...[...files.keys()].map(id => join(locDir, 'lessons', `${id}.md`)),
+  ].filter(f => existsSync(f))
+  if (taken.length) throw new Error(`i18n-init would replace ${taken.map(rel).join(', ')}; move ${taken.length > 1 ? 'them' : 'it'} aside first`)
+
+  const locCourse = {
+    title: json.title,
+    logoHtml: json.logoHtml,
+    heading: json.heading,
+    subtitle: json.subtitle,
+    units: Object.fromEntries(json.units.map(u => [u.id, { title: u.title, blurb: u.blurb }])),
+  }
+  const hasBuiltIn = !!findBuiltInUiPack(code)
+  if (!hasBuiltIn) locCourse.ui = { ...UI_EN }
+
+  const { units, ...restJson } = json
+  const updatedRoot = { ...restJson, i18n: candidateI18n, units }
+
+  mkdirSync(join(locDir, 'lessons'), { recursive: true })
+  writeFileSync(join(locDir, 'course.json'), JSON.stringify(locCourse, null, 2) + '\n')
+  if (playgroundsMd) writeFileSync(join(locDir, 'playgrounds.md'), playgroundsMd)
+  for (const [id, text] of files) writeFileSync(join(locDir, 'lessons', `${id}.md`), text)
+  writeFileSync(courseFile, JSON.stringify(updatedRoot, null, 2) + '\n')
+  return { code, locDir, lessons: lessonCount, files: files.size, hasPlaygrounds: !!playgroundsMd, hasBuiltIn }
 }
 
 
@@ -1048,14 +1468,29 @@ function main(argv) {
   const flag = name => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args.splice(i, 2)[1]; if (!v) usage(); return v }
   const usage = () => { console.error(USAGE); process.exit(2) }
   const cmd = args.shift()
-  const repo = flag('--repo'), from = flag('--from')
+  const repo = flag('--repo'), from = flag('--from'), locale = flag('--locale')
+  const label = flag('--label'), short = flag('--short'), textDir = flag('--dir')
   const [dir, ...ids] = args
-  if (!dir || !['init', 'check', 'build', 'selfcheck'].includes(cmd) || (cmd !== 'check' && ids.length) || (from && cmd !== 'init')) usage()
+  const isI18nInit = cmd === 'i18n-init'
+  if (!dir || !['init', 'i18n-init', 'check', 'build', 'selfcheck'].includes(cmd)) usage()
+  if (isI18nInit && (ids.length !== 1 || repo || from || locale)) usage()
+  if (!isI18nInit && (label || short || textDir)) usage()
+  if (!isI18nInit && cmd !== 'check' && ids.length) usage()
+  if (from && cmd !== 'init') usage()
+  if (locale && cmd !== 'check') usage()
   const fail = problems => { console.error(`${problems.length} problem(s):\n${problems.join('\n')}`); process.exit(1) }
+  if (cmd === 'i18n-init') {
+    try {
+      const r = i18nInit(dir, ids[0], { label, short, dir: textDir })
+      console.log(`OK: scaffolded locale "${r.code}" in ${rel(r.locDir)} (${r.lessons} lesson(s) in ${r.files} unit file(s)${r.hasPlaygrounds ? ', plus playgrounds.md' : ''})`)
+      if (!r.hasBuiltIn) console.log(`Locale "${r.code}" has no built-in UI pack; translate the "ui" keys in ${rel(join(r.locDir, 'course.json'))}.`)
+    } catch (e) { console.error(e.message); process.exit(1) }
+    return
+  }
   if (cmd === 'init') {
     try {
       const r = init(dir, from, repo)
-      console.log(`OK: wrote ${rel(join(dir, 'course.json'))}, ${rel(join(dir, 'syllabus.md'))}${r.playgrounds ? `, ${rel(join(dir, 'playgrounds.md'))}` : ''} and ${r.lessons} lesson(s) in ${r.files} unit file(s) in ${rel(join(dir, 'lessons'))}`)
+      console.log(`OK: wrote ${rel(join(dir, 'course.json'))}, ${rel(join(dir, 'syllabus.md'))}${r.playgrounds ? `, ${rel(join(dir, 'playgrounds.md'))}` : ''} and ${r.lessons} lesson(s) in ${r.files} unit file(s) in ${rel(join(dir, 'lessons'))}${r.locales?.length ? ` (+ locales: ${r.locales.join(', ')})` : ''}`)
       console.log(r.repo ? `course.json "repo": "${r.repo}". Build fails on each tracked top-level directory of that repo missing from the syllabus Sources. Set "repo" to null if the course does not teach that repo.`
         : r.repo === null ? 'course.json "repo": null, as no git repo is here. For a codebase course, set "repo" to the repo\'s folder, relative to the course folder.'
           : `course.json has no "repo" yet, as the working directory holds several git repos (${r.repos.map(rel).join(', ')}). Set "repo" to ${REPO_RULE}; build fails until it is set.`)
@@ -1081,10 +1516,13 @@ function main(argv) {
     })
     return
   }
-  if (cmd === 'check' && ids.length) {
-    const r = checkFolder(dir, { only: ids, repo })
+  if (cmd === 'check' && (ids.length || locale)) {
+    const r = checkFolder(dir, { only: ids.length ? ids : undefined, repo, locale })
     if (r.problems.length) fail(r.problems)
-    console.log(`OK: ${r.counts.lessons} lessons, ${r.counts.cards} cards (${ids.join(', ')})`)
+    const scopeNote = [locale ? `locale ${locale}` : '', ids.length ? ids.join(', ') : ''].filter(Boolean).join('; ')
+    console.log(`OK: ${r.counts.lessons} lessons, ${r.counts.cards} cards (${scopeNote})`)
+    if (r.coverage) console.log(formatGlossaryStats(r.coverage))
+    for (const w of r.warnings ?? []) console.log(`WARN: ${w}`)
     return
   }
   const r = build(dir, { repo, write: cmd === 'build' })

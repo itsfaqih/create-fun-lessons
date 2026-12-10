@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { validateCourse, checkSyllabus, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats } from './schema.mjs'
+import { validateI18nCourse, checkSyllabus, checkRepoCoverage, analyzeGlossaryCoverage, formatGlossaryStats } from './schema.mjs'
 
 const BLOCK = /\/\* ===== COURSE CONTENT[\s\S]*?\*\/([\s\S]*?)\/\* ===== END COURSE CONTENT ===== \*\//
 
@@ -22,7 +22,7 @@ export function loadPage(html) {
   const block = script.match(BLOCK)?.[1]
   if (!block) throw new Error('COURSE CONTENT markers missing')
   let data
-  try { data = new Function(`${block}; return { COURSE, UNITS, GLOSSARY, PLAYGROUNDS: typeof PLAYGROUNDS !== 'undefined' ? PLAYGROUNDS : [] }`)() }
+  try { data = new Function(`${block}; return { COURSE, UNITS, GLOSSARY, PLAYGROUNDS: typeof PLAYGROUNDS !== 'undefined' ? PLAYGROUNDS : [], I18N: typeof I18N !== 'undefined' ? I18N : null }`)() }
   catch (e) { throw new Error(`content block throws: ${e.message}`) }
   const languages = [...html.matchAll(/\/languages\/([\w.+#-]+)\.min\.js/g)].map(m => m[1])
   return { data, languages }
@@ -39,7 +39,7 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
   // validateCourse reports a malformed UNITS; the counts skip what is not a list.
   const units = Array.isArray(data.UNITS) ? data.UNITS : []
   const lessons = units.flatMap(u => Array.isArray(u?.lessons) ? u.lessons : [])
-  const problems = validateCourse(data, { languages })
+  const problems = validateI18nCourse(data, { languages })
   const lessonIds = lessons.map(l => l?.id).filter(Boolean)
   let rows = []
   if (syllabus === null) problems.push({ syllabus: {}, msg: `missing beside the page (${syllabusPath})` })
@@ -49,9 +49,18 @@ export function checkPage(html, syllabus, { repoFiles, repoName, syllabusPath = 
     problems.push(...s.problems)
     if (repoFiles) problems.push(...checkRepoCoverage(rows, repoFiles, repoName))
   }
-  const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length, playgrounds: Array.isArray(data.PLAYGROUNDS) ? data.PLAYGROUNDS.length : 0 }
+  const locales = Array.isArray(data.I18N?.locales) ? data.I18N.locales.map(l => l?.code).filter(Boolean) : null
+  const counts = { units: units.length, lessons: lessons.length, cards: lessons.reduce((n, l) => n + (Array.isArray(l?.cards) ? l.cards.length : 0), 0), rows: rows.length, playgrounds: Array.isArray(data.PLAYGROUNDS) ? data.PLAYGROUNDS.length : 0, ...(locales ? { locales } : {}) }
   const cov = analyzeGlossaryCoverage(data)
-  return { problems: problems.map(formatProblem), counts, coverage: cov.stats, warnings: cov.warnings.map(formatProblem) }
+  const warnings = [...cov.warnings.map(formatProblem)]
+  if (data.I18N?.content && typeof data.I18N.content === 'object') {
+    for (const [code, loc] of Object.entries(data.I18N.content)) {
+      if (!loc || typeof loc !== 'object') continue
+      const lcov = analyzeGlossaryCoverage({ UNITS: loc.units, GLOSSARY: loc.glossary, PLAYGROUNDS: loc.playgrounds ?? [] })
+      for (const w of lcov.warnings) warnings.push(formatProblem({ ...w, msg: `[locale ${code}] ${w.msg}` }))
+    }
+  }
+  return { problems: problems.map(formatProblem), counts, coverage: cov.stats, warnings }
 }
 
 function formatProblem(p) {
@@ -63,7 +72,11 @@ function formatProblem(p) {
   return `${where}: ${p.msg}`
 }
 
-export const summary = c => `${c.units} units, ${c.lessons} lessons, ${c.cards} cards, ${c.rows} syllabus rows${c.playgrounds ? `, ${c.playgrounds} playground${c.playgrounds === 1 ? '' : 's'}` : ''}`
+export const summary = c => {
+  const locales = Array.isArray(c?.locales) ? c.locales : (Array.isArray(c?.I18N?.locales) ? c.I18N.locales.map(l => l?.code).filter(Boolean) : null)
+  const locStr = locales && locales.length > 1 ? `, ${locales.length} locales (${locales.join(', ')})` : ''
+  return `${c.units} units, ${c.lessons} lessons, ${c.cards} cards, ${c.rows} syllabus rows${c.playgrounds ? `, ${c.playgrounds} playground${c.playgrounds === 1 ? '' : 's'}` : ''}${locStr}`
+}
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
