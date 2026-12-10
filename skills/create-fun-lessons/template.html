@@ -1939,7 +1939,8 @@ function langBtn(kind){
 function wireLangTrigger(){
   const b=document.getElementById('lang-toggle');
   if(!b) return;
-  b.onclick=()=>{
+  b.onclick=e=>{
+    e.stopPropagation();
     if(LOCALES.length===2){
       const next=LOCALES.find(l=>l.code!==VIEW.locale.code);
       if(next) setLocale(next.code,{persist:true,focusLang:true});
@@ -2328,7 +2329,7 @@ function showPop(termEl,mode){
   if(stopPos) POP.cleanup.push(stopPos);
   if(U.bindLayer){
     POP.cleanup.push(U.bindLayer(gPop,{
-      contains:el=>el instanceof Element&&Boolean(el.closest('.g-term')),
+      contains:el=>el instanceof Element&&(Boolean(el.closest('.g-term,#lang-toggle'))||(DLG.kind==='lang'&&Boolean(el.closest('#cfl-dialog')))),
       onDismiss:reason=>{ if(reason==='escape-key'||POP.mode==='pinned') closePop(); }
     }));
   }
@@ -2338,7 +2339,7 @@ function showPop(termEl,mode){
 gPop.addEventListener('mouseenter',clearPopTimer);
 gPop.addEventListener('mouseleave',()=>{ if(POP.mode==='hover') scheduleHidePop(); });
 gPop.addEventListener('pointerdown',()=>{ if(POP.mode==='hover'){ POP.mode='pinned'; gPop.classList.add('is-pinned'); } });
-document.addEventListener('click',e=>{ if(POP.mode==='pinned'&&e.target instanceof Element&&!gPop.contains(e.target)&&!e.target.closest('.g-term')) closePop(); });
+document.addEventListener('click',e=>{ if(POP.mode==='pinned'&&e.target instanceof Element&&!gPop.contains(e.target)&&!e.target.closest('.g-term,#lang-toggle')&&!(DLG.kind==='lang'&&e.target.closest('#cfl-dialog'))) closePop(); });
 const repositionPop=()=>{
   if(POP.mode==='closed'||!POP.anchor?.isConnected) return;
   if(document.documentElement.clientWidth<=520||!U.position) positionPop(POP.anchor);

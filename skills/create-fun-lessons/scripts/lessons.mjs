@@ -13,7 +13,7 @@ import { selfcheck, resumeMatches, SCREEN, DESKTOP_SCREEN, NoBrowser } from './s
 const TEMPLATE = fileURLToPath(new URL('../template.html', import.meta.url))
 const USAGE = `usage:
   node lessons.mjs init <dir> [--from <page.html>] [--repo <repo-dir>]
-  node lessons.mjs i18n-init <dir> <locale> [--label <autonym>] [--short <badge>] [--dir <ltr|rtl>]
+  node lessons.mjs i18n-init <dir> <locale> [--default <code>] [--label <autonym>] [--short <badge>] [--dir <ltr|rtl>]
   node lessons.mjs check <dir> [<lesson-or-unit-id> ...] [--locale <code>] [--repo <repo-dir>]
   node lessons.mjs build <dir> [--repo <repo-dir>]
   node lessons.mjs selfcheck <dir>`
@@ -1370,7 +1370,7 @@ function init(dir, from, repo) {
   return { lessons: lessons.length, files: files.size, playgrounds: PLAYGROUNDS.length, locales: localeOutputs.map(l => l.code), syllabus: !from || existsSync(sylPath), repo: course.repo, repos }
 }
 
-function i18nInit(dir, rawLocale, { label, short, dir: textDir } = {}) {
+function i18nInit(dir, rawLocale, { defaultLocale: rawDefault, label, short, dir: textDir } = {}) {
   const courseFile = join(dir, 'course.json')
   if (!existsSync(courseFile)) throw new Error(`${rel(courseFile)}: missing; create the course first with: node lessons.mjs init ${dir}`)
   let json
@@ -1380,7 +1380,12 @@ function i18nInit(dir, rawLocale, { label, short, dir: textDir } = {}) {
   }
   const code = String(rawLocale ?? '').trim().toLowerCase()
   const existingI18n = json.i18n
-  const defCode = existingI18n?.defaultLocale ? String(existingI18n.defaultLocale).trim().toLowerCase() : 'en'
+  if (rawDefault && existingI18n?.defaultLocale && String(existingI18n.defaultLocale).trim().toLowerCase() !== String(rawDefault).trim().toLowerCase()) {
+    throw new Error(`${rel(courseFile)}: defaultLocale is already "${existingI18n.defaultLocale}"; remove --default or update course.json directly`)
+  }
+  const defCode = existingI18n?.defaultLocale
+    ? String(existingI18n.defaultLocale).trim().toLowerCase()
+    : rawDefault ? String(rawDefault).trim().toLowerCase() : 'en'
   if (code === defCode) {
     throw new Error(`locale "${code}" is already the default locale at the course root`)
   }
@@ -1469,19 +1474,19 @@ function main(argv) {
   const usage = () => { console.error(USAGE); process.exit(2) }
   const cmd = args.shift()
   const repo = flag('--repo'), from = flag('--from'), locale = flag('--locale')
-  const label = flag('--label'), short = flag('--short'), textDir = flag('--dir')
+  const defaultLocale = flag('--default'), label = flag('--label'), short = flag('--short'), textDir = flag('--dir')
   const [dir, ...ids] = args
   const isI18nInit = cmd === 'i18n-init'
   if (!dir || !['init', 'i18n-init', 'check', 'build', 'selfcheck'].includes(cmd)) usage()
   if (isI18nInit && (ids.length !== 1 || repo || from || locale)) usage()
-  if (!isI18nInit && (label || short || textDir)) usage()
+  if (!isI18nInit && (defaultLocale || label || short || textDir)) usage()
   if (!isI18nInit && cmd !== 'check' && ids.length) usage()
   if (from && cmd !== 'init') usage()
   if (locale && cmd !== 'check') usage()
   const fail = problems => { console.error(`${problems.length} problem(s):\n${problems.join('\n')}`); process.exit(1) }
   if (cmd === 'i18n-init') {
     try {
-      const r = i18nInit(dir, ids[0], { label, short, dir: textDir })
+      const r = i18nInit(dir, ids[0], { defaultLocale, label, short, dir: textDir })
       console.log(`OK: scaffolded locale "${r.code}" in ${rel(r.locDir)} (${r.lessons} lesson(s) in ${r.files} unit file(s)${r.hasPlaygrounds ? ', plus playgrounds.md' : ''})`)
       if (!r.hasBuiltIn) console.log(`Locale "${r.code}" has no built-in UI pack; translate the "ui" keys in ${rel(join(r.locDir, 'course.json'))}.`)
     } catch (e) { console.error(e.message); process.exit(1) }
@@ -1501,8 +1506,8 @@ function main(argv) {
   if (cmd === 'selfcheck') {
     const page = join(dir, 'index.html')
     if (!existsSync(page)) { console.error(`${rel(page)} does not exist; run build first`); process.exit(1) }
-    selfcheck(page).then(({ report, resume, tall, desktop, thrown }) => {
-      const resumed = resumeMatches(report, resume)
+    selfcheck(page).then(({ report, resume, resumeMeta, tall, desktop, thrown }) => {
+      const resumed = resumeMatches(report, resume, resumeMeta)
       console.log(`${report.trim()}\n\nAfter a reload, the map's resume card reads: ${resume}`)
       console.log(resumed ? 'Resume OK.' : 'Resume FAIL: the resume card does not name the lesson and card the report names.')
       if (tall.length) console.log(`WARN: learn card taller than a ${SCREEN.width}x${SCREEN.height}px phone screen; split it in two: ${tall.map(c => `${c.lesson} card ${c.card} (${c.px}px)`).join('; ')}`)
