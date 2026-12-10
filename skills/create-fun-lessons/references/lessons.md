@@ -9,14 +9,16 @@ course.json        course settings and ordered unit manifest
 syllabus.md        subject coverage table (see SKILL.md, Syllabus)
 lessons/u1.md      one file per unit, holding its lessons in order
 playgrounds.md     optional standalone interactive labs with programmatic checks
+locales/<code>/    optional secondary languages (see Multi-language courses)
 index.html         generated page; always update via build
 ```
 
 ```sh
-node <skill-dir>/scripts/lessons.mjs init <course-dir>                   # initialize from sample
-node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html> # import built page
-node <skill-dir>/scripts/lessons.mjs check <course-dir> u2                # check units or lessons only
-node <skill-dir>/scripts/lessons.mjs build <course-dir>                   # validate whole course + build
+node <skill-dir>/scripts/lessons.mjs init <course-dir>                             # initialize from sample
+node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html>          # import built page (incl. locales)
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> <code> [--default <root-code>] [--label "..."] # scaffold secondary locale
+node <skill-dir>/scripts/lessons.mjs check <course-dir> u2 [--locale <code>]       # check units, lessons, or one locale
+node <skill-dir>/scripts/lessons.mjs build <course-dir>                            # validate whole course + build
 ```
 
 `build` validates the full course (including `syllabus.md` and `repo` top-level directories + contributing guide when `repo` is set), writes `index.html` deterministically, updates `syllabus.md`, and prints `Glossary:` stats plus any `WARN:` gaps. Override `"repo"` for one run with `--repo <repo-dir>`.
@@ -44,7 +46,8 @@ node <skill-dir>/scripts/lessons.mjs build <course-dir>                   # vali
 - `title`: 2–4 words for the browser tab; `logoHtml`: top bar title (`<span>` takes muted styling).
 - `storageKey`: stable progress key kept for the course's lifetime ([`SKILL.md`](../SKILL.md), Saved progress).
 - `homeUrl`: served URL when hosted over HTTP (optional).
-- `lang`: primary highlight.js language, or `text` for non-code courses; `languages` (optional) loads extra highlight.js grammars from CDN.
+- `lang`: primary highlight.js programming language, or `text` for non-code courses; `languages` (optional) loads extra highlight.js grammars from CDN. Neither field sets the course's spoken display language (use `i18n` below for spoken languages).
+- `i18n` (optional): display-language config (`defaultLocale`, `locales`, optional `ui` overrides for `defaultLocale`); see [Multi-language courses (i18n)](#multi-language-courses-i18n).
 - `repo`: git repo path relative to the course folder for whole-codebase low-level courses, or `null` for topic, library, single-feature, or high-level courses.
 - `units`: ordered units with white-text-legible `color`, darker border `dark`, and ordered `lessons` id list matching `id:` in `lessons/`.
 
@@ -446,3 +449,93 @@ Supported `kind` values:
 - `logic`: Interactive gate builder (`inputs`: `1–4` names; `outputs`: `1–3` names; `gates`: subset of `AND`, `OR`, `NOT`, `NAND`, `NOR`, `XOR`, `XNOR`, `BUF`; `maxGates`: `1..8`; optional `initial` circuit; optional `goals` with `id`, `label`, `prompt`, `expr`, `maxGates`, `allowedGates`). Enforces acyclic wiring and verifies all $2^n$ truth-table rows programmatically.
 - `formula`: General create-your-own-problem lab (`inputs`: `1–4` controls of kind `number`, `stepper`, `range`, `toggle`, or `select`; `question` template using `{id}`; `answer` with pure `expr`, optional `format`, `unit`, `tolerance`; optional `explain` breakdown rows and `presets`).
 - `custom`: Scripted lab with an optional inline `<svg>` after `---` and a third `---` JS section using `ctx.svg`, `ctx.controls.button(label, fn, { variant })`, `stepper`, `range`, `toggle`, `input(label, { width, inputMode, onSubmit }, fn)`, `select`, and `tabs`, plus `ctx.setNote(html)`, `ctx.setResult({ ok, title, detail, expected })`, `ctx.onCleanup(fn)`, and `ctx.reduced`.
+
+## Multi-language courses (i18n)
+
+A course can ship in one language or multiple languages inside the same self-contained `index.html`. The default language stays at the course root so existing single-language courses upgrade in place without moving files or invalidating saved progress.
+
+### Root `course.json` `i18n` block
+
+Add an `i18n` object to root `course.json`. Keep `lang` and `languages` strictly for highlight.js programming languages.
+
+```json
+"i18n": {
+  "defaultLocale": "en",
+  "locales": [
+    { "code": "en", "label": "English", "short": "EN" },
+    { "code": "id", "label": "Bahasa Indonesia", "short": "ID" }
+  ]
+}
+```
+
+- `defaultLocale`: lowercase BCP 47 tag matching one entry in `locales`.
+- `locales`: ordered array of `{ code, label, short?, dir? }` objects:
+  - `code`: lowercase BCP 47 language tag (`en`, `id`, `pt-br`).
+  - `label`: autonym displayed in the language switcher and picker (`English`, `Bahasa Indonesia`, `Español`).
+  - `short` (optional): 1–4 character uppercase badge shown on the topbar button (defaults to the primary subtag, up to 4 characters).
+  - `dir` (optional): `"ltr"` or `"rtl"` (defaults to `"rtl"` for `ar`, `fa`, `he`, `iw`, `ps`, `sd`, `ug`, `ur`, `yi`, and `"ltr"` otherwise).
+- `ui` (optional, root `course.json` only): UI chrome string overrides for `defaultLocale`. Built-in UI packs ship in `scripts/i18n.mjs` for `en` and `id` (matched by exact tag or primary subtag). For any other default locale, `i18n.ui` must provide every key from `UI_EN` in `scripts/i18n.mjs` with matching `{placeholder}` names and valid `Intl.PluralRules` plural objects (`zero`, `one`, `two`, `few`, `many`, `other`, always including `other`).
+- **Monolingual non-English courses**: list a single locale in `i18n.locales` matching `defaultLocale` and omit `locales/`.
+
+### Secondary locale layout (`locales/<code>/`)
+
+Store each non-default locale in `locales/<code>/`:
+
+```text
+locales/id/
+  course.json       localized title, logoHtml, heading, subtitle, units, and optional ui
+  lessons/u1.md     translated unit files with matching id: lines and no covers:
+  playgrounds.md    required if and only if root has playgrounds.md
+```
+
+- **`locales/<defaultLocale>/` is forbidden**: `build` rejects it because the default locale lives at the course root.
+- **`locales/<code>/course.json` allowlist**: accepts only `title`, `logoHtml`, `heading`, `subtitle`, `units` (an object mapping each root unit `id` to `{ "title": "...", "blurb": "..." }`), and optional `ui` (UI chrome overrides, or a full dictionary when `<code>` has no built-in pack). Structural fields (`storageKey`, `homeUrl`, `lang`, `languages`, `repo`, `i18n`, unit `color`/`dark`/`lessons`) belong only in root `course.json`.
+- **`locales/<code>/lessons/*.md`**: keep the exact lesson `id:` lines from root. Omit `covers:` because `syllabus.md` coverage lives on root lessons (`build` rejects `covers:` in secondary locales).
+- **`locales/<code>/playgrounds.md`**: include it if and only if the course root has `playgrounds.md` (`build` rejects missing or extra `playgrounds.md` files).
+
+### Scaffolding, checking, and round-tripping
+
+```sh
+# Add a new locale to a course and scaffold locales/<code>/ from root files
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> id --label "Bahasa Indonesia"
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> en --default id --label "English"
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> ar --label "العربية" --short AR --dir rtl
+
+# Validate one locale (or specific units/lessons in that locale) against root parity
+node <skill-dir>/scripts/lessons.mjs check <course-dir> --locale id
+node <skill-dir>/scripts/lessons.mjs check <course-dir> u1 --locale id
+
+# Validate all locales, build index.html, and run multi-locale browser self-checks
+node <skill-dir>/scripts/lessons.mjs build <course-dir>
+node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>
+
+# Import a built multi-language HTML page back into root files plus locales/<code>/
+node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html>
+```
+
+`i18n-init` updates root `course.json`, copies root lessons (without `covers:`) and `playgrounds.md` into `locales/<code>/`, seeds `"ui"` from `UI_EN` when no built-in pack exists, and refuses to overwrite existing files. `init --from` round-trips all embedded locales and preserves custom `ui` overrides.
+
+### Structural parity rules
+
+`scripts/schema.mjs` enforces strict structural parity between every secondary locale and the default locale so learners can switch languages mid-lesson, mid-probe, or mid-review without losing state or progress:
+
+- **Units and lessons**: identical unit count, unit IDs, order, `color`, and `dark`; identical lesson count, lesson IDs, and order in each unit.
+- **Cards**: identical card count, card type (`t`), `lang`, and authored `hint:` count per lesson.
+- **`mcq` and `fill`**: identical option count, same `[x]` correct option index (`a`), and identical wrong-option indices carrying `>` diagnostics.
+- **`order` and `blanks`**: identical `items:` count on `order`; identical `answers:` count and `extra:` count on `blanks`.
+- **`hotspot`**: identical target `data-id` list in the same order and identical `[x]` answer indices (`a`).
+- **`challenge`**: identical `goal`, identical `solution`, and matching `param`/`machine` visual type and control/state/event/transition IDs.
+- **Interactive `viz` blocks**: identical sequence of `viz` types in each `learn` body and quiz `q`, plus matching structure (`step`/`arithmetic` step count, `switch` view count, `inspect` `items` keys, `param` `kind` and `controls` `id:kind` list, `machine` `initial`/`states`/`events`/`transitions` IDs).
+- **Glossary and flashcards**: identical `terms:` count per lesson (and total `GLOSSARY` length), and identical `flashcards:` count per lesson.
+- **Playgrounds**: identical playground count, IDs, order, `unit`, `kind`, and structural spec fields (`arithmetic` `ops`/`bases`/`maxDigits`/`allowNegative`; `logic` `inputs`/`outputs`/`gates`/`maxGates`/`goals` IDs, expressions, and gate limits; `formula` `inputs` IDs/kinds/min/max/step/option values and `answer` `expr`/`format`/`tolerance`).
+
+### Glossary links and bilingual search
+
+- `[[Term]]` and `[[display|Term]]` links in each locale resolve strictly against that locale's own `terms:`.
+- Keep each locale's `terms:` in the same order as the default locale so glossary entries align by index. The glossary sidebar indexes terms across locales, so learners can search by either the active language term or the default language term.
+
+### Localized authoring quality
+
+- Translate prose, headings, recaps, distractors, hints, `>` diagnostics, `why:` rationales, flashcards, glossary terms/definitions, and visible diagram labels naturally into idiomatic target-language prose instead of literal word-for-word translation.
+- Preserve code identifiers, file paths, CLI commands, API names, protocol tokens, and syntax unchanged across locales.
+- Keep every `<pre>` code block (including translated code comments) and `fill`/`blanks` chip within the `41`-column phone width limit in every locale.

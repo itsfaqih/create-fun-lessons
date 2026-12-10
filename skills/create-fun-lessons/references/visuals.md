@@ -518,3 +518,12 @@ ctx.controls.stepper('n', { min: 1, max: 5, value: 1 }, v => {
 })
 ```
 ````
+
+## Localizing visuals
+
+When translating a course into another locale (see **Multi-language courses (i18n)** in [`lessons.md`](lessons.md)), keep every structural visual identifier unchanged and translate only the learner-visible text:
+
+- **Keep structural keys identical across locales**: preserve every SVG `data-id`, `hotspot` target `data-id` list and order, `inspect` `items` keys, `param` `control.id` and expressions, `machine` `initial`/`state.id`/`event.id`/`transitions`, `challenge` `goal` and `solution`, and the sequence of `viz` types and step/view counts (`scripts/schema.mjs` rejects any mismatch).
+- **Translate visible copy**: translate `aria-label` / `ariaLabel`, `caption`, `note`, `title`, `detail`, `blocked`, `control.label`, `state.label`, `event.label`, `view.label`, `output` prose, `places`/`rowLabels`/`partialLabels`/`resultLabel`, and SVG `<text>` nodes. Leave code identifiers, file paths, and syntax tokens unchanged.
+- **Fit the `320`-unit viewBox**: translated labels in languages such as Indonesian or German often run 20–40% longer than English. Shorten labels, widen boxes, or split text into two `<text>` lines so every label stays inside its enclosing `.box` and clear of neighbours (`selfcheck` audits SVG bounding boxes across every locale).
+- **Match locale glossary links**: point any `[[Term]]` or `[[display|Term]]` links in `caption`, `note`, `title`, `detail`, or `blocked` to terms defined in that locale's `terms:`.
