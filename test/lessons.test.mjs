@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
 import { ANIM_PRESETS, CODE_COLUMNS, validateCourse } from '../skills/create-fun-lessons/scripts/schema.mjs'
+import { UI_EN, UI_ID, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -5857,4 +5858,763 @@ test('built index.html embeds offline <script data-ui-sdk>, exposes window.agent
     assert.match(guardCheck.err, /Reset progress|person|refused/i)
     assert.equal(guardCheck.fired, false)
   })
+})
+
+function makeBilingualCourse(dir, { enUi, idUi, extraLocales = [] } = {}) {
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  mkdirSync(join(dir, 'locales/id/lessons'), { recursive: true })
+  const locales = [
+    { code: 'en', label: 'English', short: 'EN' },
+    { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+    ...extraLocales,
+  ]
+  const i18n = { defaultLocale: 'en', locales, ...(enUi ? { ui: enUi } : {}) }
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Binary Basics',
+    logoHtml: 'Binary <span>Basics</span>',
+    heading: 'Binary numbers',
+    subtitle: 'Bits, carries, and stacked addition.',
+    storageKey: 'binary-basics-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n,
+    units: [{ id: 'u1', title: 'Core Bits', blurb: 'How bits add up.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Binary math | `template.html` | |\n')
+  writeFileSync(join(dir, 'lessons/u1.md'), [
+    '# Bits and carries',
+    'id: u1l1',
+    'recap: Every [[bit]] holds `0` or `1`, and `1 + 1` sends a [[carry]] left.',
+    'covers: Binary math',
+    'terms:',
+    '- Bit: A single binary digit, either `0` or `1`.',
+    '- Carry: Overflow digit sent one column to the left.',
+    'flashcards:',
+    '- What values can a bit hold? :: Either `0` or `1`.',
+    '- When does binary addition create a carry? :: When a column sums to `2` or more.',
+    '',
+    '## learn: How a [[bit]] and [[carry]] flow',
+    '<p>Watch a [[bit]] enter the adder and pass a [[carry]] to the output.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      caption: 'Input feeds adder and output.',
+      steps: [
+        { hi: ['in'], note: 'Start with a [[bit]] at input.' },
+        { hi: ['out'], note: 'Send the [[carry]] to output.' },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Input to output flow"><g data-id="in"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Input</text></g><path class="edge" d="M120 30H198"/><g data-id="out"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Output</text></g></svg>',
+    '```',
+    '',
+    '## mcq',
+    'q: What is `1 + 1` in base 2?',
+    'o:',
+    '- [x] `10` (write `0`, carry `1`)',
+    '- [ ] `11` (write `1`, carry `1`)',
+    '  > `11` equals three in base 2, not two.',
+    '- [ ] `01` (write `1`, carry `0`)',
+    'hint: Two in binary uses the twos place and leaves zero in the ones place.',
+    'why: `1 + 1 = 2`, which writes `0` and sends a [[carry]] of `1` left.',
+    '',
+    '## hotspot',
+    'q: Tap the block that receives the [[carry]] result.',
+    '<figure class="viz"><svg viewBox="0 0 320 60" role="img" aria-label="Input and Output blocks"><g data-id="in"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Input</text></g><path class="edge" d="M120 30H198"/><g data-id="out"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Output</text></g></svg></figure>',
+    'targets:',
+    '- [ ] in: Input',
+    '- [x] out: Output',
+    'hint: Follow the arrow from left to right.',
+    'why: Output receives the result on the right.',
+    '',
+    '## order',
+    'q: Order the steps of adding one binary column.',
+    'items:',
+    '- Add the two input digits',
+    '- Record the remainder digit',
+    '- Pass any overflow left',
+    'hint: Start by combining the column digits.',
+    'why: Sum first, write the remainder, then pass the [[carry]] left.',
+    '',
+    '## type',
+    'q: How many values can one [[bit]] store?',
+    'expect: One number or word.',
+    'accept:',
+    '- 2',
+    '- two',
+    'hint:',
+    '- Count the digits in base 2.',
+    '- Only `0` and `1` exist.',
+    'why: A single [[bit]] stores `0` or `1`, so two values.',
+    '',
+  ].join('\n'))
+  writeFileSync(join(dir, 'playgrounds.md'), [
+    '# Binary Addition Lab',
+    'id: pg-add',
+    'unit: u1',
+    'summary: Practice base-2 and base-10 addition with a [[carry]].',
+    '',
+    '```playground',
+    JSON.stringify({
+      kind: 'arithmetic',
+      ops: ['+'],
+      bases: [2, 10],
+      defaultBase: 2,
+      maxDigits: 4,
+      initial: { a: '1011', b: '0110', op: '+', base: 2 },
+      presets: [
+        { label: 'Carry chain', a: '1011', b: '0110', op: '+', base: 2 },
+      ],
+    }, null, 2),
+    '```',
+    '',
+  ].join('\n'))
+
+  writeFileSync(join(dir, 'locales/id/course.json'), JSON.stringify({
+    title: 'Dasar Biner',
+    logoHtml: 'Dasar <span>Biner</span>',
+    heading: 'Bilangan biner',
+    subtitle: 'Bit, simpanan, dan penjumlahan bersusun.',
+    units: {
+      u1: { title: 'Dasar Bit', blurb: 'Cara bit dijumlahkan.' },
+    },
+    ...(idUi ? { ui: idUi } : {}),
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'locales/id/lessons/u1.md'), [
+    '# Bit dan simpanan',
+    'id: u1l1',
+    'recap: Setiap [[bit]] bernilai `0` atau `1`, dan `1 + 1` mengirim [[simpanan]] ke kiri.',
+    'terms:',
+    '- Bit: Satu digit biner, bernilai `0` atau `1`.',
+    '- Simpanan: Digit luapan yang dikirim satu kolom ke kiri.',
+    'flashcards:',
+    '- Apa saja nilai sebuah bit? :: Hanya `0` atau `1`.',
+    '- Kapan penjumlahan biner menghasilkan simpanan? :: Saat jumlah kolom bernilai `2` atau lebih.',
+    '',
+    '## learn: Alur [[bit]] dan [[simpanan]]',
+    '<p>Amati [[bit]] masuk ke penjumlah lalu meneruskan [[simpanan]] ke keluaran.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'step',
+      caption: 'Masukan mengalir menuju keluaran.',
+      steps: [
+        { hi: ['in'], note: 'Mulai dari [[bit]] pada masukan.' },
+        { hi: ['out'], note: 'Kirim [[simpanan]] menuju keluaran.' },
+      ],
+    }, null, 2),
+    '---',
+    '<svg viewBox="0 0 320 60" role="img" aria-label="Alur masukan ke keluaran"><g data-id="in"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Masukan</text></g><path class="edge" d="M120 30H198"/><g data-id="out"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Keluaran</text></g></svg>',
+    '```',
+    '',
+    '## mcq',
+    'q: Berapa hasil `1 + 1` dalam basis 2?',
+    'o:',
+    '- [x] `10` (tulis `0`, simpanan `1`)',
+    '- [ ] `11` (tulis `1`, simpanan `1`)',
+    '  > `11` bernilai tiga dalam basis 2, bukan dua.',
+    '- [ ] `01` (tulis `1`, simpanan `0`)',
+    'hint: Angka dua dalam biner mengisi posisi dua dan menyisakan nol di satuan.',
+    'why: `1 + 1 = 2`, sehingga tulis `0` dan kirim [[simpanan]] `1` ke kiri.',
+    '',
+    '## hotspot',
+    'q: Ketuk blok yang menerima hasil [[simpanan]].',
+    '<figure class="viz"><svg viewBox="0 0 320 60" role="img" aria-label="Blok Masukan dan Keluaran"><g data-id="in"><rect class="box" x="20" y="12" width="100" height="36" rx="8"/><text x="70" y="30" dy=".35em" text-anchor="middle">Masukan</text></g><path class="edge" d="M120 30H198"/><g data-id="out"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Keluaran</text></g></svg></figure>',
+    'targets:',
+    '- [ ] in: Masukan',
+    '- [x] out: Keluaran',
+    'hint: Ikuti arah panah dari kiri ke kanan.',
+    'why: Keluaran menerima hasil di sisi kanan.',
+    '',
+    '## order',
+    'q: Urutkan langkah menjumlahkan satu kolom biner.',
+    'items:',
+    '- Jumlahkan kedua digit masukan',
+    '- Tulis digit sisa di kolom ini',
+    '- Kirim luapan ke kolom kiri',
+    'hint: Mulai dengan menggabungkan digit pada kolom tersebut.',
+    'why: Jumlahkan dulu, tulis sisanya, lalu kirim [[simpanan]] ke kiri.',
+    '',
+    '## type',
+    'q: Berapa banyak nilai yang bisa disimpan satu [[bit]]?',
+    'expect: Satu angka atau kata.',
+    'accept:',
+    '- 2',
+    '- dua',
+    'hint:',
+    '- Hitung jumlah digit pada basis 2.',
+    '- Hanya ada `0` dan `1`.',
+    'why: Satu [[bit]] menyimpan `0` atau `1`, jadi dua nilai.',
+    '',
+  ].join('\n'))
+  writeFileSync(join(dir, 'locales/id/playgrounds.md'), [
+    '# Lab Penjumlahan Biner',
+    'id: pg-add',
+    'unit: u1',
+    'summary: Latih penjumlahan basis 2 dan basis 10 dengan [[simpanan]].',
+    '',
+    '```playground',
+    JSON.stringify({
+      kind: 'arithmetic',
+      ops: ['+'],
+      bases: [2, 10],
+      defaultBase: 2,
+      maxDigits: 4,
+      initial: { a: '1011', b: '0110', op: '+', base: 2 },
+      presets: [
+        { label: 'Rantai simpanan', a: '1011', b: '0110', op: '+', base: 2 },
+      ],
+    }, null, 2),
+    '```',
+    '',
+  ].join('\n'))
+}
+
+test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, formatUiMessage, normalizeI18nConfig, and resolveUiPack', () => {
+  const enKeys = Object.keys(UI_EN).sort()
+  const idKeys = Object.keys(UI_ID).sort()
+  assert.deepEqual(idKeys, enKeys)
+  for (const k of enKeys) {
+    assert.deepEqual(
+      extractPlaceholders(UI_ID[k]),
+      extractPlaceholders(UI_EN[k]),
+      `placeholder parity mismatch for UI key "${k}"`,
+    )
+  }
+
+  const tmpl = readFileSync(TEMPLATE, 'utf8')
+  const uiBlock = tmpl.match(/\/\* ===== UI DEFAULT ===== \*\/([\s\S]*?)\/\* ===== END UI DEFAULT ===== \*\//)?.[1]
+  assert.ok(uiBlock, 'template.html embeds UI DEFAULT block')
+  const embeddedUi = new Function(`${uiBlock}; return UI_DEFAULT`)()
+  assert.deepEqual(embeddedUi, UI_EN)
+
+  assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 1 }), '1 lesson')
+  assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 0 }), '0 lessons')
+  assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 4 }), '4 lessons')
+  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 1 }), '1 pelajaran')
+  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 5 }), '5 pelajaran')
+  const withZero = { 'test.items': { zero: 'No items', one: '{n} item', other: '{n} items' } }
+  assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 0 }), 'No items')
+  assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 1 }), '1 item')
+  assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 3 }), '3 items')
+  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'lesson.srNextReview', { n: 3, box: 2 }), 'Ulasan berikutnya dalam 3 hari (Kotak 2).')
+  assert.equal(formatUiMessage({}, UI_EN, 'en', 'shell.glossary'), 'Glossary')
+  assert.equal(formatUiMessage({}, {}, 'en', 'missing.key'), 'missing.key')
+
+  assert.deepEqual(normalizeI18nConfig(undefined), { config: null, problems: [] })
+  const norm = normalizeI18nConfig({
+    defaultLocale: 'EN',
+    locales: [
+      { code: 'EN', label: 'English' },
+      { code: 'id-ID', label: 'Bahasa Indonesia', short: 'idn' },
+      { code: 'ar', label: 'العربية' },
+    ],
+  })
+  assert.deepEqual(norm.problems, [])
+  assert.deepEqual(norm.config, {
+    defaultLocale: 'en',
+    locales: [
+      { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
+      { code: 'id-id', label: 'Bahasa Indonesia', short: 'IDN', dir: 'ltr' },
+      { code: 'ar', label: 'العربية', short: 'AR', dir: 'rtl' },
+    ],
+  })
+
+  const badCfg = normalizeI18nConfig({
+    defaultLocale: 'fr',
+    extraTop: true,
+    locales: [
+      { code: 'bad_code!', label: 'Bad', extraField: 1 },
+      { code: 'en', label: 'English', short: 'TOOLONG', dir: 'sideways' },
+      { code: 'EN', label: 'Duplicate' },
+    ],
+  })
+  assert.ok(badCfg.problems.some(p => /unknown i18n field "extraTop"/.test(p)))
+  assert.ok(badCfg.problems.some(p => /unknown field "extraField"/.test(p)))
+  assert.ok(badCfg.problems.some(p => /valid BCP 47/.test(p)))
+  assert.ok(badCfg.problems.some(p => /short must be a 1–4 character/.test(p)))
+  assert.ok(badCfg.problems.some(p => /dir must be "ltr" or "rtl"/.test(p)))
+  assert.ok(badCfg.problems.some(p => /"en" is duplicated/.test(p)))
+  assert.ok(badCfg.problems.some(p => /defaultLocale "fr" is not listed/.test(p)))
+
+  assert.deepEqual(resolveUiPack('en').problems, [])
+  assert.deepEqual(resolveUiPack('id').problems, [])
+  const regional = resolveUiPack('id-ID', { 'shell.glossary': 'Daftar Istilah' })
+  assert.deepEqual(regional.problems, [])
+  assert.equal(regional.ui['shell.glossary'], 'Daftar Istilah')
+  assert.equal(regional.ui['nav.learn'], UI_ID['nav.learn'])
+
+  const badOverrides = resolveUiPack('id', {
+    'no.such.key': 'x',
+    'home.lessonsDone': 'Only {done} here',
+    'home.unitCount': { one: '{n} unit', bogus: '{n} units' },
+  })
+  assert.ok(badOverrides.problems.some(p => /unknown UI key "no\.such\.key"/.test(p)))
+  assert.ok(badOverrides.problems.some(p => /home\.lessonsDone.*placeholders.*do not match/.test(p)))
+  assert.ok(badOverrides.problems.some(p => /home\.unitCount.*\.bogus is not a valid plural category/.test(p)))
+  assert.ok(badOverrides.problems.some(p => /home\.unitCount.*must include a non-empty "other" form/.test(p)))
+
+  for (const code of ['fr', 'ja']) {
+    const missing = resolveUiPack(code, { 'shell.glossary': 'Lexique' })
+    assert.ok(missing.problems.some(p => new RegExp(`locale "${code}" has no built-in UI pack.*missing ${enKeys.length - 1}`).test(p)))
+  }
+  const fullFr = Object.fromEntries(enKeys.map(k => [k, UI_EN[k]]))
+  assert.deepEqual(resolveUiPack('fr', fullFr).problems, [])
+})
+
+test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-English, bilingual check/build/idempotency, and 3-locale courses', () => {
+  // Single-language course without i18n omits const I18N and keeps <html lang="en">
+  const single = freshCourse()
+  assert.equal(lessons(single.root, 'build', 'course').code, 0)
+  const singleHtml = read(single.dir, 'index.html')
+  assert.match(singleHtml, /<html lang="en">/)
+  assert.doesNotMatch(singleHtml, /\bconst I18N\b/)
+  assert.equal(pageData(join(single.dir, 'index.html')).I18N, null)
+
+  // i18n-init scaffolds built-in id (without covers:) and custom ja (with full ui map), refuses overwrite
+  const root = tmp(), dir = join(root, 'course')
+  makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD })
+  const initId = lessons(root, 'i18n-init', 'course', 'id', '--label', 'Bahasa Indonesia')
+  assert.equal(initId.code, 0, initId.out)
+  assert.match(initId.out, /OK: scaffolded locale "id".*plus playgrounds\.md/)
+  const rootCfg = JSON.parse(read(dir, 'course.json'))
+  assert.equal(rootCfg.i18n.defaultLocale, 'en')
+  assert.deepEqual(rootCfg.i18n.locales.map(l => [l.code, l.label, l.short]), [
+    ['en', 'English', 'EN'],
+    ['id', 'Bahasa Indonesia', 'ID'],
+  ])
+  const idCfg = JSON.parse(read(dir, 'locales/id/course.json'))
+  assert.equal(idCfg.ui, undefined)
+  assert.ok(idCfg.units.u1.title)
+  assert.ok(existsSync(join(dir, 'locales/id/playgrounds.md')))
+  assert.doesNotMatch(read(dir, 'locales/id/lessons/u1.md'), /^covers:/m)
+
+  const rerunId = lessons(root, 'i18n-init', 'course', 'id')
+  assert.equal(rerunId.code, 1)
+  assert.match(rerunId.out, /i18n-init would replace/)
+
+  const initDef = lessons(root, 'i18n-init', 'course', 'en')
+  assert.equal(initDef.code, 1)
+  assert.match(initDef.out, /already the default locale/)
+
+  const initJa = lessons(root, 'i18n-init', 'course', 'ja', '--label', '日本語', '--short', 'JA')
+  assert.equal(initJa.code, 0, initJa.out)
+  assert.match(initJa.out, /no built-in UI pack; translate the "ui" keys/)
+  const jaCfg = JSON.parse(read(dir, 'locales/ja/course.json'))
+  assert.deepEqual(Object.keys(jaCfg.ui).sort(), Object.keys(UI_EN).sort())
+
+  // Upgrading a non-English root course via --default id scaffolds locales/en/ cleanly
+  const idRootCourse = freshCourse()
+  const initEnFromId = lessons(idRootCourse.root, 'i18n-init', 'course', 'en', '--default', 'id')
+  assert.equal(initEnFromId.code, 0, initEnFromId.out)
+  const idRootCfg = JSON.parse(read(idRootCourse.dir, 'course.json'))
+  assert.equal(idRootCfg.i18n.defaultLocale, 'id')
+  assert.deepEqual(idRootCfg.i18n.locales.map(l => [l.code, l.label, l.short]), [
+    ['id', 'Bahasa Indonesia', 'ID'],
+    ['en', 'English', 'EN'],
+  ])
+  assert.ok(existsSync(join(idRootCourse.dir, 'locales/en/course.json')))
+  assert.equal(lessons(idRootCourse.root, 'build', 'course').code, 0)
+
+  // Monolingual non-English course (defaultLocale: "id", single locale, no locales/ folder)
+  const monoDir = join(root, 'mono-id')
+  mkdirSync(join(monoDir, 'lessons'), { recursive: true })
+  writeFileSync(join(monoDir, 'course.json'), JSON.stringify({
+    title: 'Dasar Biner',
+    logoHtml: 'Dasar <span>Biner</span>',
+    heading: 'Bilangan biner',
+    subtitle: 'Belajar bit dalam Bahasa Indonesia.',
+    storageKey: 'mono-id-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'id',
+      locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
+    },
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Dasar bit.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(monoDir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Biner | `template.html` | |\n')
+  writeFileSync(join(monoDir, 'lessons/u1.md'), [
+    '# Mengenal bit',
+    'id: u1l1',
+    'recap: Satu [[bit]] bernilai `0` atau `1`.',
+    'covers: Biner',
+    'terms:',
+    '- Bit: Satu digit biner bernilai `0` atau `1`.',
+    '',
+    '## learn: Apa itu [[bit]]?',
+    '<p>Setiap [[bit]] hanya memiliki dua keadaan: `0` dan `1`.</p>',
+    '',
+    '## mcq',
+    'q: Nilai apa yang dapat disimpan oleh satu [[bit]]?',
+    'o:',
+    '- [x] `0` atau `1`',
+    '- [ ] `1` atau `2`',
+    '- [ ] `2` atau `3`',
+    'hint: Biner berarti basis dua.',
+    'why: Digit basis dua hanyalah `0` dan `1`.',
+    '',
+    '## learn: Ringkasan',
+    '<p>Semua data digital tersusun dari [[bit]].</p>',
+    '',
+  ].join('\n'))
+  const monoBuild = lessons(root, 'build', 'mono-id')
+  assert.equal(monoBuild.code, 0, monoBuild.out)
+  const monoHtml = read(monoDir, 'index.html')
+  assert.match(monoHtml, /<html lang="id" dir="ltr">/)
+  const monoData = pageData(join(monoDir, 'index.html'))
+  assert.equal(monoData.I18N.defaultLocale, 'id')
+  assert.deepEqual(monoData.I18N.ui.id, UI_ID)
+  assert.deepEqual(monoData.I18N.content, {})
+  assert.equal(run(root, CHECK, 'mono-id/index.html').code, 0)
+
+  // Bilingual en + id course: check, check --locale, unit --locale, idempotent build, check.mjs
+  const biDir = join(root, 'bi')
+  makeBilingualCourse(biDir)
+  assert.equal(lessons(root, 'check', 'bi').code, 0)
+  const chkId = lessons(root, 'check', 'bi', '--locale', 'id')
+  assert.equal(chkId.code, 0, chkId.out)
+  assert.match(chkId.out, /OK: 1 lessons, 5 cards \(locale id\)/)
+  const chkUnitId = lessons(root, 'check', 'bi', 'u1', '--locale', 'id')
+  assert.equal(chkUnitId.code, 0, chkUnitId.out)
+  assert.match(chkUnitId.out, /OK: 1 lessons, 5 cards \(locale id; u1\)/)
+  const badLoc = lessons(root, 'check', 'bi', '--locale', 'zz')
+  assert.equal(badLoc.code, 1)
+  assert.match(badLoc.out, /unknown locale "zz"/)
+
+  const biBuild1 = lessons(root, 'build', 'bi')
+  assert.equal(biBuild1.code, 0, biBuild1.out)
+  assert.match(biBuild1.out, /2 locales \(en, id\)/)
+  assert.doesNotMatch(biBuild1.out, /^WARN:/m)
+  const biHtml1 = read(biDir, 'index.html')
+  const biSyl1 = read(biDir, 'syllabus.md')
+  assert.equal(lessons(root, 'build', 'bi').code, 0)
+  assert.equal(read(biDir, 'index.html'), biHtml1)
+  assert.equal(read(biDir, 'syllabus.md'), biSyl1)
+  const biCheck = run(root, CHECK, 'bi/index.html')
+  assert.equal(biCheck.code, 0, biCheck.out)
+  assert.match(biCheck.out, /2 locales \(en, id\)/)
+
+  // 3-locale course: en + id + custom fr with full UI dictionary
+  const triDir = join(root, 'tri')
+  makeBilingualCourse(triDir, {
+    extraLocales: [{ code: 'fr', label: 'Français', short: 'FR' }],
+  })
+  mkdirSync(join(triDir, 'locales/fr/lessons'), { recursive: true })
+  const frUi = Object.fromEntries(Object.entries(UI_EN).map(([k, v]) => [k, v]))
+  frUi['shell.glossary'] = 'Glossaire'
+  frUi['nav.learn'] = 'Apprendre'
+  writeFileSync(join(triDir, 'locales/fr/course.json'), JSON.stringify({
+    title: 'Bases Binaires',
+    logoHtml: 'Bases <span>Binaires</span>',
+    heading: 'Nombres binaires',
+    subtitle: 'Bits, retenues et additions posées.',
+    units: { u1: { title: 'Bits de base', blurb: 'Comment additionner des bits.' } },
+    ui: frUi,
+  }, null, 2) + '\n')
+  writeFileSync(join(triDir, 'locales/fr/lessons/u1.md'), read(triDir, 'lessons/u1.md').replace(/^covers:.*\n/m, ''))
+  writeFileSync(join(triDir, 'locales/fr/playgrounds.md'), read(triDir, 'playgrounds.md'))
+  const triBuild = lessons(root, 'build', 'tri')
+  assert.equal(triBuild.code, 0, triBuild.out)
+  assert.match(triBuild.out, /3 locales \(en, id, fr\)/)
+  const triData = pageData(join(triDir, 'index.html'))
+  assert.deepEqual(triData.I18N.locales.map(l => l.code), ['en', 'id', 'fr'])
+  assert.equal(triData.I18N.ui.fr['shell.glossary'], 'Glossaire')
+  const triCheck = run(root, CHECK, 'tri/index.html')
+  assert.equal(triCheck.code, 0, triCheck.out)
+  assert.match(triCheck.out, /3 locales \(en, id, fr\)/)
+})
+
+const i18nParityBroken = [
+  ['locales/<defaultLocale>/ directory present', dir => {
+    mkdirSync(join(dir, 'locales/en'), { recursive: true })
+    return /default locale "en" lives at the course root/
+  }],
+  ['forbidden storageKey in locales/id/course.json', dir => {
+    const f = join(dir, 'locales/id/course.json')
+    const j = JSON.parse(read(f))
+    j.storageKey = 'other-v1'
+    writeFileSync(f, JSON.stringify(j, null, 2))
+    return /"storageKey" belongs only in root course\.json/
+  }],
+  ['forbidden lang in locales/id/course.json', dir => {
+    const f = join(dir, 'locales/id/course.json')
+    const j = JSON.parse(read(f))
+    j.lang = 'js'
+    writeFileSync(f, JSON.stringify(j, null, 2))
+    return /"lang" belongs only in root course\.json/
+  }],
+  ['forbidden unit color in locales/id/course.json', dir => {
+    const f = join(dir, 'locales/id/course.json')
+    const j = JSON.parse(read(f))
+    j.units.u1.color = '#000000'
+    writeFileSync(f, JSON.stringify(j, null, 2))
+    return /units\["u1"\]\.color belongs only in root course\.json/
+  }],
+  ['forbidden unit lessons in locales/id/course.json', dir => {
+    const f = join(dir, 'locales/id/course.json')
+    const j = JSON.parse(read(f))
+    j.units.u1.lessons = ['u1l1']
+    writeFileSync(f, JSON.stringify(j, null, 2))
+    return /units\["u1"\]\.lessons belongs only in root course\.json/
+  }],
+  ['covers: line inside secondary locale lesson', dir => {
+    edit(join(dir, 'locales/id/lessons/u1.md'), 'id: u1l1\n', 'id: u1l1\ncovers: Binary math\n')
+    return /secondary locale lessons must not set covers:/
+  }],
+  ['missing locales/id/playgrounds.md when root has playgrounds.md', dir => {
+    rmSync(join(dir, 'locales/id/playgrounds.md'))
+    return /missing; root has playgrounds\.md/
+  }],
+  ['card count mismatch', dir => {
+    const f = join(dir, 'locales/id/lessons/u1.md')
+    writeFileSync(f, read(f).replace(/\n## type[\s\S]*$/, '\n'))
+    return /has 4 card\(s\), but default locale has 5/
+  }],
+  ['card type mismatch', dir => {
+    const f = join(dir, 'locales/id/lessons/u1.md')
+    writeFileSync(f, read(f).replace(/\n## order[\s\S]*?\n## type/, '\n## learn: Catatan\n<p>Ringkasan.</p>\n\n## type'))
+    return /card type "learn" does not match default locale "order"/
+  }],
+  ['mcq option count mismatch', dir => {
+    edit(
+      join(dir, 'locales/id/lessons/u1.md'),
+      '- [ ] `01` (tulis `1`, simpanan `0`)',
+      '- [ ] `01` (tulis `1`, simpanan `0`)\n- [ ] `00` (tulis `0`, simpanan `0`)',
+    )
+    return /has 4 option\(s\), but default locale has 3/
+  }],
+  ['mcq correct index a mismatch', dir => {
+    edit(
+      join(dir, 'locales/id/lessons/u1.md'),
+      '- [x] `10` (tulis `0`, simpanan `1`)\n- [ ] `11` (tulis `1`, simpanan `1`)\n  > `11` bernilai tiga dalam basis 2, bukan dua.\n- [ ] `01` (tulis `1`, simpanan `0`)',
+      '- [ ] `10` (tulis `0`, simpanan `1`)\n- [ ] `11` (tulis `1`, simpanan `1`)\n  > `11` bernilai tiga dalam basis 2, bukan dua.\n- [x] `01` (tulis `1`, simpanan `0`)',
+    )
+    return /correct option index a=2 does not match default locale a=0/
+  }],
+  ['mcq wrong diagnostic key mismatch', dir => {
+    edit(
+      join(dir, 'locales/id/lessons/u1.md'),
+      '- [ ] `11` (tulis `1`, simpanan `1`)\n  > `11` bernilai tiga dalam basis 2, bukan dua.\n- [ ] `01` (tulis `1`, simpanan `0`)',
+      '- [ ] `11` (tulis `1`, simpanan `1`)\n- [ ] `01` (tulis `1`, simpanan `0`)\n  > `01` bernilai satu dalam basis 2, bukan dua.',
+    )
+    return /wrong diagnostic indices \[2\] do not match default locale \[1\]/
+  }],
+  ['hint count mismatch', dir => {
+    edit(join(dir, 'locales/id/lessons/u1.md'), '\n- Hanya ada `0` dan `1`.', '')
+    return /has 1 authored hint\(s\), but default locale has 2/
+  }],
+  ['terms count mismatch', dir => {
+    edit(join(dir, 'locales/id/lessons/u1.md'), '\n- Simpanan: Digit luapan yang dikirim satu kolom ke kiri.', '')
+    return /has 1 glossary term\(s\), but default locale lesson "u1l1" has 2/
+  }],
+  ['flashcards count mismatch', dir => {
+    edit(join(dir, 'locales/id/lessons/u1.md'), '\n- Kapan penjumlahan biner menghasilkan simpanan? :: Saat jumlah kolom bernilai `2` atau lebih.', '')
+    return /has 1 flashcard\(s\), but default locale has 2/
+  }],
+  ['hotspot target data-id mismatch', dir => {
+    const f = join(dir, 'locales/id/lessons/u1.md')
+    edit(f, '<g data-id="out"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Keluaran</text></g></svg></figure>', '<g data-id="hasil"><rect class="box" x="200" y="12" width="100" height="36" rx="8"/><text x="250" y="30" dy=".35em" text-anchor="middle">Keluaran</text></g></svg></figure>')
+    edit(f, '- [x] out: Keluaran', '- [x] hasil: Keluaran')
+    return /hotspot target ids \[in, hasil\] do not match default locale \[in, out\]/
+  }],
+  ['viz type sequence mismatch', dir => {
+    const f = join(dir, 'locales/id/lessons/u1.md')
+    const inspectSpec = JSON.stringify({
+      type: 'inspect',
+      caption: 'Ketuk blok untuk melihat.',
+      items: {
+        in: { title: 'Masukan', body: 'Menerima [[bit]].' },
+        out: { title: 'Keluaran', body: 'Menerima [[simpanan]].' },
+      },
+    }, null, 2)
+    writeFileSync(f, read(f).replace(/```viz\n[\s\S]*?\n---/, `\`\`\`viz\n${inspectSpec}\n---`))
+    return /interactive visuals in body \(inspect\) do not match default locale \(step\)/
+  }],
+  ['playground spec.kind mismatch', dir => {
+    writeFileSync(join(dir, 'locales/id/playgrounds.md'), [
+      '# Lab Rumus',
+      'id: pg-add',
+      'unit: u1',
+      'summary: Coba rumus sederhana.',
+      '',
+      '```playground',
+      JSON.stringify({
+        kind: 'formula',
+        inputs: [{ id: 'x', label: 'X', kind: 'stepper', min: 1, max: 5, value: 2 }],
+        question: 'Gandakan {x}',
+        answer: { expr: 'x * 2', format: 'integer' },
+      }, null, 2),
+      '```',
+      '',
+    ].join('\n'))
+    return /kind "formula" does not match default locale "arithmetic"/
+  }],
+  ['playground structural spec mismatch', dir => {
+    edit(join(dir, 'locales/id/playgrounds.md'), '"ops": [\n    "+"', '"ops": [\n    "+",\n    "-"')
+    return /structural spec does not match default locale/
+  }],
+  ['non-built-in locale missing required ui keys', dir => {
+    const f = join(dir, 'course.json')
+    const j = JSON.parse(read(f))
+    j.i18n.locales.push({ code: 'fr', label: 'Français', short: 'FR' })
+    writeFileSync(f, JSON.stringify(j, null, 2))
+    mkdirSync(join(dir, 'locales/fr/lessons'), { recursive: true })
+    writeFileSync(join(dir, 'locales/fr/course.json'), JSON.stringify({
+      title: 'Bases Binaires',
+      logoHtml: 'Bases <span>Binaires</span>',
+      heading: 'Nombres binaires',
+      subtitle: 'Bits et retenues.',
+      units: { u1: { title: 'Bits', blurb: 'Bases.' } },
+      ui: { 'shell.glossary': 'Glossaire' },
+    }, null, 2))
+    writeFileSync(join(dir, 'locales/fr/lessons/u1.md'), read(dir, 'lessons/u1.md').replace(/^covers:.*\n/m, ''))
+    writeFileSync(join(dir, 'locales/fr/playgrounds.md'), read(dir, 'playgrounds.md'))
+    return /locale "fr" has no built-in UI pack.*missing/
+  }],
+]
+
+for (const [name, mutate] of i18nParityBroken) {
+  test(`i18n build rejects ${name}`, () => {
+    const root = tmp(), dir = join(root, 'course')
+    makeBilingualCourse(dir)
+    const pattern = mutate(dir)
+    const r = lessons(root, 'build', 'course')
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, pattern, r.out)
+    assert.equal(existsSync(join(dir, 'index.html')), false)
+  })
+}
+
+test('init --from losslessly round-trips multi-locale built HTML including playgrounds, flashcards, terms, and custom ui overrides', () => {
+  const root = tmp(), dir = join(root, 'course')
+  makeBilingualCourse(dir, {
+    enUi: { 'home.tagStart': 'Begin' },
+    idUi: { 'home.tagStart': 'Ayo mulai' },
+  })
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const reinit = lessons(root, 'init', 'reimported', '--from', 'page.html')
+  assert.equal(reinit.code, 0, reinit.out)
+  assert.match(reinit.out, /\+ locales: id/)
+
+  const reRootCfg = JSON.parse(read(root, 'reimported/course.json'))
+  assert.deepEqual(reRootCfg.i18n.ui, { 'home.tagStart': 'Begin' })
+  const reIdCfg = JSON.parse(read(root, 'reimported/locales/id/course.json'))
+  assert.deepEqual(reIdCfg.ui, { 'home.tagStart': 'Ayo mulai' })
+  assert.ok(existsSync(join(root, 'reimported/locales/id/playgrounds.md')))
+
+  const rebuilt = lessons(root, 'build', 'reimported')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
+  const want = pageData(join(dir, 'index.html'))
+  const got = pageData(join(root, 'reimported/index.html'))
+  assert.deepEqual(got.COURSE, want.COURSE)
+  assert.deepEqual(got.UNITS, want.UNITS)
+  assert.deepEqual(got.GLOSSARY, want.GLOSSARY)
+  assert.deepEqual(got.PLAYGROUNDS, want.PLAYGROUNDS)
+  assert.deepEqual(got.I18N, want.I18N)
+})
+
+test('i18n selfcheck and live CDP language switching pass on bilingual en+id and monolingual Indonesian courses', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const root = tmp(), biDir = join(root, 'bi')
+  makeBilingualCourse(biDir)
+  assert.equal(lessons(root, 'build', 'bi').code, 0)
+
+  const biSc = lessons(root, 'selfcheck', 'bi')
+  if (biSc.out.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.equal(biSc.code, 0, biSc.out)
+  assert.match(biSc.out, /^Self-check PASS/, biSc.out)
+  assert.match(biSc.out, /Resume OK\./, biSc.out)
+  assert.doesNotMatch(biSc.out, /^WARN:/m, biSc.out)
+
+  await withChrome(join(biDir, 'index.html'), async ({ evalJs }) => {
+    const live = await evalJs(`(() => {
+      startLesson('u1l1')
+      document.getElementById('cta').click()
+      const enPos = L.pos
+      const enQ = document.querySelector('.panel h3')?.textContent || ''
+      document.getElementById('lang-toggle')?.click()
+      const idLang = document.documentElement.lang
+      const idPos = L.pos
+      const idQ = document.querySelector('.panel h3')?.textContent || ''
+      const idBtn = document.getElementById('lang-toggle')?.textContent?.trim() || ''
+      return { enPos, enQ, idLang, idPos, idQ, idBtn }
+    })()`)
+    assert.equal(live.enPos, 1)
+    assert.match(live.enQ, /base 2/)
+    assert.equal(live.idLang, 'id')
+    assert.equal(live.idPos, 1)
+    assert.match(live.idQ, /basis 2/)
+    assert.equal(live.idBtn, 'ID')
+  })
+
+  const idDir = join(root, 'id-only')
+  mkdirSync(join(idDir, 'lessons'), { recursive: true })
+  writeFileSync(join(idDir, 'course.json'), JSON.stringify({
+    title: 'Dasar Biner',
+    logoHtml: 'Dasar <span>Biner</span>',
+    heading: 'Bilangan biner',
+    subtitle: 'Belajar bit dalam Bahasa Indonesia.',
+    storageKey: 'id-only-selfcheck-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'id',
+      locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
+    },
+    units: [{ id: 'u1', title: 'Dasar Bit', blurb: 'Cara bit bekerja.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(idDir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Biner | `template.html` | |\n')
+  writeFileSync(join(idDir, 'lessons/u1.md'), [
+    '# Bit dan simpanan',
+    'id: u1l1',
+    'recap: Setiap [[bit]] bernilai `0` atau `1`, dan `1 + 1` mengirim [[simpanan]] ke kiri.',
+    'covers: Biner',
+    'terms:',
+    '- Bit: Satu digit biner, bernilai `0` atau `1`.',
+    '- Simpanan: Digit luapan yang dikirim satu kolom ke kiri.',
+    'flashcards:',
+    '- Apa saja nilai sebuah bit? :: Hanya `0` atau `1`.',
+    '- Kapan penjumlahan biner menghasilkan simpanan? :: Saat jumlah kolom bernilai `2` atau lebih.',
+    '',
+    '## learn: Alur [[bit]] dan [[simpanan]]',
+    '<p>Setiap [[bit]] bernilai `0` atau `1` dan dapat meneruskan [[simpanan]].</p>',
+    '',
+    '## mcq',
+    'q: Berapa hasil `1 + 1` dalam basis 2?',
+    'o:',
+    '- [x] `10` (tulis `0`, simpanan `1`)',
+    '- [ ] `11` (tulis `1`, simpanan `1`)',
+    '  > `11` bernilai tiga dalam basis 2, bukan dua.',
+    '- [ ] `01` (tulis `1`, simpanan `0`)',
+    'hint: Angka dua dalam biner mengisi posisi dua.',
+    'why: `1 + 1 = 2`, sehingga tulis `0` dan kirim [[simpanan]] `1` ke kiri.',
+    '',
+    '## type',
+    'q: Berapa banyak nilai yang bisa disimpan satu [[bit]]?',
+    'expect: Satu angka atau kata.',
+    'accept:',
+    '- 2',
+    '- dua',
+    'hint:',
+    '- Hitung jumlah digit pada basis 2.',
+    '- Hanya ada `0` dan `1`.',
+    'why: Satu [[bit]] menyimpan `0` atau `1`, jadi dua nilai.',
+    '',
+  ].join('\n'))
+  assert.equal(lessons(root, 'build', 'id-only').code, 0)
+
+  const idSc = lessons(root, 'selfcheck', 'id-only')
+  if (idSc.out.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.equal(idSc.code, 0, idSc.out)
+  assert.match(idSc.out, /^Self-check PASS/, idSc.out)
+  assert.match(idSc.out, /Lanjutkan dari bagian terakhir/, idSc.out)
+  assert.match(idSc.out, /Kartu 2 dari 3/, idSc.out)
+  assert.match(idSc.out, /Resume OK\./, idSc.out)
+  assert.doesNotMatch(idSc.out, /^WARN:/m, idSc.out)
 })
