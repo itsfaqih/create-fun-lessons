@@ -224,7 +224,7 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
         if (ft.classList.contains('probe')) {
           const cta = doc.getElementById('cta')
           if (!doc.getElementById('fb-close') || !doc.getElementById('fb-reveal')) issues.push('probe footer missing dismiss/reveal controls')
-          if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push('probe CTA stays Check while disabled')
+          if (cta && cta.disabled && (cta.dataset.ctaAction === 'check' || cta.textContent.trim() === 'Check')) issues.push('probe CTA stays Check while disabled')
         }
       }
       const bn = doc.getElementById('bnav')
@@ -245,6 +245,7 @@ function createHandle({ host, iframe, storageKey, frameId, errors, isCourse = tr
         try {
           window.localStorage.removeItem(storageKey)
           window.localStorage.removeItem(`${storageKey}:theme`)
+          window.localStorage.removeItem(`${storageKey}:locale`)
           window.sessionStorage.removeItem(`${storageKey}:pg`)
         } catch {}
       }
@@ -307,6 +308,9 @@ export async function mountCourse(opts = {}) {
   if (opts.storage !== undefined && !opts.blockStorage) {
     window.localStorage.setItem(storageKey, JSON.stringify(opts.storage))
   }
+  if (opts.locale !== undefined && !opts.blockStorage) {
+    window.localStorage.setItem(`${storageKey}:locale`, String(opts.locale))
+  }
   if (opts.reducedMotion !== undefined || opts.colorScheme !== undefined) {
     await commands.emulateMedia({
       reducedMotion: opts.reducedMotion ? 'reduce' : 'no-preference',
@@ -323,14 +327,16 @@ export async function mountCourse(opts = {}) {
       glossary,
       playgrounds,
       languages,
+      i18n: opts.i18n ?? null,
       theme,
       blockStorage: !!opts.blockStorage,
     }),
   })
   if (!res.ok) throw new Error(`Failed to mount frame: ${res.status}`)
   const { id, url } = await res.json()
+  const frameUrl = `${url}${opts.query || ''}${opts.hash || ''}`
   const errors = []
-  const { host, iframe } = createStageIframe(url, vp)
+  const { host, iframe } = createStageIframe(frameUrl, vp)
   await waitLoaded(iframe, errors)
   return createHandle({ host, iframe, storageKey, frameId: id, errors, isCourse: true })
 }

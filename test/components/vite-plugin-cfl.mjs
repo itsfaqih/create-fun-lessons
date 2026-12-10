@@ -26,9 +26,24 @@ const jsVal = v => JSON.stringify(v, null, 1).replace(/<(\/script|!--)/gi, '\\u0
 
 const CFL_BRIDGE = `
 window.__CFL__ = {
-  get state() { return { S, L, F, P, EMPTY_TAB, SIDEBAR, POP }; },
+  get state() { return { S, L, F, P, EMPTY_TAB, SIDEBAR, POP, UNIT_OPEN, PG_SESSION, dlgKind: DLG.kind }; },
   setS(v) { S = v; save(); },
-  I, NAV_TABS, GLOSSARY, FLASHCARDS, AUTHORED_FC, GLOSSARY_FC, QUIZ_ITEMS, PLAYGROUNDS_LIST, ANIM_RUNNERS, ALL,
+  get COURSE() { return VIEW.course; },
+  get UNITS() { return VIEW.units; },
+  get GLOSSARY() { return VIEW.glossary; },
+  get PLAYGROUNDS() { return VIEW.playgrounds; },
+  get ALL() { return VIEW.all; },
+  get QUIZ_ITEMS() { return VIEW.quizItems; },
+  get G_INDEX() { return VIEW.gIndex; },
+  get FLASHCARDS() { return VIEW.flashcards; },
+  get AUTHORED_FC() { return VIEW.authoredFc; },
+  get GLOSSARY_FC() { return VIEW.glossaryFc; },
+  get PLAYGROUNDS_LIST() { return VIEW.playgroundsList; },
+  get I18N() { return I18N_DATA; },
+  get LOCALES() { return LOCALES; },
+  getLocale: () => VIEW.locale,
+  setLocale, openLangPicker, t,
+  I, NAV_TABS, ANIM_RUNNERS,
   fresh, encode, decode, restoreFrom, evalLogic, evalLogicTable, canWireGate,
   computeArithWork, diagnoseArithAnswer, buildMachineSvg, wireTerms, renderHome, renderCard,
   showHome, openTab, syncBottomNav, leaveLesson, leaveFlashcards, leavePlayground, openSidebar, closeSidebar, closePop,
@@ -43,6 +58,7 @@ function buildFrameHtml({
   glossary = [],
   playgrounds = [],
   languages = [],
+  i18n = null,
   theme,
   blockStorage = false,
 }) {
@@ -52,7 +68,8 @@ function buildFrameHtml({
     `const COURSE = ${jsVal(course)};\n\n` +
     `const UNITS = ${jsVal(units)};\n\n` +
     `const GLOSSARY = ${jsVal(glossary)};\n\n` +
-    `const PLAYGROUNDS = ${jsVal(playgrounds)};\n`
+    `const PLAYGROUNDS = ${jsVal(playgrounds)};\n` +
+    (i18n ? `\nconst I18N = ${jsVal(i18n)};\n` : '')
 
   const langTags = languages
     .filter(n => /^[\w.+#-]+$/.test(n))
@@ -67,9 +84,12 @@ function buildFrameHtml({
       () => ['<script src="/__cfl__/highlight.min.js"></script>', ...langTags].join('\n')
     )
 
-  if (theme === 'dark' || theme === 'light') {
-    html = html.replace('<html lang="en">', `<html lang="en" data-theme="${theme}">`)
-  }
+  const defLocaleCode = i18n?.defaultLocale || i18n?.locales?.[0]?.code || 'en'
+  const defLocaleMeta = i18n?.locales?.find(l => l.code === defLocaleCode)
+  const dirAttr = defLocaleMeta?.dir && defLocaleMeta.dir !== 'ltr' ? ` dir="${defLocaleMeta.dir}"` : ''
+  const themeAttr = (theme === 'dark' || theme === 'light') ? ` data-theme="${theme}"` : ''
+  html = html.replace(/<html\b[^>]*>/i, `<html lang="${defLocaleCode}"${dirAttr}${themeAttr}>`)
+
   if (blockStorage) {
     const shim = `<script>Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('Blocked by test','SecurityError')}});</script>\n`
     html = html.replace('<script>\n/* ===== COURSE CONTENT', `${shim}<script>\n/* ===== COURSE CONTENT`)

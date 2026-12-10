@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { serializeUiDefault } from '../skills/create-fun-lessons/scripts/i18n.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -11,6 +12,8 @@ const ENTRY = join(ROOT, 'scripts/template-uisdk-entry.ts')
 const TEMPLATE = join(ROOT, 'skills/create-fun-lessons/template.html')
 const START_MARKER = '<!-- ===== UI-SDK RUNTIME ===== -->'
 const END_MARKER = '<!-- ===== END UI-SDK RUNTIME ===== -->'
+const UI_START_MARKER = '/* ===== UI DEFAULT ===== */'
+const UI_END_MARKER = '/* ===== END UI DEFAULT ===== */'
 
 const outDir = mkdtempSync(join(tmpdir(), 'cfl-uisdk-'))
 try {
@@ -43,9 +46,19 @@ try {
     throw new Error(`Missing ${START_MARKER} ... ${END_MARKER} markers in template.html`)
   }
   const replacement = `${START_MARKER}\n<script data-ui-sdk>\n${safeBundle}\n</script>\n${END_MARKER}`
-  const nextTpl = tpl.slice(0, startIdx) + replacement + tpl.slice(endIdx + END_MARKER.length)
+  let nextTpl = tpl.slice(0, startIdx) + replacement + tpl.slice(endIdx + END_MARKER.length)
+
+  const uiStartIdx = nextTpl.indexOf(UI_START_MARKER)
+  const uiEndIdx = nextTpl.indexOf(UI_END_MARKER)
+  if (uiStartIdx < 0 || uiEndIdx < 0 || uiEndIdx <= uiStartIdx) {
+    throw new Error(`Missing ${UI_START_MARKER} ... ${UI_END_MARKER} markers in template.html`)
+  }
+  const safeUi = serializeUiDefault().replace(/<(\/script|!--)/gi, '\\u003c$1')
+  const uiReplacement = `${UI_START_MARKER}\nconst UI_DEFAULT = ${safeUi};\n${UI_END_MARKER}`
+  nextTpl = nextTpl.slice(0, uiStartIdx) + uiReplacement + nextTpl.slice(uiEndIdx + UI_END_MARKER.length)
+
   writeFileSync(TEMPLATE, nextTpl)
-  console.log(`Injected ui-sdk offline runtime (${Buffer.byteLength(safeBundle, 'utf8')} bytes) into template.html`)
+  console.log(`Injected ui-sdk offline runtime (${Buffer.byteLength(safeBundle, 'utf8')} bytes) and UI_DEFAULT (${Buffer.byteLength(safeUi, 'utf8')} bytes) into template.html`)
 } finally {
   rmSync(outDir, { recursive: true, force: true })
 }

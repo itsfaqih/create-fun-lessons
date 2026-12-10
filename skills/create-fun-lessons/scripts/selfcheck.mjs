@@ -29,7 +29,7 @@ export const DESKTOP_SCREEN = { width: 1280, height: 860 }
 const LEARN_HEIGHTS = `(async () => {
   await document.fonts.ready
   const out = [], range = document.createRange()
-  for (const lesson of ALL) {
+  for (const lesson of VIEW.all) {
     S.cur = null; startLesson(lesson.id)
     lesson.cards.forEach((c, i) => {
       if (c.t !== 'learn') return
@@ -73,7 +73,7 @@ const DESKTOP_AUDIT = `(async () => {
         const sk = document.getElementById('skipbtn')
         if (!document.getElementById('fb-close') || !document.getElementById('fb-reveal')) issues.push(lbl + ': probe footer missing dismiss/reveal controls')
         if (sk && !sk.hidden) issues.push(lbl + ': probe keeps duplicate #skipbtn visible')
-        if (cta && cta.disabled && cta.textContent.trim() === 'Check') issues.push(lbl + ': probe CTA stays Check while disabled')
+        if (cta && cta.disabled && (cta.dataset.ctaAction === 'check' || cta.textContent.trim() === 'Check')) issues.push(lbl + ': probe CTA stays Check while disabled')
       }
     }
     const bn = document.getElementById('bnav')
@@ -92,7 +92,7 @@ const DESKTOP_AUDIT = `(async () => {
     if (tr.left < 0 || tr.right > vw + 1) issues.push('home: #theme-toggle overflows horizontally')
   }
   checkState('home')
-  if (GLOSSARY.length) {
+  if (VIEW.glossary.length) {
     gSidebar.style.transition = 'none'
     openSidebar()
     gSidebar.offsetWidth
@@ -102,7 +102,7 @@ const DESKTOP_AUDIT = `(async () => {
     gSidebar.style.transition = ''
   }
   let checkedPop = false, probedOnce = false
-  for (const lesson of ALL) {
+  for (const lesson of VIEW.all) {
     startLesson(lesson.id)
     const bnDuring = document.getElementById('bnav')
     if (bnDuring && !bnDuring.hidden) issues.push(lesson.id + ': bottom bar visible inside active lesson')
@@ -136,14 +136,14 @@ const DESKTOP_AUDIT = `(async () => {
     }
     L.pos = L.queue.length; renderCard(); checkState(lesson.id + ' complete')
   }
-  if (FLASHCARDS.length) {
+  if (VIEW.flashcards.length) {
     const flipInstant = () => {
       const inner = document.querySelector('.fc-inner')
       if (inner) { inner.style.transition = 'none'; inner.offsetWidth }
       flipCard()
       document.querySelector('.fc-inner')?.offsetWidth
     }
-    const fcScopes = (typeof AUTHORED_FC !== 'undefined' && AUTHORED_FC.length && typeof GLOSSARY_FC !== 'undefined' && GLOSSARY_FC.length) ? ['all', 'glossary'] : ['all']
+    const fcScopes = (VIEW.authoredFc.length && VIEW.glossaryFc.length) ? ['all', 'glossary'] : ['all']
     for (const sc of fcScopes) {
       startFlashcards(sc)
       for (let i = 0; i < F.queue.length; i++) {
@@ -160,11 +160,11 @@ const DESKTOP_AUDIT = `(async () => {
     }
     F = null
   }
-  if (QUIZ_ITEMS.length) { startReview('all'); checkState('review'); L = null }
-  if (typeof PLAYGROUNDS !== 'undefined' && Array.isArray(PLAYGROUNDS) && PLAYGROUNDS.length) {
-    for (let i = 0; i < PLAYGROUNDS.length; i++) {
+  if (VIEW.quizItems.length) { startReview('all'); checkState('review'); L = null }
+  if (VIEW.playgroundsList.length) {
+    for (let i = 0; i < VIEW.playgroundsList.length; i++) {
       startPlayground(i)
-      const pLbl = 'playground ' + PLAYGROUNDS[i].id
+      const pLbl = 'playground ' + VIEW.playgroundsList[i].id
       checkState(pLbl)
       if (!document.getElementById('theme-toggle')) issues.push(pLbl + ': missing #theme-toggle')
       const panel = document.querySelector('.panel')
@@ -178,6 +178,29 @@ const DESKTOP_AUDIT = `(async () => {
       }
     }
     P = null
+  }
+  if (typeof LOCALES !== 'undefined' && LOCALES.length > 1) {
+    for (const loc of LOCALES) {
+      if (loc.code === DEFAULT_LOCALE) continue
+      showHome()
+      if (!document.getElementById('lang-toggle')) issues.push('home [' + loc.code + ']: missing #lang-toggle')
+      setLocale(loc.code, { persist: false })
+      if (document.documentElement.lang !== loc.code) issues.push('home [' + loc.code + ']: html lang did not update')
+      checkState('home [' + loc.code + ']')
+      if (VIEW.all.length) {
+        startLesson(VIEW.all[0].id, { restart: true })
+        if (!document.getElementById('lang-toggle')) issues.push(VIEW.all[0].id + ' [' + loc.code + ']: missing #lang-toggle')
+        checkState(VIEW.all[0].id + ' [' + loc.code + ']')
+        L = null
+      }
+      if (VIEW.playgroundsList.length) {
+        startPlayground(0)
+        if (!document.getElementById('lang-toggle')) issues.push('playground [' + loc.code + ']: missing #lang-toggle')
+        checkState('playground [' + loc.code + ']')
+        P = null
+      }
+    }
+    setLocale(DEFAULT_LOCALE, { persist: false })
   }
   return issues
 })()`
@@ -249,6 +272,10 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
     await settle()
     await send('Page.reload')
     const resume = await until("document.getElementById('resume')?.innerText", 'the map\'s resume card after the reload')
+    const resumeMeta = (await send('Runtime.evaluate', {
+      expression: "(() => { const el = document.getElementById('resume'); return el ? { lesson: el.dataset.resumeLesson || '', pos: el.dataset.resumePos || '', total: el.dataset.resumeTotal || '' } : null })()",
+      returnByValue: true,
+    })).result?.value ?? null
     step = 'the learn cards\' heights'
     const measured = await send('Runtime.evaluate', { expression: LEARN_HEIGHTS, awaitPromise: true, returnByValue: true })
     if (measured.exceptionDetails) throw new Error(`measuring learn cards stopped with ${measured.exceptionDetails.exception?.description ?? measured.exceptionDetails.text}`)
@@ -257,7 +284,7 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
     const desk = await send('Runtime.evaluate', { expression: DESKTOP_AUDIT, awaitPromise: true, returnByValue: true })
     if (desk.exceptionDetails) throw new Error(`desktop layout audit stopped with ${desk.exceptionDetails.exception?.description ?? desk.exceptionDetails.text}`)
     await settle()
-    return { report, resume: resume.replace(/\s+/g, ' ').trim(), tall: measured.result.value.filter(c => c.px > SCREEN.height), desktop: desk.result.value, thrown: [...thrown] }
+    return { report, resume: resume.replace(/\s+/g, ' ').trim(), resumeMeta, tall: measured.result.value.filter(c => c.px > SCREEN.height), desktop: desk.result.value, thrown: [...thrown] }
   } catch (e) {
     if (thrown.size) e.message += `\nThe page threw:\n${[...thrown].join('\n')}`
     throw e
@@ -275,7 +302,16 @@ export async function selfcheck(file, { chrome = findChrome(), timeoutMs = 180_0
 }
 
 // The report names the lesson and card the reload should resume at.
-export function resumeMatches(report, resume) {
+export function resumeMatches(report, resume, resumeMeta = null) {
+  const loc = report.match(/the map should show "([^"]+)" for "([^"]+)", "([^"]+)"(?:\s+\[resume:([^:\]]+):(\d+):(\d+)\])?/)
+  if (loc) {
+    const textOk = resume.includes(loc[1]) && resume.includes(loc[2]) && resume.includes(loc[3])
+    if (!textOk) return false
+    if (resumeMeta && loc[4]) {
+      return resumeMeta.lesson === loc[4] && String(resumeMeta.pos) === loc[5] && String(resumeMeta.total) === loc[6]
+    }
+    return true
+  }
   const m = report.match(/"Continue where you left off" for "([^"]+)", card (\d+) of (\d+)/)
   return !!m && resume.includes('Continue where you left off') && resume.includes(m[1]) && resume.includes(`Card ${m[2]} of ${m[3]}`)
 }
