@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
-import { ANIM_PRESETS, CODE_COLUMNS, validateCourse, validateLesson, validateLessonParity } from '../skills/create-fun-lessons/scripts/schema.mjs'
+import { ANIM_PRESETS, CODE_COLUMNS, analyzeGlossaryCoverage, validateCourse, validateLesson, validateLessonParity } from '../skills/create-fun-lessons/scripts/schema.mjs'
 import { UI_EN, UI_ID, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
@@ -7602,4 +7602,140 @@ test('viz-cards HTML stages compile, round-trip through init --from, validate sc
   assert.match(read(reinit, 'lessons/u1.md'), /class="viz-cards"/)
   const rebuilt = lessons(root, 'build', 'reimported')
   assert.equal(rebuilt.code, 0, rebuilt.out)
+})
+
+test('lesson-order glossary audit catches forward [[Term]] links, future-unit quiz acronyms and code tokens, and preserves adjacent HTML tag boundaries', () => {
+  const root = tmp(), dir = join(root, 'order-course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Logic Order',
+    logoHtml: 'Logic <span>Order</span>',
+    heading: 'Combinational before sequential',
+    subtitle: 'Strict lesson-order derivation check.',
+    storageKey: 'logic-order-test-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [
+      { id: 'u1', title: 'Gates', blurb: 'Combinational logic.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] },
+      { id: 'u2', title: 'Clocks', blurb: 'Sequential storage.', color: '#2563eb', dark: '#1d4ed8', lessons: ['u2l1'] },
+    ],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), [
+    '| Area | Sources | Lessons |',
+    '|---|---|---|',
+    '| Combinational gates | `gates-spec` | |',
+    '| Sequential clocks | `clocks-spec` | |',
+    '',
+  ].join('\n'))
+
+  const gateCardsHtml = '<figure class="viz"><div class="viz-cards"><div class="viz-card"><span class="viz-card-v">AND</span><small class="mono">Y = A · B</small></div><div class="viz-card"><span class="viz-card-v">OR</span><small class="mono">Y = A + B</small></div></div></figure>'
+
+  const makeU1 = ({ leaky }) => [
+    '# Basic gates',
+    'id: u1l1',
+    'recap: Each [[Gate]] computes its output directly from present inputs.',
+    'covers: Combinational gates',
+    'terms:',
+    '- Gate: Combinational circuit computing one output bit from current inputs.',
+    '',
+    '## learn: Comparing [[Gate]] rules',
+    leaky
+      ? '<p>An `AND` [[Gate]] requires all inputs high, an `OR` [[Gate]] accepts any high input, and later units chain them into [[flip-flops|Flip-flop]].</p>'
+      : '<p>An `AND` [[Gate]] requires all inputs high, while an `OR` [[Gate]] outputs high whenever any input is high.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'switch',
+      views: [
+        { label: 'AND rule', note: 'Both inputs high produces `1`.', hi: ['c-and'] },
+        { label: 'OR rule', note: 'Any high input produces `1`.', hi: ['c-or'] },
+      ],
+    }, null, 2),
+    '---',
+    '<div class="viz-cards"><div class="viz-card" data-id="c-and"><span class="viz-card-k">All inputs</span><span class="viz-card-v">AND gate</span></div><div class="viz-card" data-id="c-or"><span class="viz-card-k">Any input</span><span class="viz-card-v">OR gate</span></div></div>',
+    '```',
+    '',
+    '## mcq',
+    leaky
+      ? `q: Which [[Gate]] card below pulses on CLK inside \`clock_divider\`?\n${gateCardsHtml}`
+      : `q: Which [[Gate]] rule requires every input wire to hold \`1\`?\n${gateCardsHtml}`,
+    'o:',
+    '- [x] `AND` outputs high only when all inputs hold high',
+    '- [ ] `OR` outputs high whenever at least one input holds high',
+    'hint: Inspect both boolean equations shown on the cards.',
+    'why: `AND` multiplies its inputs so every input on the [[Gate]] must be `1`.',
+    '',
+    '## type',
+    'q: What digit does an `AND` [[Gate]] output when inputs are `1` and `1`?',
+    'expect: One binary digit.',
+    'accept:',
+    '- 1',
+    'hint:',
+    '- Both input wires hold high.',
+    '- Multiply one by one.',
+    leaky
+      ? 'why: A [[Gate]] computes `1` immediately without waiting like a [[Latch]].'
+      : 'why: A [[Gate]] computes `1` immediately when both inputs are `1`.',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u2.md'), [
+    '# Clocked storage',
+    'id: u2l1',
+    'recap: A [[Flip-flop]] samples on CLK edges to drive a [[Divider]], unlike a level [[Latch]].',
+    'covers: Sequential clocks',
+    'terms:',
+    '- Flip-flop: Edge-triggered storage element updated on CLK transitions.',
+    '- Latch: Level-sensitive storage element transparent while enabled.',
+    '- Divider: Frequency stage built from `clock_divider` flip-flops.',
+    '',
+    '## learn: From [[Latch]] to [[Flip-flop]] and [[Divider]]',
+    '<p>A [[Latch]] follows its input while enabled, whereas a [[Flip-flop]] samples on a `CLK` edge inside a `clock_divider` [[Divider]] stage.</p>',
+    '',
+    '## mcq',
+    'q: When does a [[Flip-flop]] inside a `clock_divider` [[Divider]] capture a new bit?',
+    'o:',
+    '- [x] On the active `CLK` transition edge rather than steady levels',
+    '- [ ] Throughout the entire high level like a transparent latch',
+    'hint: Compare edge sampling on a [[Flip-flop]] against a [[Latch]].',
+    'why: Edge triggering lets a [[Flip-flop]] step a [[Divider]] once per `CLK` pulse.',
+    '',
+    '## type',
+    'q: How many stable bit states can one [[Flip-flop]] hold between `CLK` edges?',
+    'expect: Whole count of states.',
+    'accept:',
+    '- 2',
+    'hint:',
+    '- A binary cell stores zero or one.',
+    '- Count both binary digits.',
+    'why: One [[Flip-flop]] stores `0` or `1`, giving `2` stable states.',
+    '',
+  ].join('\n'))
+
+  writeFileSync(join(dir, 'lessons/u1.md'), makeU1({ leaky: true }))
+  const leaky = lessons(root, 'build', 'order-course')
+  assert.equal(leaky.code, 0, leaky.out)
+  assert.doesNotMatch(leaky.out, /acronym "(?:ANDY|ORY|BORY)"/, leaky.out)
+  assert.match(leaky.out, /WARN:.*lessons\/u1\.md:.*acronym "CLK" appears in quiz without appearing in a prior learn card or terms:/, leaky.out)
+  assert.match(leaky.out, /WARN:.*lessons\/u1\.md:.*code term "clock_divider" appears in quiz without appearing in a prior learn card or terms:/, leaky.out)
+  assert.match(leaky.out, /WARN:.*lessons\/u1\.md:.*learn card 1:.*glossary term "Flip-flop" is used before lesson u2l1 defines it/, leaky.out)
+  assert.match(leaky.out, /WARN:.*lessons\/u1\.md:.*type card 3:.*glossary term "Latch" is used before lesson u2l1 defines it/, leaky.out)
+
+  const leakyData = pageData(join(dir, 'index.html'))
+  const directCov = analyzeGlossaryCoverage({
+    ...leakyData,
+    TERM_LESSONS: { gate: 'u1l1', 'flip-flop': 'u2l1', latch: 'u2l1', divider: 'u2l1' },
+  })
+  assert.ok(directCov.warnings.some(w => w.kind === 'forward_term_link' && w.lesson === 'u1l1' && w.find === 'Flip-flop'))
+  assert.ok(directCov.warnings.some(w => w.kind === 'forward_term_link' && w.lesson === 'u1l1' && w.find === 'Latch'))
+  assert.ok(directCov.warnings.some(w => w.kind === 'unexplained_acronym' && w.lesson === 'u1l1' && w.find === 'CLK'))
+  assert.ok(directCov.warnings.some(w => w.kind === 'unexplained_code_term' && w.lesson === 'u1l1' && w.find === 'clock_divider'))
+
+  writeFileSync(join(dir, 'lessons/u1.md'), makeU1({ leaky: false }))
+  const clean = lessons(root, 'build', 'order-course')
+  assert.equal(clean.code, 0, clean.out)
+  assert.doesNotMatch(clean.out, /WARN:/, clean.out)
+  const checked = run(root, CHECK, join(dir, 'index.html'))
+  assert.equal(checked.code, 0, checked.out)
+  assert.doesNotMatch(checked.out, /WARN:/, checked.out)
 })
