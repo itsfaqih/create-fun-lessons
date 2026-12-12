@@ -7116,3 +7116,120 @@ test('selfcheck passes bilingual 4-bit toggle + cloze FLIP course at 400px and f
     assert.match(r.report, pattern, `${label} should cite offending location/token:\n${r.report}`)
   }
 })
+
+test('selfcheck fails on low-resting-opacity SVG text and inert custom param controls, and passes when inputs mirror live inside neutral-resting SVGs', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const root = tmp(), dir = join(root, 'gate-clarity')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Gate Clarity',
+    logoHtml: 'Gate <span>Clarity</span>',
+    heading: 'Combinational gate circuits',
+    subtitle: 'Visual clarity selfcheck.',
+    storageKey: 'gate-clarity-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Gates', blurb: 'Live inputs and crisp resting boxes.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Combinational gates | `references/visuals.md` | |\n')
+
+  const writeLesson = ({ mirrorInputs, ghostOpacity }) => {
+    const svg = mirrorInputs
+      ? `<svg viewBox="0 0 320 116" role="img" aria-label="Combinational gate circuit driving AND, NOT, and OR"><g data-id="pin-a"><rect class="box" x="6" y="8" width="54" height="26" rx="6"/><text data-id="txt-a" class="mono" x="33" y="21" dy=".35em" text-anchor="middle">A = 1</text></g><g data-id="pin-b"><rect class="box" x="6" y="42" width="54" height="26" rx="6"/><text data-id="txt-b" class="mono" x="33" y="55" dy=".35em" text-anchor="middle">B = 0</text></g><g data-id="pin-c"><rect class="box" x="6" y="80" width="54" height="26" rx="6"/><text data-id="txt-c" class="mono" x="33" y="93" dy=".35em" text-anchor="middle">C = 1</text></g><path class="edge" data-id="w-a" d="M60 21H86"/><path class="edge" data-id="w-b" d="M60 55H86"/><path class="edge" data-id="w-c" d="M60 93H86"/><g data-id="g-and"${ghostOpacity ? ' style="opacity:0.26"' : ''}><rect class="box" x="88" y="18" width="98" height="36" rx="8"/><text data-id="txt-and" class="mono" x="137" y="36" dy=".35em" text-anchor="middle">AND (1, 0)</text></g><g data-id="g-not"><rect class="box" x="88" y="75" width="98" height="36" rx="8"/><text data-id="txt-not" class="mono" x="137" y="93" dy=".35em" text-anchor="middle">NOT (1)</text></g><path class="edge" data-id="w-p" d="M186 36H212V54"/><path class="edge" data-id="w-q" d="M186 93H212V72"/><g data-id="g-or"><rect class="box" x="214" y="45" width="98" height="36" rx="8"/><text data-id="txt-or" class="mono" x="263" y="63" dy=".35em" text-anchor="middle">OR -&gt; Y = 0</text></g></svg>`
+      : `<svg viewBox="0 0 320 108" role="img" aria-label="Combinational gate circuit without input pins"><g data-id="g-and"${ghostOpacity ? ' style="opacity:0.26"' : ''}><rect class="box" x="20" y="12" width="112" height="34" rx="8"/><text x="76" y="29" dy=".35em" text-anchor="middle">AND (A, B)</text></g><g data-id="g-not"><rect class="box" x="20" y="60" width="112" height="34" rx="8"/><text x="76" y="77" dy=".35em" text-anchor="middle">NOT (C)</text></g><path class="edge" data-id="w-p" d="M132 29H188V44"/><path class="edge" data-id="w-q" d="M132 77H188V62"/><g data-id="g-or"><rect class="box" x="190" y="36" width="110" height="34" rx="8"/><text data-id="txt-or" x="245" y="53" dy=".35em" text-anchor="middle">OR -&gt; Y = 0</text></g></svg>`
+
+    const bindings = mirrorInputs
+      ? [
+          { target: 'pin-a', hi: 'A' },
+          { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" },
+          { target: 'w-a', hi: 'A' },
+          { target: 'pin-b', hi: 'B' },
+          { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" },
+          { target: 'w-b', hi: 'B' },
+          { target: 'pin-c', hi: 'C' },
+          { target: 'txt-c', text: "C ? 'C = 1' : 'C = 0'" },
+          { target: 'w-c', hi: 'C' },
+          { target: 'g-and', hi: 'A && B' },
+          { target: 'txt-and', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+          { target: 'w-p', hi: 'A && B' },
+          { target: 'g-not', hi: '!C' },
+          { target: 'txt-not', text: "C ? 'NOT (1)' : 'NOT (0)'" },
+          { target: 'w-q', hi: '!C' },
+          { target: 'g-or', hi: '(A && B) || !C' },
+          { target: 'txt-or', text: "(A && B) || !C ? 'OR -> Y = 1' : 'OR -> Y = 0'" },
+        ]
+      : [
+          { target: 'g-and', hi: 'A && B' },
+          { target: 'w-p', hi: 'A && B' },
+          { target: 'g-not', hi: '!C' },
+          { target: 'w-q', hi: '!C' },
+          { target: 'g-or', hi: '(A && B) || !C' },
+          { target: 'txt-or', text: "(A && B) || !C ? 'OR -> Y = 1' : 'OR -> Y = 0'" },
+        ]
+
+    writeFileSync(join(dir, 'lessons/u1.md'), [
+      '# Two-stage gate network',
+      'id: u1l1',
+      'recap: A [[logic gate]] network combines `AND`, `NOT`, and `OR` stages.',
+      'covers: Combinational gates',
+      'terms:',
+      '- Logic gate: A circuit stage computing one Boolean output from binary inputs.',
+      '',
+      '## learn: Trace three inputs through [[logic gate]] stages',
+      '<p>Toggle each input to watch signal levels propagate through every [[logic gate]].</p>',
+      '```viz',
+      JSON.stringify({
+        type: 'param',
+        kind: 'custom',
+        caption: 'Toggle `A`, `B`, and `C`.',
+        controls: [
+          { id: 'A', label: 'A', kind: 'toggle', value: 1 },
+          { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+          { id: 'C', label: 'C', kind: 'toggle', value: 1 },
+        ],
+        bindings,
+        output: 'P = {A && B ? 1 : 0}, Q = {!C ? 1 : 0}, Y = {(A && B) || !C ? 1 : 0}',
+      }, null, 2),
+      '---',
+      svg,
+      '```',
+      '',
+      '## mcq',
+      'q: Which input assignment forces `AND (A, B)` to output `1`?',
+      'o:',
+      '- [ ] `A = 1` and `B = 0`',
+      '- [x] `A = 1` and `B = 1`',
+      '- [ ] `A = 0` and `B = 1`',
+      'why: An `AND` [[logic gate]] outputs `1` only when both inputs carry `1`.',
+      '',
+      '## type',
+      'q: When `A = 1`, `B = 0`, and `C = 1`, what output `Y` does this [[logic gate]] network produce?',
+      'expect: A single binary digit.',
+      'accept:',
+      '- 0',
+      'hint:',
+      '- Evaluate `P = A AND B` and `Q = NOT C` first.',
+      '- Combine `P` and `Q` through the final `OR` stage.',
+      'why: `1 AND 0 = 0` and `NOT 1 = 0`, so the final [[logic gate]] computes `0 OR 0 = 0`.',
+      '',
+    ].join('\n'))
+  }
+
+  writeLesson({ mirrorInputs: false, ghostOpacity: true })
+  const built1 = lessons(root, 'build', 'gate-clarity')
+  assert.equal(built1.code, 0, built1.out)
+  const brokenRes = await selfcheck(join(dir, 'index.html'))
+  if (brokenRes.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(brokenRes.report, /^Self-check FAIL:/, brokenRes.report)
+  assert.match(brokenRes.report, /AND \(A, B\).*opacity/i, brokenRes.report)
+  assert.match(brokenRes.report, /param control "A"/i, brokenRes.report)
+  assert.ok(brokenRes.desktop.some(m => /AND \(A, B\).*opacity/i.test(m)), JSON.stringify(brokenRes.desktop))
+  assert.ok(brokenRes.desktop.some(m => /param control "A"/i.test(m)), JSON.stringify(brokenRes.desktop))
+
+  writeLesson({ mirrorInputs: true, ghostOpacity: false })
+  const built2 = lessons(root, 'build', 'gate-clarity')
+  assert.equal(built2.code, 0, built2.out)
+  const cleanRes = await selfcheck(join(dir, 'index.html'))
+  assert.match(cleanRes.report, /^Self-check PASS\b/, cleanRes.report)
+  assert.deepEqual(cleanRes.desktop, [])
+})

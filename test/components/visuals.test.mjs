@@ -483,4 +483,177 @@ describe('visual components and animations', () => {
     lineViz.click('[data-ctrl-id="dbl"]')
     expect(lineViz.q('.viz-out').textContent).toBe('Double=on, peak=16, next=32')
   })
+
+  test('diagram clarity guardrails keep recessed opacity legible, style .viz .hi .box groups, and flag low-opacity SVG labels and inert param controls', async () => {
+    const stepViz = await mountViz(
+      {
+        type: 'step',
+        svg: `<svg viewBox="0 0 320 68" role="img" aria-label="Spotlight vs recessed stage">
+  <g data-id="active"><rect class="box" x="12" y="14" width="110" height="36" rx="8"/><text x="67" y="32" dy=".35em" text-anchor="middle">Active</text></g>
+  <path class="edge" d="M122 32H194"/>
+  <g data-id="recessed"><rect class="box" x="196" y="14" width="110" height="36" rx="8"/><text x="251" y="32" dy=".35em" text-anchor="middle">Recessed</text></g>
+</svg>`,
+        steps: [
+          { hi: ['active'], dim: ['recessed'], note: 'Focus active stage while recessed stage stays legible.' },
+          { done: ['active'], hi: ['recessed'], note: 'Advance focus to second stage.' },
+        ],
+      },
+      { reducedMotion: true }
+    )
+    const dimOpacity = parseFloat(stepViz.win.getComputedStyle(stepViz.q('g[data-id="recessed"]')).opacity)
+    expect(dimOpacity).toBeCloseTo(0.58, 2)
+    expect(stepViz.auditLayout()).toEqual([])
+    await stepViz.unmount()
+
+    const arithViz = await mountViz(
+      {
+        type: 'arithmetic',
+        op: '-',
+        borrows: ['4', '12'],
+        crossed: [0, 1],
+        operands: ['52', '17'],
+        result: '35',
+        steps: [
+          { col: 0, note: 'Borrow 1 ten.' },
+          { col: 1, note: 'Subtract tens.' },
+        ],
+      },
+      { reducedMotion: true }
+    )
+    const crossedOpacity = parseFloat(arithViz.win.getComputedStyle(arithViz.q('.arith-digit.is-crossed')).opacity)
+    expect(crossedOpacity).toBeCloseTo(0.55, 2)
+    expect(arithViz.auditLayout()).toEqual([])
+    await arithViz.unmount()
+
+    const segViz = await mountViz(
+      `<figure class="viz"><svg viewBox="0 0 320 64" role="img" aria-label="Seven-segment group highlight">
+  <g id="g-sa"><rect class="box" x="16" y="14" width="84" height="34" rx="7"/><text x="58" y="31" dy=".35em" text-anchor="middle">seg a</text></g>
+  <g id="g-sb"><rect class="box" x="118" y="14" width="84" height="34" rx="7"/><text x="160" y="31" dy=".35em" text-anchor="middle">seg b</text></g>
+  <g class="is-hi" id="g-ref"><rect class="box" x="220" y="14" width="84" height="34" rx="7"/><text x="262" y="31" dy=".35em" text-anchor="middle">ref</text></g>
+</svg></figure>`,
+      { reducedMotion: true }
+    )
+    segViz.q('#g-sa').classList.add('hi')
+    const saStyle = segViz.win.getComputedStyle(segViz.q('#g-sa .box'))
+    const sbStyle = segViz.win.getComputedStyle(segViz.q('#g-sb .box'))
+    const refStyle = segViz.win.getComputedStyle(segViz.q('#g-ref .box'))
+    expect(saStyle.stroke).toBe(refStyle.stroke)
+    expect(saStyle.fill).toBe(refStyle.fill)
+    expect(saStyle.stroke).not.toBe(sbStyle.stroke)
+    await segViz.unmount()
+
+    const entranceViz = await mountViz(
+      `<figure class="viz"><svg viewBox="0 0 320 64" role="img" aria-label="Panel entrance and ghost label check">
+  <g id="g-normal"><rect class="box" x="16" y="14" width="88" height="34" rx="7"/><text x="60" y="31" dy=".35em" text-anchor="middle">Crisp</text></g>
+  <g id="g-gone" class="viz-hit is-gone"><rect class="box" x="116" y="14" width="88" height="34" rx="7"/><text x="160" y="31" dy=".35em" text-anchor="middle">Eliminated</text></g>
+  <g class="viz-fx"><text x="260" y="20" style="opacity:0.1">FX</text></g>
+</svg></figure>`,
+      { reducedMotion: false }
+    )
+    expect(entranceViz.cfl.auditSvgs(entranceViz.app)).toEqual([])
+
+    const styleEl = entranceViz.doc.createElement('style')
+    styleEl.textContent = '.viz .ghost-fade { opacity: 0.26; }'
+    entranceViz.doc.head.append(styleEl)
+    entranceViz.q('#g-normal').classList.add('ghost-fade')
+    const ghostIssues = entranceViz.cfl.auditSvgs(entranceViz.app)
+    expect(ghostIssues.some(m => m.includes('Crisp') && /opacity/i.test(m))).toBe(true)
+    await entranceViz.unmount()
+
+    const brokenGateSvg = `<svg viewBox="0 0 320 108" role="img" aria-label="Gate circuit without live input nodes">
+  <g data-id="g-and"><rect class="box" x="20" y="12" width="112" height="34" rx="8"/><text x="76" y="29" dy=".35em" text-anchor="middle">AND (A, B)</text></g>
+  <g data-id="g-not"><rect class="box" x="20" y="60" width="112" height="34" rx="8"/><text x="76" y="77" dy=".35em" text-anchor="middle">NOT (C)</text></g>
+  <path class="edge" data-id="w-p" d="M132 29H188V44"/>
+  <path class="edge" data-id="w-q" d="M132 77H188V62"/>
+  <g data-id="g-or"><rect class="box" x="190" y="36" width="110" height="34" rx="8"/><text data-id="t-or" x="245" y="53" dy=".35em" text-anchor="middle">OR -> Y=0</text></g>
+  <g data-id="g-hid" class="is-hidden"><text data-id="t-hid" x="10" y="102">1</text></g>
+</svg>`
+    const brokenCircuit = await mountViz({
+      type: 'param',
+      kind: 'custom',
+      svg: brokenGateSvg,
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 1 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+        { id: 'C', label: 'C', kind: 'toggle', value: 1 },
+      ],
+      bindings: [
+        { target: 'g-and', hi: 'A && B' },
+        { target: 'w-p', hi: 'A && B' },
+        { target: 'g-not', hi: '!C' },
+        { target: 'w-q', hi: '!C' },
+        { target: 'g-or', hi: '(A && B) || !C' },
+        { target: 't-or', text: "(A && B) || !C ? 'OR -> Y=1' : 'OR -> Y=0'" },
+        { target: 't-hid', text: 'A' },
+      ],
+      output: 'P={A && B ? 1 : 0}, Q={!C ? 1 : 0}, Y={(A && B) || !C ? 1 : 0}',
+    })
+    const probeFailures = []
+    brokenCircuit.win.probeVizRoot(
+      brokenCircuit.panel,
+      'u1l1 card 1',
+      () => {},
+      null,
+      (at, msg) => probeFailures.push(`${at}: ${msg}`)
+    )
+    expect(probeFailures.some(m => m.includes('"A"'))).toBe(true)
+    expect(probeFailures.some(m => m.includes('"B"'))).toBe(false)
+    expect(probeFailures.some(m => m.includes('"C"'))).toBe(false)
+    await brokenCircuit.unmount()
+
+    const mirroredGateSvg = `<svg viewBox="0 0 320 116" role="img" aria-label="Gate circuit with live input pins">
+  <g data-id="pin-a"><rect class="box" x="6" y="8" width="54" height="26" rx="6"/><text data-id="txt-a" class="mono" x="33" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="6" y="42" width="54" height="26" rx="6"/><text data-id="txt-b" class="mono" x="33" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <g data-id="pin-c"><rect class="box" x="6" y="80" width="54" height="26" rx="6"/><text data-id="txt-c" class="mono" x="33" y="93" dy=".35em" text-anchor="middle">C = 1</text></g>
+  <path class="edge" data-id="w-a" d="M60 21H86"/>
+  <path class="edge" data-id="w-b" d="M60 55H86"/>
+  <path class="edge" data-id="w-c" d="M60 93H86"/>
+  <g data-id="g-and"><rect class="box" x="88" y="18" width="98" height="36" rx="8"/><text data-id="txt-and" class="mono" x="137" y="36" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <g data-id="g-not"><rect class="box" x="88" y="75" width="98" height="36" rx="8"/><text data-id="txt-not" class="mono" x="137" y="93" dy=".35em" text-anchor="middle">NOT (1)</text></g>
+  <path class="edge" data-id="w-p" d="M186 36H212V54"/>
+  <path class="edge" data-id="w-q" d="M186 93H212V72"/>
+  <g data-id="g-or"><rect class="box" x="214" y="45" width="98" height="36" rx="8"/><text data-id="txt-or" class="mono" x="263" y="63" dy=".35em" text-anchor="middle">OR -> Y = 0</text></g>
+</svg>`
+    const mirroredCircuit = await mountViz({
+      type: 'param',
+      kind: 'custom',
+      svg: mirroredGateSvg,
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 1 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+        { id: 'C', label: 'C', kind: 'toggle', value: 1 },
+      ],
+      bindings: [
+        { target: 'pin-a', hi: 'A' },
+        { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" },
+        { target: 'w-a', hi: 'A' },
+        { target: 'pin-b', hi: 'B' },
+        { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" },
+        { target: 'w-b', hi: 'B' },
+        { target: 'pin-c', hi: 'C' },
+        { target: 'txt-c', text: "C ? 'C = 1' : 'C = 0'" },
+        { target: 'w-c', hi: 'C' },
+        { target: 'g-and', hi: 'A && B' },
+        { target: 'txt-and', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+        { target: 'w-p', hi: 'A && B' },
+        { target: 'g-not', hi: '!C' },
+        { target: 'txt-not', text: "C ? 'NOT (1)' : 'NOT (0)'" },
+        { target: 'w-q', hi: '!C' },
+        { target: 'g-or', hi: '(A && B) || !C' },
+        { target: 'txt-or', text: "(A && B) || !C ? 'OR -> Y = 1' : 'OR -> Y = 0'" },
+      ],
+      output: 'P={A && B ? 1 : 0}, Q={!C ? 1 : 0}, Y={(A && B) || !C ? 1 : 0}',
+    })
+    const mirroredFailures = []
+    mirroredCircuit.win.probeVizRoot(
+      mirroredCircuit.panel,
+      'u1l1 card 1',
+      () => {},
+      null,
+      (at, msg) => mirroredFailures.push(`${at}: ${msg}`)
+    )
+    expect(mirroredFailures).toEqual([])
+    expect(mirroredCircuit.auditLayout()).toEqual([])
+    await mirroredCircuit.unmount()
+  })
 })
