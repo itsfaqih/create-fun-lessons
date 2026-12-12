@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
-import { ANIM_PRESETS, CODE_COLUMNS, validateCourse } from '../skills/create-fun-lessons/scripts/schema.mjs'
+import { ANIM_PRESETS, CODE_COLUMNS, validateCourse, validateLesson } from '../skills/create-fun-lessons/scripts/schema.mjs'
 import { UI_EN, UI_ID, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
@@ -7428,4 +7428,165 @@ test('selfcheck fails with box-too-close on cramped connected SVG nodes and pass
   const cleanRes = await selfcheck(join(dir, 'index.html'))
   assert.match(cleanRes.report, /^Self-check PASS\b/, cleanRes.report)
   assert.deepEqual(cleanRes.desktop, [])
+})
+
+test('viz-cards HTML stages compile, round-trip through init --from, validate schema/i18n parity, and pass 400px/1280px selfcheck', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const cardsStage = isId => `<div class="viz-cards">
+  <div class="viz-card" data-id="c3"><span class="viz-card-k">${isId ? 'Bobot 8' : 'MSB (8)'}</span><span class="viz-card-v mono" data-id="v3">1</span><small>2^3</small></div>
+  <div class="viz-card" data-id="c2"><span class="viz-card-k">${isId ? 'Bobot 4' : 'Weight 4'}</span><span class="viz-card-v mono" data-id="v2">0</span><small>2^2</small></div>
+  <div class="viz-card" data-id="c1"><span class="viz-card-k">${isId ? 'Bobot 2' : 'Weight 2'}</span><span class="viz-card-v mono" data-id="v1">1</span><small>2^1</small></div>
+  <div class="viz-card" data-id="c0"><span class="viz-card-k">${isId ? 'Bobot 1' : 'LSB (1)'}</span><span class="viz-card-v mono" data-id="v0">0</span><small>2^0</small></div>
+</div>`
+
+  const badTargetSpan = validateLesson({
+    id: 'l1',
+    title: 'Cards',
+    recap: 'Recap.',
+    cards: [
+      { t: 'learn', h: 'One', body: '<p>Intro.</p>' },
+      { t: 'learn', h: 'Two', body: '<p>More.</p>' },
+      {
+        t: 'hotspot',
+        q: '<p>Tap one.</p><figure class="viz"><div class="viz-cards"><div class="viz-card" data-id="c1"><span class="viz-card-v" data-id="inner">A</span></div><div class="viz-card" data-id="c2"><span class="viz-card-v">B</span></div></div></figure>',
+        targets: ['inner: Inner span', 'c2: Card B'],
+        a: [1],
+        hint: 'Pick B.',
+        why: 'Targets must be .viz-card items.',
+      },
+    ],
+  })
+  assert.match(badTargetSpan.map(p => p.msg).join('\n'), /viz-card/)
+
+  const badAnimOnCards = validateLesson({
+    id: 'l1',
+    title: 'Cards',
+    recap: 'Recap.',
+    cards: [
+      { t: 'learn', h: 'Anim', body: '<figure class="viz" data-anim="cells"><div class="viz-cards"><div class="viz-card">1</div></div></figure>' },
+      { t: 'learn', h: 'Two', body: '<p>More.</p>' },
+      { t: 'mcq', q: 'Pick?', o: ['A', 'B', 'C'], a: 0, why: 'A.' },
+    ],
+  })
+  assert.match(badAnimOnCards.map(p => p.msg).join('\n'), /requires an inline <svg>/)
+
+  const root = tmp(), dir = join(root, 'cards-course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  mkdirSync(join(dir, 'locales/id/lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Place Weights',
+    logoHtml: 'Place <span>Weights</span>',
+    heading: 'Un-wired bit cards',
+    subtitle: 'Responsive CSS-wrapping .viz-cards stages.',
+    storageKey: 'viz-cards-stage-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'en',
+      locales: [
+        { code: 'en', label: 'English', short: 'EN' },
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+      ],
+    },
+    units: [{ id: 'u1', title: 'Bits', blurb: 'Weights.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'locales/id/course.json'), JSON.stringify({
+    title: 'Bobot Bit',
+    logoHtml: 'Bobot <span>Bit</span>',
+    heading: 'Kartu bit fleksibel',
+    subtitle: 'Tahap HTML .viz-cards responsif.',
+    units: { u1: { title: 'Bit', blurb: 'Bobot.' } },
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Bit cards | `references/visuals.md` | |\n')
+
+  const makeUnitMd = isId => [
+    isId ? '# Kartu bobot bit' : '# Bit weight cards',
+    'id: u1l1',
+    isId ? 'recap: Empat kartu [[nibble]] membungkus rapi.' : 'recap: Four [[nibble]] cards wrap cleanly.',
+    ...(isId ? [] : ['covers: Bit cards']),
+    'terms:',
+    isId ? '- Nibble: Empat digit biner dalam satu kelompok.' : '- Nibble: A group of four binary digits.',
+    '',
+    isId ? '## learn: Sakelar [[nibble]] langsung' : '## learn: Live [[nibble]] switches',
+    isId ? '<p>Ubah keempat sakelar [[nibble]] di bawah.</p>' : '<p>Toggle the four [[nibble]] switches below.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      controls: [
+        { id: 'b3', label: isId ? 'Bobot 8' : 'MSB (8)', kind: 'toggle', value: 1 },
+        { id: 'b2', label: isId ? 'Bobot 4' : 'Weight 4', kind: 'toggle', value: 0 },
+        { id: 'b1', label: isId ? 'Bobot 2' : 'Weight 2', kind: 'toggle', value: 1 },
+        { id: 'b0', label: isId ? 'Bobot 1' : 'LSB (1)', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'c3', hi: 'b3' }, { target: 'v3', text: 'b3' },
+        { target: 'c2', hi: 'b2' }, { target: 'v2', text: 'b2' },
+        { target: 'c1', hi: 'b1' }, { target: 'v1', text: 'b1' },
+        { target: 'c0', hi: 'b0' }, { target: 'v0', text: 'b0' },
+      ],
+      output: isId ? 'Nilai = {b3 * 8 + b2 * 4 + b1 * 2 + b0}' : 'Value = {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
+    }, null, 2),
+    '---',
+    cardsStage(isId),
+    '```',
+    '',
+    isId ? '## learn: Periksa dan bandingkan [[nibble]]' : '## learn: Inspect and switch [[nibble]] modes',
+    isId ? '<p>Ketuk kartu [[nibble]] atau ganti tab tanda.</p>' : '<p>Tap any [[nibble]] card or switch sign modes.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'inspect',
+      initial: 'c3',
+      items: {
+        c3: { title: isId ? 'Bit paling kiri' : 'Most significant bit', detail: isId ? 'Bernilai `8` pada [[nibble]].' : 'Carries `8` in a [[nibble]].', related: ['c2'] },
+        c0: { title: isId ? 'Bit paling kanan' : 'Least significant bit', detail: isId ? 'Bernilai `1` pada [[nibble]].' : 'Carries `1` in a [[nibble]].' },
+      },
+    }, null, 2),
+    '---',
+    cardsStage(isId),
+    '```',
+    '```viz',
+    JSON.stringify({
+      type: 'switch',
+      views: [
+        { label: isId ? 'Tak bertanda' : 'Unsigned', note: isId ? 'MSB menambah `+8`.' : 'MSB adds `+8`.', hi: ['c3'], text: { v3: '+8' } },
+        { label: isId ? 'Komplemen 2' : 'Signed', note: isId ? 'MSB mengurangi `-8`.' : 'MSB subtracts `-8`.', hi: ['c3'], text: { v3: '-8' } },
+      ],
+    }, null, 2),
+    '---',
+    cardsStage(isId),
+    '```',
+    '',
+    '## hotspot',
+    isId
+      ? 'q: Pilih kartu [[nibble]] yang mewakili `2^2`.\n<figure class="viz">' + cardsStage(true).replace(/\n/g, '') + '</figure>'
+      : 'q: Pick the [[nibble]] card representing `2^2`.\n<figure class="viz">' + cardsStage(false).replace(/\n/g, '') + '</figure>',
+    'targets:',
+    isId ? '- [ ] c3: Bobot 8' : '- [ ] c3: MSB (8)',
+    isId ? '- [x] c2: Bobot 4' : '- [x] c2: Weight 4',
+    isId ? '- [ ] c1: Bobot 2' : '- [ ] c1: Weight 2',
+    isId ? '- [ ] c0: Bobot 1' : '- [ ] c0: LSB (1)',
+    isId ? 'why: `2^2 = 4` berada pada kartu kedua dalam [[nibble]].' : 'why: `2^2 = 4` sits on the second card in the [[nibble]].',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u1.md'), makeUnitMd(false))
+  writeFileSync(join(dir, 'locales/id/lessons/u1.md'), makeUnitMd(true))
+
+  const built = lessons(root, 'build', 'cards-course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /WARN:/, built.out)
+
+  const sc = await selfcheck(join(dir, 'index.html'))
+  if (sc.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(sc.report, /^Self-check PASS\b/, sc.report)
+  assert.deepEqual(sc.desktop, [])
+
+  const reinit = join(root, 'reimported')
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const imported = lessons(root, 'init', 'reimported', '--from', join(dir, 'index.html'))
+  assert.equal(imported.code, 0, imported.out)
+  assert.match(read(reinit, 'lessons/u1.md'), /class="viz-cards"/)
+  const rebuilt = lessons(root, 'build', 'reimported')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
 })

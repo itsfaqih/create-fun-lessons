@@ -1023,29 +1023,64 @@ describe('visual components and animations', () => {
     expect(inspectViz.q('.viz-reset').hidden).toBe(false)
     await inspectViz.unmount()
 
-    const barsPan = await mountViz(
-      {
-        type: 'param',
-        kind: 'bars',
-        max: 100,
-        unit: 'ms',
-        bars: [{ label: 'Latency', expr: 'x', hi: '1' }],
-        controls: [{ id: 'x', label: 'x', kind: 'stepper', min: 10, max: 40, step: 10, value: 20 }],
-      },
+    const barsNoPan = await mountViz({
+      type: 'param',
+      kind: 'bars',
+      max: 100,
+      unit: 'ms',
+      bars: [{ label: 'Latency', expr: 'x', hi: '1' }],
+      controls: [{ id: 'x', label: 'x', kind: 'stepper', min: 10, max: 40, step: 10, value: 20 }],
+    })
+    expect(barsNoPan.svg.classList.contains('is-draggable')).toBe(false)
+    expect(barsNoPan.q('.viz-reset')).toBeNull()
+    const barsVb0 = barsNoPan.svg.getAttribute('viewBox')
+    dragBy(barsNoPan.win, barsNoPan.svg, 28, 12)
+    expect(barsNoPan.svg.getAttribute('viewBox')).toBe(barsVb0)
+    await barsNoPan.unmount()
+
+    const optInPan = await mountViz(
+      `<figure class="viz" data-draggable="true"><svg viewBox="0 0 320 64" role="img" aria-label="Opt-in pannable box row">
+  <rect class="box" x="16" y="14" width="60" height="36" rx="6"/><text class="mono" x="46" y="32" dy=".35em" text-anchor="middle">8</text>
+  <rect class="box" x="92" y="14" width="60" height="36" rx="6"/><text class="mono" x="122" y="32" dy=".35em" text-anchor="middle">4</text>
+</svg></figure>`,
       { i18n: i18nId }
     )
-    const vb0 = barsPan.svg.getAttribute('viewBox')
-    dragBy(barsPan.win, barsPan.svg, 28, 12)
-    expect(barsPan.svg.getAttribute('viewBox')).not.toBe(vb0)
-    const idReset = barsPan.q('.viz-reset')
+    expect(optInPan.svg.classList.contains('is-draggable')).toBe(true)
+    const vb0 = optInPan.svg.getAttribute('viewBox')
+    dragBy(optInPan.win, optInPan.svg, 28, 12)
+    expect(optInPan.svg.getAttribute('viewBox')).not.toBe(vb0)
+    const idReset = optInPan.q('.viz-reset')
     expect(idReset.getAttribute('aria-label') || idReset.textContent).toContain('Reset posisi')
-    barsPan.click(idReset)
-    expect(barsPan.svg.getAttribute('viewBox')).toBe(vb0)
-    barsPan.click('[data-ctrl-id="x"] [data-step="1"]')
-    const vb1 = barsPan.svg.getAttribute('viewBox')
-    dragBy(barsPan.win, barsPan.svg, -24, -10)
-    expect(barsPan.svg.getAttribute('viewBox')).not.toBe(vb1)
-    await barsPan.unmount()
+    optInPan.click(idReset)
+    expect(optInPan.svg.getAttribute('viewBox')).toBe(vb0)
+    await optInPan.unmount()
+
+    const optOutGraph = await mountViz(`<figure class="viz" data-draggable="false"><svg viewBox="0 0 320 68" role="img" aria-label="Opt-out connected graph">
+  <g data-id="a"><rect class="box" x="16" y="16" width="100" height="36" rx="8"/><text x="66" y="34" dy=".35em" text-anchor="middle">A</text></g>
+  <path class="edge" d="M116 34H202"/>
+  <g data-id="b"><rect class="box" x="204" y="16" width="100" height="36" rx="8"/><text x="254" y="34" dy=".35em" text-anchor="middle">B</text></g>
+</svg></figure>`)
+    expect(optOutGraph.svg.classList.contains('is-draggable')).toBe(false)
+    expect(optOutGraph.q('.viz-reset')).toBeNull()
+    const optOutVb = optOutGraph.svg.getAttribute('viewBox')
+    dragBy(optOutGraph.win, optOutGraph.q('[data-id="a"]'), 24, 14)
+    expect(optOutGraph.q('[data-id="a"]').getAttribute('transform') || '').toBe('')
+    dragBy(optOutGraph.win, optOutGraph.svg, 24, 14)
+    expect(optOutGraph.svg.getAttribute('viewBox')).toBe(optOutVb)
+    await optOutGraph.unmount()
+
+    const edgelessRow = await mountViz(`<figure class="viz"><svg viewBox="0 0 320 64" role="img" aria-label="Un-wired 4-bit row">
+  <rect class="box" x="16" y="14" width="60" height="36" rx="6"/><text class="mono" x="46" y="32" dy=".35em" text-anchor="middle">8</text>
+  <rect class="box" x="92" y="14" width="60" height="36" rx="6"/><text class="mono" x="122" y="32" dy=".35em" text-anchor="middle">4</text>
+  <rect class="box" x="168" y="14" width="60" height="36" rx="6"/><text class="mono" x="198" y="32" dy=".35em" text-anchor="middle">2</text>
+  <rect class="box" x="244" y="14" width="60" height="36" rx="6"/><text class="mono" x="274" y="32" dy=".35em" text-anchor="middle">1</text>
+</svg></figure>`)
+    expect(edgelessRow.svg.classList.contains('is-draggable')).toBe(false)
+    expect(edgelessRow.q('.viz-reset')).toBeNull()
+    const edgelessVb = edgelessRow.svg.getAttribute('viewBox')
+    dragBy(edgelessRow.win, edgelessRow.svg, 24, 14)
+    expect(edgelessRow.svg.getAttribute('viewBox')).toBe(edgelessVb)
+    await edgelessRow.unmount()
 
     const hotspotCard = await mountCard({
       t: 'hotspot',
@@ -1058,6 +1093,8 @@ describe('visual components and animations', () => {
       a: [1],
       why: 'Stage B is active.',
     })
+    expect(hotspotCard.q('.panel svg').classList.contains('is-draggable')).toBe(false)
+    expect(hotspotCard.q('.viz-reset')).toBeNull()
     const hsTarget = hotspotCard.q('[data-id="b"]')
     expect(hsTarget.hasAttribute('data-viz-node')).toBe(false)
     dragBy(hotspotCard.win, hsTarget, 24, 16, { emitClick: true })
@@ -1076,7 +1113,7 @@ describe('visual components and animations', () => {
     expect(uturnD).toMatch(/^M110 [\d.]+H72V23H108$/)
     await uturnViz.unmount()
 
-    const arithPan = await mountViz({
+    const arithNoPan = await mountViz({
       type: 'arithmetic',
       op: '+',
       carries: '1 ',
@@ -1087,16 +1124,27 @@ describe('visual components and animations', () => {
         { col: 1, note: 'Tens column.' },
       ],
     })
-    const arithOrigVb = arithPan.svg.getAttribute('viewBox')
-    dragBy(arithPan.win, arithPan.svg, 24, 14)
-    const arithPannedVb = arithPan.svg.getAttribute('viewBox')
-    expect(arithPannedVb).not.toBe(arithOrigVb)
-    arithPan.click('[data-act="next"]')
-    expect(arithPan.svg.getAttribute('viewBox')).toBe(arithPannedVb)
-    expect(arithPan.q('.viz-reset').hidden).toBe(false)
-    arithPan.click('.viz-reset')
-    expect(arithPan.svg.getAttribute('viewBox')).toBe(arithOrigVb)
-    await arithPan.unmount()
+    expect(arithNoPan.svg.classList.contains('is-draggable')).toBe(false)
+    expect(arithNoPan.q('.viz-reset')).toBeNull()
+    const arithOrigVb = arithNoPan.svg.getAttribute('viewBox')
+    dragBy(arithNoPan.win, arithNoPan.svg, 24, 14)
+    expect(arithNoPan.svg.getAttribute('viewBox')).toBe(arithOrigVb)
+    await arithNoPan.unmount()
+
+    const logicNoPan = await mountPlayground({
+      kind: 'logic',
+      inputs: ['A', 'B'],
+      outputs: ['Y'],
+      gates: ['AND'],
+      initial: { values: { A: 1, B: 0 }, gates: [{ id: 'g1', type: 'AND', inputs: ['A', 'B'] }], outputs: { Y: 'g1' } },
+    })
+    const logicSvg = logicNoPan.q('.viz-stage svg')
+    expect(logicSvg.classList.contains('is-draggable')).toBe(false)
+    expect(logicNoPan.q('.viz-reset')).toBeNull()
+    const logicVb = logicSvg.getAttribute('viewBox')
+    dragBy(logicNoPan.win, logicSvg, 24, 14)
+    expect(logicSvg.getAttribute('viewBox')).toBe(logicVb)
+    await logicNoPan.unmount()
   })
 
   test('structures .viz-ctrls as edge-aligned 1- or 2-column grids, raises default SVG max-width to 520px, and flags box-too-close diagrams', async () => {
@@ -1303,5 +1351,130 @@ describe('visual components and animations', () => {
     expect(Math.round(fRects[1].left)).toBe(Math.round(fRects[2].left))
     expect(Math.round(fRects[0].width)).toBe(Math.round(fRects[2].width))
     await formulaThree.unmount()
+  })
+
+  test('viz-cards CSS-wrapping HTML stage wraps cleanly across 320px/400px/desktop and drives static, step, param, inspect, switch, and hotspot interactions', async () => {
+    const bitCardsHtml = `<div class="viz-cards">
+  <div class="viz-card hi" data-id="c3"><span class="viz-card-k">MSB (8)</span><span class="viz-card-v mono" data-id="v3">1</span><small>2^3 = 8</small></div>
+  <div class="viz-card" data-id="c2"><span class="viz-card-k">Weight 4</span><span class="viz-card-v mono" data-id="v2">0</span><small>2^2 = 4</small></div>
+  <div class="viz-card hi" data-id="c1"><span class="viz-card-k">Weight 2</span><strong class="mono" data-id="v1">1</strong><small>2^1 = 2</small></div>
+  <div class="viz-card" data-id="c0"><span class="viz-card-k">LSB (1)</span><strong data-id="v0">0</strong><small>2^0 = 1</small></div>
+</div>`
+
+    const staticCards = await mountViz(`<figure class="viz">${bitCardsHtml}<figcaption>4-bit place weights</figcaption></figure>`, {
+      viewport: { width: 320, height: 640 },
+    })
+    expect(staticCards.win.getComputedStyle(staticCards.q('.viz-cards')).display).toBe('flex')
+    expect(staticCards.win.getComputedStyle(staticCards.q('.viz-cards')).flexWrap).toBe('wrap')
+    expect(staticCards.win.getComputedStyle(staticCards.q('[data-id="v3"]')).fontFamily).toContain('Geist Mono')
+    expect(staticCards.win.getComputedStyle(staticCards.q('[data-id="v3"]')).fontWeight).toBe('600')
+    const narrowRects = staticCards.qa('.viz-card').map(el => el.getBoundingClientRect())
+    expect(narrowRects[2].top).toBeGreaterThan(narrowRects[0].bottom)
+    expect(staticCards.auditLayout()).toEqual([])
+    expect(staticCards.q('.viz-reset')).toBeNull()
+
+    staticCards.setViewport(VIEWPORTS.mobile)
+    await staticCards.waitForFrame(2)
+    expect(staticCards.auditLayout()).toEqual([])
+
+    staticCards.setViewport(VIEWPORTS.desktop)
+    await staticCards.waitForFrame(2)
+    const wideRects = staticCards.qa('.viz-card').map(el => el.getBoundingClientRect())
+    expect(Math.round(wideRects[0].top)).toBe(Math.round(wideRects[3].top))
+    expect(staticCards.auditLayout()).toEqual([])
+    await staticCards.unmount()
+
+    const paramCardsHtml = `<figure class="viz viz-ix" data-viz="param" data-spec='${JSON.stringify({
+      kind: 'custom',
+      controls: [
+        { id: 'b3', label: 'MSB (8)', kind: 'toggle', value: 1 },
+        { id: 'b2', label: 'Weight 4', kind: 'toggle', value: 0 },
+        { id: 'b1', label: 'Weight 2', kind: 'toggle', value: 1 },
+        { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'c3', hi: 'b3' }, { target: 'v3', text: 'b3' },
+        { target: 'c2', hi: 'b2' }, { target: 'v2', text: 'b2' },
+        { target: 'c1', hi: 'b1' }, { target: 'v1', text: 'b1' },
+        { target: 'c0', hi: 'b0' }, { target: 'v0', text: 'b0' },
+      ],
+      output: 'Decimal = {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
+    })}'>${bitCardsHtml.replace(/ hi/g, '')}</figure>`
+    const paramCards = await mountViz(paramCardsHtml)
+    expect(paramCards.q('.viz-stage svg')).toBeNull()
+    expect(paramCards.q('.viz-stage .viz-cards')).not.toBeNull()
+    expect(paramCards.q('[data-id="c3"]').classList.contains('is-hi')).toBe(true)
+    expect(paramCards.q('[data-id="c2"]').classList.contains('is-hi')).toBe(false)
+    paramCards.click('[data-ctrl-id="b2"]')
+    expect(paramCards.q('[data-id="c2"]').classList.contains('is-hi')).toBe(true)
+    expect(paramCards.q('[data-id="v2"]').textContent).toBe('1')
+    expect(paramCards.q('.viz-out').textContent).toBe('Decimal = 14')
+    expect(paramCards.errors).toEqual([])
+    await paramCards.unmount()
+
+    const inspectCards = await mountViz(`<figure class="viz viz-ix" data-viz="inspect" data-spec='${JSON.stringify({
+      initial: 'c3',
+      items: {
+        c3: { title: 'MSB (8)', detail: 'Carries weight 8.', related: ['c2'] },
+        c2: { title: 'Weight 4', detail: 'Carries weight 4.' },
+      },
+    })}'><div class="viz-cards">
+      <div class="viz-card" data-id="c3"><span class="viz-card-k">Bit 3</span><span class="viz-card-v">MSB</span></div>
+      <div class="viz-card" data-id="c2"><span class="viz-card-k">Bit 2</span><span class="viz-card-v">Next</span></div>
+    </div></figure>`)
+    expect(inspectCards.q('[data-id="c3"]').classList.contains('is-hi')).toBe(true)
+    expect(inspectCards.q('[data-id="c2"]').classList.contains('is-rel')).toBe(true)
+    inspectCards.click('[data-id="c2"]')
+    expect(inspectCards.q('[data-id="c2"]').classList.contains('is-hi')).toBe(true)
+    expect(inspectCards.q('.viz-note').textContent).toContain('Carries weight 4.')
+    await inspectCards.unmount()
+
+    const switchStepCards = await mountViz([
+      `<figure class="viz viz-ix" id="sw-cards" data-viz="switch" data-spec='${JSON.stringify({
+        views: [
+          { label: 'Unsigned', note: 'MSB adds +8.', hi: ['msb'], text: { w: '+8' } },
+          { label: 'Signed', note: 'MSB subtracts 8.', hi: ['msb'], text: { w: '-8' } },
+        ],
+      })}'><div class="viz-cards"><div class="viz-card" data-id="msb"><span class="viz-card-k">MSB</span><span class="viz-card-v mono" data-id="w">+8</span></div><div class="viz-card" data-id="lsb"><span class="viz-card-k">LSB</span><span class="viz-card-v mono">+1</span></div></div></figure>`,
+      `<figure class="viz viz-ix" id="st-cards" data-viz="step" data-spec='${JSON.stringify({
+        steps: [
+          { note: 'Inspect MSB.', hi: ['s1'], dim: ['s2'] },
+          { note: 'Inspect LSB.', done: ['s1'], hi: ['s2'], text: { sv2: 'done' } },
+        ],
+      })}'><div class="viz-cards"><div class="viz-card" data-id="s1"><span class="viz-card-v">MSB</span></div><div class="viz-card" data-id="s2"><span class="viz-card-v" data-id="sv2">LSB</span></div></div></figure>`,
+    ].join('\n'))
+    switchStepCards.click('#sw-cards .viz-tab[data-vi="1"]')
+    expect(switchStepCards.q('#sw-cards [data-id="w"]').textContent).toBe('-8')
+    switchStepCards.click('#st-cards [data-act="next"]')
+    expect(switchStepCards.q('#st-cards [data-id="s1"]').classList.contains('is-done')).toBe(true)
+    expect(switchStepCards.q('#st-cards [data-id="s2"]').classList.contains('is-hi')).toBe(true)
+    expect(switchStepCards.q('#st-cards [data-id="sv2"]').textContent).toBe('done')
+    await switchStepCards.unmount()
+
+    const hsCards = await mountCard({
+      t: 'hotspot',
+      q: `<p>Pick the active bit card.</p><figure class="viz"><div class="viz-cards">
+  <div class="viz-card" data-id="b8"><span class="viz-card-k">Bit 3</span><span class="viz-card-v mono">8</span></div>
+  <div class="viz-card" data-id="b4"><span class="viz-card-k">Bit 2</span><span class="viz-card-v mono">4</span></div>
+  <div class="viz-card" data-id="b2"><span class="viz-card-k">Bit 1</span><span class="viz-card-v mono">2</span></div>
+</div></figure>`,
+      targets: ['b8: Weight 8', 'b4: Weight 4', 'b2: Weight 2'],
+      a: [1],
+      hint: 'Check `2^2`.',
+      why: 'Bit 2 carries weight `4`.',
+    })
+    hsCards.doc.dispatchEvent(new hsCards.win.KeyboardEvent('keydown', { key: '1', bubbles: true }))
+    expect(hsCards.q('[data-id="b8"]').classList.contains('is-sel')).toBe(true)
+    hsCards.click('#cta')
+    expect(hsCards.q('[data-id="b8"]').classList.contains('is-wrong')).toBe(true)
+    hsCards.click('#fb-close')
+    hsCards.click('#hintbtn')
+    const goneCards = hsCards.qa('.viz-card.is-gone')
+    expect(goneCards).toHaveLength(1)
+    hsCards.click('[data-id="b4"]')
+    hsCards.click('#cta')
+    expect(hsCards.q('[data-id="b4"]').classList.contains('is-right')).toBe(true)
+    expect(hsCards.errors).toEqual([])
+    await hsCards.unmount()
   })
 })

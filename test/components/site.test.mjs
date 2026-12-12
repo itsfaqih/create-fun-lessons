@@ -673,6 +673,13 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(live.win.getComputedStyle(studyEdge).animationName).not.toBe('none')
     expect(live.win.getComputedStyle(studyEdge).strokeDasharray).not.toBe('none')
     expect(live.win.getComputedStyle(live.q('#wb-visual-panel svg')).maxWidth).toBe('520px')
+    expect(live.q('#wb-visual-panel svg').classList.contains('is-draggable')).toBe(true)
+    expect(live.q('#wb-pg-math svg').classList.contains('is-draggable')).toBe(false)
+    expect(live.q('#wb-pg-math .viz-reset')).toBeNull()
+    expect(live.q('#wb-pg-logic svg').classList.contains('is-draggable')).toBe(false)
+    expect(live.q('#wb-pg-logic .viz-reset')).toBeNull()
+    expect(live.q('#pg-hero-player [data-slide="1"] svg').classList.contains('is-draggable')).toBe(false)
+    expect(live.q('#pg-hero-player [data-slide="2"] svg').classList.contains('is-draggable')).toBe(false)
     expect(live.win.getComputedStyle(live.q('#pg-hero-player .viz-ctrls')).display).toBe('grid')
 
     const d7 = live.q('#wb-visual-panel [data-study-d7]')
