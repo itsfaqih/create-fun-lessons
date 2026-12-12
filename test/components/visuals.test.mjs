@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
-import { VIEWPORTS, mountCard, mountCourse, mountViz } from './harness.mjs'
+import { VIEWPORTS, mountCard, mountCourse, mountPlayground, mountViz } from './harness.mjs'
 
 describe('visual components and animations', () => {
   test('step visual preserves language-text, keeps <g data-id> children intact, and navigates steps', async () => {
@@ -1238,5 +1238,47 @@ describe('visual components and animations', () => {
     ].join('\n'))
     expect(contiguousAndContainer.cfl.auditSvgs(contiguousAndContainer.app)).toEqual([])
     await contiguousAndContainer.unmount()
+
+    const logicPg = await mountPlayground({
+      kind: 'logic',
+      inputs: ['A', 'B', 'C'],
+      outputs: ['Y'],
+      gates: ['AND', 'OR', 'NOT'],
+      initial: {
+        values: { A: 1, B: 0, C: 1 },
+        gates: [
+          { id: 'g1', type: 'AND', inputs: ['A', 'B'] },
+          { id: 'g2', type: 'NOT', inputs: ['C'] },
+          { id: 'g3', type: 'OR', inputs: ['g1', 'g2'] },
+        ],
+        outputs: { Y: 'g3' },
+      },
+    })
+    expect(logicPg.cfl.auditSvgs(logicPg.app)).toEqual([])
+    const logicPinBoxes = logicPg.qa('.lg-in .box').map(el => el.getBBox())
+    expect(logicPinBoxes).toHaveLength(3)
+    expect(logicPinBoxes[1].y - (logicPinBoxes[0].y + logicPinBoxes[0].height)).toBeGreaterThanOrEqual(20)
+    expect(logicPinBoxes[2].y - (logicPinBoxes[1].y + logicPinBoxes[1].height)).toBeGreaterThanOrEqual(20)
+    await logicPg.unmount()
+
+    const formulaThree = await mountPlayground(
+      {
+        kind: 'formula',
+        question: 'Compute {a} + {b} + {c}.',
+        inputs: [
+          { id: 'a', label: 'First', kind: 'stepper', min: 1, max: 9, value: 2 },
+          { id: 'b', label: 'Second', kind: 'stepper', min: 1, max: 9, value: 3 },
+          { id: 'c', label: 'Third', kind: 'stepper', min: 1, max: 9, value: 4 },
+        ],
+        answer: { expr: 'a + b + c', format: 'integer' },
+      },
+      { viewport: VIEWPORTS.desktop }
+    )
+    expect(formulaThree.q('.viz-ctrls').dataset.cols).toBeUndefined()
+    const fRects = formulaThree.qa('.viz-ctrl').map(el => el.getBoundingClientRect())
+    expect(Math.round(fRects[0].left)).toBe(Math.round(fRects[1].left))
+    expect(Math.round(fRects[1].left)).toBe(Math.round(fRects[2].left))
+    expect(Math.round(fRects[0].width)).toBe(Math.round(fRects[2].width))
+    await formulaThree.unmount()
   })
 })
