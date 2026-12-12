@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
 import { mountCourse, mountPlayground } from './harness.mjs'
 
 describe('playground components', () => {
@@ -419,5 +420,76 @@ describe('playground components', () => {
     expect(inlineHost.state().L.mode).toBe('lesson')
     expect(inlineHost.state().L.pos).toBe(0)
     expect(inlineHost.errors).toEqual([])
+  })
+
+  test('formula playground interpolates computed {expr} placeholders and localized, bit, and custom toggle labels across locales', async () => {
+    const specId = {
+      kind: 'formula',
+      question: 'Pencacah <code>MOD-{2 ** n}</code> dengan arah {up}, bit {msb}, dan sinyal {clk} memiliki nilai maksimum <code>{(2 ** n) - 1}</code>.',
+      inputs: [
+        { id: 'n', label: 'Jumlah bit', kind: 'stepper', min: 2, max: 6, value: 4 },
+        { id: 'up', label: 'Hitung naik', kind: 'toggle', value: true },
+        { id: 'msb', label: 'MSB', kind: 'toggle', value: 1 },
+        { id: 'clk', label: 'Detak', kind: 'toggle', value: false, onLabel: 'TINGGI', offLabel: 'RENDAH' },
+      ],
+      answer: { expr: '(2 ** n) - 1', format: 'integer', label: 'Maksimum' },
+    }
+    const specEn = {
+      ...specId,
+      question: 'A <code>MOD-{2 ** n}</code> counter with up={up}, bit={msb}, and clock={clk} peaks at <code>{(2 ** n) - 1}</code>.',
+      inputs: [
+        { id: 'n', label: 'Bit count', kind: 'stepper', min: 2, max: 6, value: 4 },
+        { id: 'up', label: 'Count up', kind: 'toggle', value: true },
+        { id: 'msb', label: 'MSB', kind: 'toggle', value: 1 },
+        { id: 'clk', label: 'Clock', kind: 'toggle', value: false, onLabel: 'HIGH', offLabel: 'LOW' },
+      ],
+    }
+
+    const c = await mountCourse({
+      playgrounds: [{ id: 'pg-mod', title: 'Lab Pencacah', unit: 'u1', summary: 'MOD-N.', spec: specId }],
+      i18n: {
+        defaultLocale: 'id',
+        locales: [
+          { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
+          { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
+        ],
+        ui: { id: UI_ID, en: UI_EN },
+        content: {
+          en: {
+            course: { title: 'Counters', logoHtml: '<span>Counters</span>', heading: 'Counters', subtitle: 'MOD-N' },
+            glossary: [],
+            units: [{
+              id: 'u1',
+              title: 'Unit 1',
+              blurb: 'Counters',
+              color: '#1f9d6b',
+              dark: '#157a52',
+              lessons: [{ id: 'u1l1', title: 'Intro', recap: 'Done.', cards: [{ t: 'learn', h: 'A', body: '<p>One</p>' }] }],
+            }],
+            playgrounds: [{ id: 'pg-mod', title: 'Counter Lab', unit: 'u1', summary: 'MOD-N.', spec: specEn }],
+          },
+        },
+      },
+    })
+
+    c.cfl.startPlayground(0)
+    await c.waitForFrame()
+
+    expect(c.q('.pg-qbox').textContent).toBe(
+      'Pencacah MOD-16 dengan arah Aktif, bit 1, dan sinyal RENDAH memiliki nilai maksimum 15.'
+    )
+    const idTogLabels = c.qa('.pg-tog-lbl').map(el => el.textContent)
+    expect(idTogLabels).toEqual(['Aktif', '1 (Aktif)', 'RENDAH'])
+
+    c.click('.viz-stepper button:last-child')
+    expect(c.q('.pg-qbox').textContent).toContain('MOD-32')
+    expect(c.q('.pg-qbox').textContent).toContain('maksimum 31.')
+
+    c.click('#lang-toggle')
+    expect(c.q('.pg-qbox').textContent).toBe(
+      'A MOD-32 counter with up=On, bit=1, and clock=LOW peaks at 31.'
+    )
+    const enTogLabels = c.qa('.pg-tog-lbl').map(el => el.textContent)
+    expect(enTogLabels).toEqual(['On', '1 (On)', 'LOW'])
   })
 })

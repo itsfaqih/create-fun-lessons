@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
 import { VIEWPORTS, mountCard, mountCourse, mountViz } from './harness.mjs'
 
 describe('visual components and animations', () => {
@@ -348,5 +349,138 @@ describe('visual components and animations', () => {
     expect(reduced.win.getComputedStyle(reduced.q('.viz-replay')).display).toBe('none')
     expect(reduced.fig.dataset.animState).toBe('reduced')
     expect(reduced.svg.getBoundingClientRect().width).toBeGreaterThan(100)
+  })
+
+  test('param output interpolates {expr} and localized, numeric-bit, format:bit, and custom toggle labels across all 4 kinds and locales', async () => {
+    const i18nId = {
+      defaultLocale: 'id',
+      locales: [
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
+        { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
+      ],
+      ui: { id: UI_ID, en: UI_EN },
+      content: {
+        en: {
+          course: { title: 'Binary', logoHtml: '<span>Binary</span>', heading: 'Binary', subtitle: 'Bits' },
+          glossary: [],
+          playgrounds: [],
+          units: [{
+            id: 'u1',
+            title: 'Unit 1',
+            blurb: 'Bits',
+            color: '#1f9d6b',
+            dark: '#157a52',
+            lessons: [{
+              id: 'u1l1',
+              title: 'Lesson 1',
+              recap: 'Recap.',
+              cards: [{ t: 'learn', h: 'Visual', body: '<p>Placeholder</p>' }],
+            }],
+          }],
+        },
+      },
+    }
+
+    const nibbleSvg = `<svg viewBox="0 0 320 60" role="img" aria-label="4-bit nibble">
+  <g data-id="g3"><rect class="box" x="16" y="12" width="60" height="36" rx="6"/><text data-id="t3" class="mono" x="46" y="30" dy=".35em" text-anchor="middle">1</text></g>
+  <g data-id="g2"><rect class="box" x="92" y="12" width="60" height="36" rx="6"/><text data-id="t2" class="mono" x="122" y="30" dy=".35em" text-anchor="middle">0</text></g>
+  <g data-id="g1"><rect class="box" x="168" y="12" width="60" height="36" rx="6"/><text data-id="t1" class="mono" x="198" y="30" dy=".35em" text-anchor="middle">1</text></g>
+  <g data-id="g0"><rect class="box" x="244" y="12" width="60" height="36" rx="6"/><text data-id="t0" class="mono" x="274" y="30" dy=".35em" text-anchor="middle">0</text></g>
+</svg>`
+
+    const customViz = await mountViz(
+      {
+        type: 'param',
+        kind: 'custom',
+        svg: nibbleSvg,
+        controls: [
+          { id: 'b3', label: 'MSB (8)', kind: 'toggle', value: 1 },
+          { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 0 },
+          { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 1 },
+          { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
+        ],
+        bindings: [
+          { target: 'g3', hi: 'b3' },
+          { target: 't3', text: 'b3' },
+          { target: 'g2', hi: 'b2' },
+          { target: 't2', text: 'b2' },
+          { target: 'g1', hi: 'b1' },
+          { target: 't1', text: 'b1' },
+          { target: 'g0', hi: 'b0' },
+          { target: 't0', text: 'b0' },
+        ],
+        output: 'Biner: {b3}{b2}{b1}{b0} = Desimal {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
+      },
+      { i18n: i18nId }
+    )
+
+    expect(customViz.q('.viz-out').textContent).toBe('Biner: 1010 = Desimal 10')
+    expect(customViz.q('[data-ctrl-id="b3"]').textContent).toBe('1 (aktif)')
+    expect(customViz.q('[data-ctrl-id="b2"]').textContent).toBe('0 (nonaktif)')
+
+    customViz.click('[data-ctrl-id="b2"]')
+    expect(customViz.q('[data-ctrl-id="b2"]').textContent).toBe('1 (aktif)')
+    expect(customViz.q('.viz-out').textContent).toBe('Biner: 1110 = Desimal 14')
+    await customViz.unmount()
+
+    const cellsViz = await mountViz(
+      {
+        type: 'param',
+        kind: 'cells',
+        ariaLabel: 'Bit cells',
+        items: ['d0', 'd1', 'd2', 'd3'],
+        highlight: 'en && i < width',
+        controls: [
+          { id: 'en', label: 'Enable', kind: 'toggle', value: true },
+          { id: 'width', label: 'Width', kind: 'stepper', min: 1, max: 4, value: 2 },
+          { id: 'bitf', label: 'Carry', kind: 'toggle', value: false, format: 'bit' },
+        ],
+        output: 'Status: {en} | carry={bitf} | dipilih={selected} ({count}/{len}, sisa {len - count})',
+      },
+      { i18n: i18nId }
+    )
+    expect(cellsViz.q('[data-ctrl-id="en"]').textContent).toBe('aktif')
+    expect(cellsViz.q('[data-ctrl-id="bitf"]').textContent).toBe('0 (nonaktif)')
+    expect(cellsViz.q('.viz-out').textContent).toBe('Status: aktif | carry=0 | dipilih=d0, d1 (2/4, sisa 2)')
+    cellsViz.click('[data-ctrl-id="en"]')
+    expect(cellsViz.q('.viz-out').textContent).toBe('Status: nonaktif | carry=0 | dipilih= (0/4, sisa 4)')
+    await cellsViz.unmount()
+
+    const barsViz = await mountViz({
+      type: 'param',
+      kind: 'bars',
+      ariaLabel: 'Bars expression output',
+      max: 100,
+      bars: [
+        { label: 'A', expr: 'x' },
+        { label: 'B', expr: 'x * (turbo ? 2 : 1)' },
+      ],
+      controls: [
+        { id: 'x', label: 'x', kind: 'stepper', min: 10, max: 30, step: 10, value: 15 },
+        { id: 'turbo', label: 'Turbo', kind: 'toggle', value: true, onLabel: 'HIGH', offLabel: 'LOW' },
+      ],
+      output: 'Mode {turbo}: sum={sum}, spread={max - min}',
+    })
+    expect(barsViz.q('[data-ctrl-id="turbo"]').textContent).toBe('HIGH')
+    expect(barsViz.q('.viz-out').textContent).toBe('Mode HIGH: sum=45, spread=15')
+    barsViz.click('[data-ctrl-id="turbo"]')
+    expect(barsViz.q('[data-ctrl-id="turbo"]').textContent).toBe('LOW')
+    expect(barsViz.q('.viz-out').textContent).toBe('Mode LOW: sum=30, spread=0')
+    await barsViz.unmount()
+
+    const lineViz = await mountViz({
+      type: 'param',
+      kind: 'line',
+      ariaLabel: 'Line expression output',
+      points: 4,
+      max: 32,
+      yExpr: '(i + 1) * (dbl ? 4 : 2)',
+      controls: [{ id: 'dbl', label: 'Double', kind: 'toggle', value: false }],
+      output: 'Double={dbl}, peak={max}, next={last * 2}',
+    })
+    expect(lineViz.q('[data-ctrl-id="dbl"]').textContent).toBe('off')
+    expect(lineViz.q('.viz-out').textContent).toBe('Double=off, peak=8, next=16')
+    lineViz.click('[data-ctrl-id="dbl"]')
+    expect(lineViz.q('.viz-out').textContent).toBe('Double=on, peak=16, next=32')
   })
 })

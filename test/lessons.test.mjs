@@ -6653,3 +6653,466 @@ test('built index.html offline Basecoat fallback provides tokens, component styl
     assert.notEqual(darkBg, light.bgVar)
   }, { blockedUrls: ['https://*/*', 'http://*/*'] })
 })
+
+test('lessons.mjs and schema validate 4-bit param toggles, {expr} templates, toggle labels, and compile inline code/terms in formula and logic playgrounds across locales', () => {
+  const root = tmp(), dir = join(root, 'logic-bi')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  mkdirSync(join(dir, 'locales/en/lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Logika Digital',
+    logoHtml: 'Logika <span>Digital</span>',
+    heading: 'Bit, pencacah, dan gerbang',
+    subtitle: 'Kursus logika digital dwibahasa.',
+    storageKey: 'digital-logic-bi-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'id',
+      locales: [
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+        { code: 'en', label: 'English', short: 'EN' },
+      ],
+    },
+    units: [{ id: 'u1', title: 'Bit dan Gerbang', blurb: 'Dasar biner.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Biner | `template.html` | |\n| Pencacah | `references/visuals.md` | |\n')
+
+  const nibbleSvg = '<svg viewBox="0 0 320 56" role="img" aria-label="Empat sakelar bit"><g data-id="g3"><rect class="box" x="16" y="10" width="60" height="36" rx="6"/><text data-id="t3" class="mono" x="46" y="28" dy=".35em" text-anchor="middle">1</text></g><g data-id="g2"><rect class="box" x="92" y="10" width="60" height="36" rx="6"/><text data-id="t2" class="mono" x="122" y="28" dy=".35em" text-anchor="middle">0</text></g><g data-id="g1"><rect class="box" x="168" y="10" width="60" height="36" rx="6"/><text data-id="t1" class="mono" x="198" y="28" dy=".35em" text-anchor="middle">1</text></g><g data-id="g0"><rect class="box" x="244" y="10" width="60" height="36" rx="6"/><text data-id="t0" class="mono" x="274" y="28" dy=".35em" text-anchor="middle">0</text></g></svg>'
+
+  const makeUnitMd = ({ isId }) => [
+    isId ? '# Bobot bit biner' : '# Binary bit weights',
+    'id: u1l1',
+    isId ? 'recap: Empat [[bit]] membentuk [[pencacah]] kecil.' : 'recap: Four [[bit]] switches form a small [[counter]].',
+    ...(isId ? ['covers: Biner'] : []),
+    'terms:',
+    isId ? '- Bit: Satu digit biner bernilai `0` atau `1`.' : '- Bit: A single binary digit holding `0` or `1`.',
+    isId ? '- Pencacah: Rangkaian yang melangkah melewati `MOD-N` seperti `MOD-16`.' : '- Counter: A circuit stepping through `MOD-N` states such as `MOD-16`.',
+    '',
+    isId ? '## learn: Sakelar empat [[bit]]' : '## learn: Four [[bit]] switches',
+    isId ? '<p>Ubah keempat [[bit]] dan periksa nilai [[pencacah]].</p>' : '<p>Flip all four [[bit]] switches and inspect the [[counter]] value.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      caption: isId ? ' Empat sakelar [[bit]] dengan bobot `8-4-2-1`.' : 'Four [[bit]] switches weighted `8-4-2-1`.',
+      controls: [
+        { id: 'b3', label: 'MSB (8)', kind: 'toggle', value: 1 },
+        { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 0 },
+        { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 1, format: 'bit' },
+        { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0, format: 'bit', onLabel: isId ? '1 (tinggi)' : '1 (high)', offLabel: isId ? '0 (rendah)' : '0 (low)' },
+      ],
+      bindings: [
+        { target: 'g3', hi: 'b3' }, { target: 't3', text: 'b3' },
+        { target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' },
+        { target: 'g1', hi: 'b1' }, { target: 't1', text: 'b1' },
+        { target: 'g0', hi: 'b0' }, { target: 't0', text: 'b0' },
+      ],
+      output: isId
+        ? 'Biner: {b3}{b2}{b1}{b0} = Desimal {b3 * 8 + b2 * 4 + b1 * 2 + b0}'
+        : 'Binary: {b3}{b2}{b1}{b0} = Decimal {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
+    }, null, 2),
+    '---',
+    nibbleSvg,
+    '```',
+    '',
+    '## challenge',
+    isId ? 'q: Atur keempat [[bit]] agar bernilai desimal `14`.' : 'q: Set the four [[bit]] switches to decimal `14`.',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      controls: [
+        { id: 'b3', label: 'MSB (8)', kind: 'toggle', value: 0 },
+        { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 0 },
+        { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 1 },
+        { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
+      ],
+      bindings: [{ target: 'g3', hi: 'b3' }, { target: 'g2', hi: 'b2' }],
+      output: '{b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
+    }, null, 2),
+    '---',
+    nibbleSvg,
+    '```',
+    'goal: b3 == 1 && b2 == 1 && b1 == 1 && b0 == 0',
+    'solution: b3=1, b2=1, b1=1, b0=0',
+    isId ? 'why: `8 + 4 + 2 = 14` membutuhkan tiga [[bit]] teratas aktif.' : 'why: `8 + 4 + 2 = 14` turns on the top three [[bit]] positions.',
+    '',
+    '## blanks',
+    isId ? 'q: Lengkapi aturan [[pencacah]] dan [[bit]].' : 'q: Complete the [[counter]] and [[bit]] rule.',
+    'lang: text',
+    isId
+      ? 'code: Rangkaian memakai ____ serta ____ untuk menggeser data.'
+      : 'code: The circuit uses ____ and ____ to shift data.',
+    'answers:',
+    isId ? '- komplemen dua penuh' : '- signed two complement',
+    isId ? '- register geser kiri' : '- left shift register',
+    isId ? 'why: Setiap [[pencacah]] memperbarui nilai [[bit]] secara berurutan.' : 'why: Every [[counter]] updates its [[bit]] positions in order.',
+    '',
+    isId ? '# Lab pencacah sebaris' : '# Inline counter lab',
+    'id: u1l2',
+    isId ? 'recap: [[Pencacah]] `MOD-N` membungkus kembali ke `0`.' : 'recap: A `MOD-N` [[counter]] wraps back to `0`.',
+    ...(isId ? ['covers: Pencacah'] : []),
+    '',
+    isId ? '## learn: Eksperimen [[pencacah]]' : '## learn: [[Counter]] experiment',
+    isId ? '<p>Uji [[pencacah]] `MOD-{2 ** n}` langsung di dalam kartu.</p>' : '<p>Test a `MOD-{2 ** n}` [[counter]] inside the card.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'playground',
+      kind: 'formula',
+      caption: isId ? 'Hitung batas [[pencacah]].' : 'Compute the [[counter]] ceiling.',
+      inputs: [
+        { id: 'n', label: isId ? 'Lebar bit' : 'Bit width', kind: 'stepper', min: 2, max: 6, value: 4 },
+        { id: 'en', label: isId ? 'Aktifkan' : 'Enable', kind: 'toggle', value: true },
+      ],
+      question: isId
+        ? 'Berapa keadaan maksimum [[pencacah]] `MOD-{2 ** n}` untuk {n} [[bit]] saat {en}?'
+        : 'What is the maximum state of a `MOD-{2 ** n}` [[counter]] with {n} [[bit]] lines while {en}?',
+      answer: { expr: '(2 ** n) - 1', format: 'integer', label: isId ? 'Maksimum' : 'Maximum' },
+    }, null, 2),
+    '```',
+    '',
+    '## mcq',
+    isId ? 'q: Berapa jumlah keadaan pada [[pencacah]] `4`-[[bit]]?' : 'q: How many states does a `4`-[[bit]] [[counter]] cycle through?',
+    'o:',
+    isId ? '- [ ] `8` keadaan berurutan' : '- [ ] `8` sequential states',
+    isId ? '- [x] `16` keadaan berurutan' : '- [x] `16` sequential states',
+    isId ? '- [ ] `15` keadaan berurutan' : '- [ ] `15` sequential states',
+    isId ? 'why: Empat [[bit]] memberikan `2^4 = 16` keadaan pada [[pencacah]].' : 'why: Four [[bit]] wires yield `2^4 = 16` states in the [[counter]].',
+    '',
+    '## type',
+    isId ? 'q: Berapa keadaan tertinggi pada [[pencacah]] `MOD-16`?' : 'q: What is the highest state value in a `MOD-16` [[counter]]?',
+    isId ? 'expect: Satu bilangan bulat.' : 'expect: One integer.',
+    'accept:',
+    '- 15',
+    'hint:',
+    isId ? '- Mulai dari `0` pada setiap [[bit]].' : '- Start counting from `0` across every [[bit]].',
+    isId ? '- Kurangi satu dari `16`.' : '- Subtract one from `16`.',
+    isId ? 'why: Karena dimulai dari `0`, [[pencacah]] `MOD-16` berhenti di `15`.' : 'why: Starting at `0` means a `MOD-16` [[counter]] peaks at `15`.',
+    '',
+  ].join('\n')
+
+  const makePgMd = ({ isId }) => [
+    isId ? '# Lab Gerbang Logika' : '# Logic Gate Lab',
+    'id: pg-gates',
+    'unit: u1',
+    isId ? 'summary: Rakit gerbang [[bit]] dengan `XOR`.' : 'summary: Wire [[bit]] gates with `XOR`.',
+    '',
+    '```playground',
+    JSON.stringify({
+      kind: 'logic',
+      inputs: ['A', 'B'],
+      outputs: ['Y'],
+      gates: ['XOR', 'AND'],
+      maxGates: 3,
+      initial: { gates: [{ id: 'g1', type: 'XOR', inputs: ['A', 'B'] }], outputs: { Y: 'g1' } },
+      goals: [
+        {
+          id: 'xor-bit',
+          label: 'XOR',
+          prompt: isId
+            ? 'Keluarkan [[bit]] `1` hanya saat `A` dan `B` berbeda.'
+            : 'Output [[bit]] `1` only when `A` and `B` differ.',
+          expr: { Y: '(A && !B) || (!A && B)' },
+        },
+      ],
+    }, null, 2),
+    '```',
+    '',
+    isId ? '# Lab Rumus Pencacah' : '# Counter Formula Lab',
+    'id: pg-mod',
+    'unit: u1',
+    isId ? 'summary: Hitung batas [[pencacah]] `MOD-N`.' : 'summary: Compute `MOD-N` [[counter]] limits.',
+    '',
+    '```playground',
+    JSON.stringify({
+      kind: 'formula',
+      inputs: [
+        { id: 'n', label: isId ? 'Bit' : 'Bits', kind: 'stepper', min: 2, max: 6, value: 3 },
+        { id: 'dir', label: isId ? 'Naik' : 'Up', kind: 'toggle', value: true },
+      ],
+      question: isId
+        ? 'Pada [[pencacah]] `MOD-{2 ** n}` ({dir}), berapa nilai tertingginya?'
+        : 'In a `MOD-{2 ** n}` [[counter]] ({dir}), what is the peak state?',
+      answer: { expr: '(2 ** n) - 1', format: 'integer', label: 'Peak' },
+    }, null, 2),
+    '```',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u1.md'), makeUnitMd({ isId: true }))
+  writeFileSync(join(dir, 'locales/en/lessons/u1.md'), makeUnitMd({ isId: false }))
+  writeFileSync(join(dir, 'locales/en/course.json'), JSON.stringify({
+    title: 'Digital Logic',
+    logoHtml: 'Digital <span>Logic</span>',
+    heading: 'Bits, counters, and gates',
+    subtitle: 'Bilingual digital logic course.',
+    units: { u1: { title: 'Bits and Gates', blurb: 'Binary basics.' } },
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'playgrounds.md'), makePgMd({ isId: true }))
+  writeFileSync(join(dir, 'locales/en/playgrounds.md'), makePgMd({ isId: false }))
+
+  const built = lessons(root, 'build', 'logic-bi')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /^WARN:/m, built.out)
+
+  const data = pageData(join(dir, 'index.html'))
+  assert.match(data.PLAYGROUNDS[0].spec.goals[0].prompt, /<span class="g-term" data-term="bit">bit<\/span>.*<code>1<\/code>/)
+  assert.match(data.PLAYGROUNDS[1].spec.question, /<span class="g-term" data-term="pencacah">pencacah<\/span>.*<code>MOD-\{2 \*\* n\}<\/code>/)
+  assert.match(data.I18N.content.en.playgrounds[0].spec.goals[0].prompt, /<span class="g-term" data-term="bit">bit<\/span>.*<code>1<\/code>/)
+  assert.match(data.I18N.content.en.playgrounds[1].spec.question, /<code>MOD-\{2 \*\* n\}<\/code>.*<span class="g-term" data-term="counter">counter<\/span>/)
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const reinit = lessons(root, 'init', 'roundtrip', '--from', 'page.html')
+  assert.equal(reinit.code, 0, reinit.out)
+  assert.equal(lessons(root, 'build', 'roundtrip').code, 0)
+
+  const badProblems = validateCourse({
+    COURSE: data.COURSE,
+    GLOSSARY: data.GLOSSARY,
+    UNITS: [{
+      ...data.UNITS[0],
+      lessons: [{
+        id: 'u1l1',
+        title: 'Bad',
+        recap: 'Recap.',
+        cards: [
+          {
+            t: 'learn',
+            h: 'Bad param',
+            body: `<p>Lead.</p><figure class="viz viz-ix" data-viz="param" data-spec="${JSON.stringify({
+              kind: 'cells',
+              ariaLabel: 'Cells',
+              items: ['a', 'b'],
+              highlight: 'i < 1',
+              controls: [{ id: 'b0', label: 'B0', kind: 'toggle', value: 1, format: 'hex', onLabel: '' }],
+              output: 'bad={missingVar + 1}',
+            }).replace(/"/g, '&quot;')}"></figure>`,
+          },
+          { t: 'mcq', q: 'Q?', o: ['A', 'B'], a: 0, hint: 'H.', why: 'W.' },
+          { t: 'learn', h: 'End', body: '<p>End.</p>' },
+        ],
+      }],
+    }],
+    PLAYGROUNDS: [{
+      id: 'pg-bad',
+      title: 'Bad formula',
+      summary: 'S.',
+      spec: {
+        kind: 'formula',
+        inputs: [{ id: 'n', label: 'n', kind: 'stepper', min: 1, max: 4, value: 2 }],
+        question: 'Compute {2 ** missingN}.',
+        answer: { expr: '2 ** n' },
+      },
+    }],
+  })
+  const msgs = badProblems.map(p => p.msg).join('\n')
+  assert.match(msgs, /format must be "bit"/)
+  assert.match(msgs, /onLabel must be a non-empty string/)
+  assert.match(msgs, /output placeholder "\{missingVar \+ 1\}".*unknown variable "missingVar"/)
+  assert.match(msgs, /question placeholder "\{2 \*\* missingN\}".*unknown variable "missingN"/)
+})
+
+test('selfcheck passes bilingual 4-bit toggle + cloze FLIP course at 400px and fails on leaked placeholders, booleans, markdown, or JS primitives in any locale', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const root = tmp(), dir = join(root, 'sc-bi')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  mkdirSync(join(dir, 'locales/en/lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Logika Digital',
+    logoHtml: 'Logika <span>Digital</span>',
+    heading: 'Bit dan pencacah',
+    subtitle: 'Uji keterbacaan DOM lintas bahasa.',
+    storageKey: 'sc-readability-bi-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'id',
+      locales: [
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+        { code: 'en', label: 'English', short: 'EN' },
+      ],
+    },
+    units: [{ id: 'u1', title: 'Bit', blurb: 'Sakelar.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Biner | `template.html` | |\n| Pencacah | `references/visuals.md` | |\n')
+
+  const nibbleSvg = '<svg viewBox="0 0 320 56" role="img" aria-label="Empat sakelar bit"><g data-id="g3"><rect class="box" x="16" y="10" width="60" height="36" rx="6"/><text data-id="t3" class="mono" x="46" y="28" dy=".35em" text-anchor="middle">1</text></g><g data-id="g2"><rect class="box" x="92" y="10" width="60" height="36" rx="6"/><text data-id="t2" class="mono" x="122" y="28" dy=".35em" text-anchor="middle">0</text></g><g data-id="g1"><rect class="box" x="168" y="10" width="60" height="36" rx="6"/><text data-id="t1" class="mono" x="198" y="28" dy=".35em" text-anchor="middle">1</text></g><g data-id="g0"><rect class="box" x="244" y="10" width="60" height="36" rx="6"/><text data-id="t0" class="mono" x="274" y="28" dy=".35em" text-anchor="middle">0</text></g></svg>'
+
+  const unitMd = isId => [
+    isId ? '# Sakelar biner' : '# Binary switches',
+    'id: u1l1',
+    isId ? 'recap: Empat [[bit]] mewakili `0` sampai `15`.' : 'recap: Four [[bit]] switches represent `0` through `15`.',
+    ...(isId ? ['covers: Biner'] : []),
+    'terms:',
+    isId ? '- Bit: Digit biner `0` atau `1`.' : '- Bit: Binary digit `0` or `1`.',
+    isId ? '- Pencacah: Rangkaian `MOD-N`.' : '- Counter: A `MOD-N` circuit.',
+    '',
+    isId ? '## learn: Tiga sakelar [[bit]]' : '## learn: Three [[bit]] switches',
+    isId ? '<p>Ubah ketiga [[bit]] di bawah.</p>' : '<p>Toggle the three [[bit]] switches below.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      controls: [
+        { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 1 },
+        { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 0 },
+        { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 1 },
+      ],
+      bindings: [{ target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' }],
+      output: isId
+        ? 'Biner: {b2}{b1}{b0} = Desimal {b2 * 4 + b1 * 2 + b0}'
+        : 'Binary: {b2}{b1}{b0} = Decimal {b2 * 4 + b1 * 2 + b0}',
+    }, null, 2),
+    '---',
+    nibbleSvg,
+    '```',
+    '',
+    '## challenge',
+    isId ? 'q: Aktifkan [[bit]] hingga bernilai `6`.' : 'q: Set the [[bit]] switches to `6`.',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      controls: [
+        { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 0 },
+        { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 0 },
+        { id: 'en', label: isId ? 'Gerbang' : 'Gate', kind: 'toggle', value: false },
+      ],
+      bindings: [{ target: 'g2', hi: 'b2' }],
+      output: '{en}: {b2 * 4 + b1 * 2}',
+    }, null, 2),
+    '---',
+    nibbleSvg,
+    '```',
+    'goal: en == 1 && b2 == 1 && b1 == 1',
+    'solution: en=true, b2=1, b1=1',
+    isId ? 'why: `4 + 2 = 6` saat [[bit]] aktif.' : 'why: `4 + 2 = 6` when both [[bit]] lines are active.',
+    '',
+    '## blanks',
+    isId ? 'q: Lengkapi kalimat [[pencacah]] dan [[bit]].' : 'q: Complete the [[counter]] and [[bit]] sentence.',
+    'lang: text',
+    isId
+      ? 'code: Sistem menyimpan satu ____ di dalam ____ utama.'
+      : 'code: The system stores one ____ inside the main ____.',
+    'answers:',
+    '- bit',
+    isId ? '- pembagi frekuensi detak sinkron' : '- synchronous clock divider stage',
+    isId ? 'why: Keduanya menyusun [[pencacah]] berbasis [[bit]].' : 'why: Both build a [[bit]]-level [[counter]].',
+    '',
+    isId ? '# Pencacah modulo' : '# Modulo counter',
+    'id: u1l2',
+    isId ? 'recap: [[Pencacah]] kembali ke `0`.' : 'recap: A [[counter]] wraps to `0`.',
+    ...(isId ? ['covers: Pencacah'] : []),
+    '',
+    isId ? '## learn: Batas [[pencacah]]' : '## learn: [[Counter]] ceiling',
+    isId ? '<p>Setiap [[pencacah]] menggandakan keadaan tiap tambahan [[bit]].</p>' : '<p>Each extra [[bit]] doubles the [[counter]] states.</p>',
+    '',
+    '## mcq',
+    isId ? 'q: Berapa batas [[pencacah]] `3`-[[bit]]?' : 'q: What is the state count of a `3`-[[bit]] [[counter]]?',
+    'o:',
+    isId ? '- [x] `8` keadaan' : '- [x] `8` states',
+    isId ? '- [ ] `6` keadaan' : '- [ ] `6` states',
+    isId ? 'hint: Hitung `2 * 2 * 2` untuk tiga [[bit]].' : 'hint: Multiply `2 * 2 * 2` for three [[bit]] lines.',
+    isId ? 'why: Tiga [[bit]] menghasilkan `8` keadaan pada [[pencacah]].' : 'why: Three [[bit]] wires give `8` [[counter]] states.',
+    '',
+    '## type',
+    isId ? 'q: Nilai tertinggi [[pencacah]] `MOD-8`?' : 'q: Peak value of a `MOD-8` [[counter]]?',
+    isId ? 'expect: Satu angka.' : 'expect: One integer.',
+    'accept:',
+    '- 7',
+    'hint:',
+    isId ? '- Hitung dari `0` pada [[bit]].' : '- Count from `0` across [[bit]] states.',
+    isId ? '- Satu di bawah `8`.' : '- One below `8`.',
+    isId ? 'why: `MOD-8` memakai [[bit]] untuk `0` sampai `7` pada [[pencacah]].' : 'why: `MOD-8` uses [[bit]] states `0` through `7` on the [[counter]].',
+    '',
+  ].join('\n')
+
+  const pgMd = isId => [
+    isId ? '# Lab Pertama' : '# First Lab',
+    'id: pg-1',
+    'unit: u1',
+    isId ? 'summary: Penjumlahan [[bit]].' : 'summary: [[Bit]] addition.',
+    '',
+    '```playground',
+    JSON.stringify({ kind: 'arithmetic', ops: ['+'], bases: [2], defaultBase: 2, maxDigits: 4, initial: { a: '1010', b: '0011', op: '+', base: 2 } }, null, 2),
+    '```',
+    '',
+    isId ? '# Lab Pencacah Kedua' : '# Second Counter Lab',
+    'id: pg-2',
+    'unit: u1',
+    isId ? 'summary: Rumus [[pencacah]].' : 'summary: [[Counter]] formula.',
+    '',
+    '```playground',
+    JSON.stringify({
+      kind: 'formula',
+      inputs: [
+        { id: 'n', label: 'n', kind: 'stepper', min: 2, max: 5, value: 4 },
+        { id: 'up', label: isId ? 'Naik' : 'Up', kind: 'toggle', value: true },
+      ],
+      question: isId
+        ? 'Batas [[pencacah]] `MOD-{2 ** n}` ({up}) adalah:'
+        : 'The `MOD-{2 ** n}` [[counter]] ({up}) ceiling is:',
+      answer: { expr: '(2 ** n) - 1', format: 'integer' },
+    }, null, 2),
+    '```',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u1.md'), unitMd(true))
+  writeFileSync(join(dir, 'locales/en/lessons/u1.md'), unitMd(false))
+  writeFileSync(join(dir, 'locales/en/course.json'), JSON.stringify({
+    title: 'Digital Logic',
+    logoHtml: 'Digital <span>Logic</span>',
+    heading: 'Bits and counters',
+    subtitle: 'Cross-locale DOM readability check.',
+    units: { u1: { title: 'Bits', blurb: 'Switches.' } },
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'playgrounds.md'), pgMd(true))
+  writeFileSync(join(dir, 'locales/en/playgrounds.md'), pgMd(false))
+
+  assert.equal(lessons(root, 'build', 'sc-bi').code, 0)
+  const cleanHtml = read(dir, 'index.html')
+  const cleanRes = await selfcheck(join(dir, 'index.html'))
+  if (cleanRes.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(cleanRes.report, /^Self-check PASS\b/, cleanRes.report)
+  assert.deepEqual(cleanRes.desktop, [])
+
+  const cases = [
+    [
+      'secondary-locale lesson 2 raw markdown leak',
+      cleanHtml.replace('doubles the <span class=\\"g-term\\"', '[[Bit]] and `rawTick` doubles the <span class=\\"g-term\\"'),
+      /raw markdown syntax[\s\S]*u1l2 card 1 \(learn\) \[en\]/,
+    ],
+    [
+      'secondary-locale playground 2 unexpanded placeholder leak',
+      cleanHtml.replace('ceiling is:', 'ceiling {unexpanded_expr} is:'),
+      /unexpanded template placeholder "\{unexpanded_expr\}"[\s\S]*playground pg-2 \[en\]/,
+    ],
+    [
+      'concatenated boolean leak',
+      cleanHtml.replace('Ubah ketiga', 'Status truefalsetruefalse pada ketiga'),
+      /concatenated boolean "truefalsetruefalse"/i,
+    ],
+    [
+      'unlocalized JS boolean leak in Indonesian visual output',
+      cleanHtml.replace('Biner: {b2}{b1}{b0}', 'Status sakelar: true'),
+      /unlocalized JS boolean "true"/,
+    ],
+    [
+      'JS primitive NaN and object leak',
+      cleanHtml.replace('Ubah ketiga', 'Hasil NaN dan [object Object] pada ketiga'),
+      /leaked JS value "(?:NaN|\[object Object\])"/,
+    ],
+  ]
+
+  for (const [label, mutatedHtml, pattern] of cases) {
+    assert.notEqual(mutatedHtml, cleanHtml, `${label} replacement must modify HTML`)
+    const p = join(root, `${label.replace(/\W+/g, '-')}.html`)
+    writeFileSync(p, mutatedHtml)
+    const r = await selfcheck(p)
+    assert.match(r.report, /^Self-check FAIL:/, `${label} should fail selfcheck:\n${r.report}`)
+    assert.match(r.report, pattern, `${label} should cite offending location/token:\n${r.report}`)
+  }
+})

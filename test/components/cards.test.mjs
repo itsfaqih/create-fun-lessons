@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
 import { VIEWPORTS, encodeVizFigure, mountCard, mountCourse } from './harness.mjs'
 
 describe('lesson card components', () => {
@@ -513,5 +514,130 @@ describe('lesson card components', () => {
     cMach.click('#cta')
     expect(cMach.footer.classList.contains('ok')).toBe(true)
     expect(cMach.errors).toEqual([])
+  })
+
+  test('challenge useHint formats toggle values with localized, bit, and custom button labels across locales', async () => {
+    const svg = `<svg viewBox="0 0 320 50" role="img" aria-label="Bits"><g data-id="g2"><rect class="box" x="20" y="8" width="80" height="32" rx="6"/><text x="60" y="24" dy=".35em" text-anchor="middle">B2</text></g></svg>`
+    const makeChallengeCard = ({ bitLabel, enLabel }) => ({
+      t: 'challenge',
+      q: `<p>Configure bits.</p>${encodeVizFigure({
+        type: 'param',
+        kind: 'custom',
+        controls: [
+          { id: 'en', label: enLabel, kind: 'toggle', value: false },
+          { id: 'b2', label: bitLabel, kind: 'toggle', value: 0 },
+          { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
+        ],
+        bindings: [{ target: 'g2', hi: 'b2' }],
+        output: '{en}: {b2}{b0}',
+      }, { svg })}`,
+      goal: 'en == 1 && b2 == 1 && b0 == 1',
+      solution: 'en=true, b2=1, b0=1',
+      why: 'Enable and set bits.',
+    })
+
+    const idCard = makeChallengeCard({ bitLabel: 'Bit 2 (4)', enLabel: 'Gerbang' })
+    const enCard = makeChallengeCard({ bitLabel: 'Bit 2 (4)', enLabel: 'Gate' })
+
+    const h = await mountCourse({
+      units: [{
+        id: 'u1',
+        title: 'Unit 1',
+        blurb: 'Logic',
+        color: '#1f9d6b',
+        dark: '#157a52',
+        lessons: [{ id: 'u1l1', title: 'Bit', recap: 'Done.', cards: [idCard] }],
+      }],
+      i18n: {
+        defaultLocale: 'id',
+        locales: [
+          { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
+          { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
+        ],
+        ui: { id: UI_ID, en: UI_EN },
+        content: {
+          en: {
+            course: { title: 'Logic', logoHtml: '<span>Logic</span>', heading: 'Logic', subtitle: 'Bits' },
+            glossary: [],
+            playgrounds: [],
+            units: [{
+              id: 'u1',
+              title: 'Unit 1',
+              blurb: 'Logic',
+              color: '#1f9d6b',
+              dark: '#157a52',
+              lessons: [{ id: 'u1l1', title: 'Bits', recap: 'Done.', cards: [enCard] }],
+            }],
+          },
+        },
+      },
+    })
+
+    h.cfl.startLesson('u1l1')
+    await h.waitForFrame()
+
+    h.click('#hintbtn')
+    h.click('#hintbtn')
+    const idHints = h.qa('#hints .hint-item').map(el => el.textContent.trim())
+    expect(idHints).toEqual([
+      'Petunjuk mengatur Gerbang ke aktif.',
+      'Petunjuk mengatur Bit 2 (4) ke 1 (aktif).',
+    ])
+    expect(h.q('[data-ctrl-id="en"]').textContent).toBe('aktif')
+    expect(h.q('[data-ctrl-id="b2"]').textContent).toBe('1 (aktif)')
+
+    h.click('#lang-toggle')
+    const enHints = h.qa('#hints .hint-item').map(el => el.textContent.trim())
+    expect(enHints).toEqual([
+      'Hint set Gate to on.',
+      'Hint set Bit 2 (4) to 1 (on).',
+    ])
+    expect(h.q('[data-ctrl-id="en"]').textContent).toBe('on')
+    expect(h.q('[data-ctrl-id="b2"]').textContent).toBe('1 (on)')
+  })
+
+  test('glide() is disabled during #selfcheck so p.cloze blank slots never overflow horizontally on frame 0 at 385px-400px', async () => {
+    const card = {
+      t: 'blanks',
+      q: 'Lengkapi aturan rangkaian.',
+      lang: 'text',
+      code: 'Jalur memakai ____ serta ____ sinkron.',
+      answers: ['pembagi sinyal', 'komplemen dua penuh'],
+      _bank: [0, 1],
+      why: 'Komparator membandingkan bit.',
+    }
+
+    const normal = await mountCard({ ...card }, { viewport: { width: 388, height: 860 } })
+    normal.click('#bank .chip[data-i="0"]')
+    const waapiAnims = normal.q('#cloze .slot[data-b="0"]').getAnimations().filter(a => !(a instanceof normal.win.CSSTransition))
+    expect(waapiAnims.length).toBe(1)
+    await normal.unmount()
+
+    const selfchecked = await mountCourse({
+      viewport: { width: 388, height: 860 },
+      hash: '#selfcheck',
+      units: [{
+        id: 'u1',
+        title: 'Unit 1',
+        blurb: 'Blanks FLIP check',
+        color: '#1f9d6b',
+        dark: '#157a52',
+        lessons: [{
+          id: 'u1l1',
+          title: 'Cloze',
+          recap: 'Done.',
+          cards: [
+            { t: 'learn', h: 'Intro', body: '<p>Intro.</p>' },
+            { t: 'mcq', q: 'Check?', o: ['Yes', 'No'], a: 0, hint: 'Pick Yes.', why: 'Yes.' },
+            { ...card },
+          ],
+        }],
+      }],
+    })
+    await selfchecked.win.document.fonts.ready
+    for (let i = 0; i < 40 && !selfchecked.doc.title.startsWith('Self-check '); i++) {
+      await new Promise(r => setTimeout(r, 50))
+    }
+    expect(selfchecked.q('#selfcheck')?.textContent).toMatch(/^Self-check PASS\b/)
   })
 })
