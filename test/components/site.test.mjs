@@ -672,6 +672,8 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     const studyEdge = live.q('#wb-visual-panel [data-study-edge]')
     expect(live.win.getComputedStyle(studyEdge).animationName).not.toBe('none')
     expect(live.win.getComputedStyle(studyEdge).strokeDasharray).not.toBe('none')
+    expect(live.win.getComputedStyle(live.q('#wb-visual-panel svg')).maxWidth).toBe('520px')
+    expect(live.win.getComputedStyle(live.q('#pg-hero-player .viz-ctrls')).display).toBe('grid')
 
     const d7 = live.q('#wb-visual-panel [data-study-d7]')
     const origD = studyEdge.getAttribute('d')

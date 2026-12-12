@@ -1098,4 +1098,145 @@ describe('visual components and animations', () => {
     expect(arithPan.svg.getAttribute('viewBox')).toBe(arithOrigVb)
     await arithPan.unmount()
   })
+
+  test('structures .viz-ctrls as edge-aligned 1- or 2-column grids, raises default SVG max-width to 520px, and flags box-too-close diagrams', async () => {
+    const wideFlow = await mountViz(
+      `<figure class="viz" data-anim="flow"><svg viewBox="0 0 400 84" role="img" aria-label="Spacious 400-unit flow"><rect class="box" data-beat="1" x="16" y="24" width="104" height="36" rx="8"/><text data-beat="1" x="68" y="42" dy=".35em" text-anchor="middle">Input</text><path class="edge" data-beat="2" d="M120 42H154"/><rect class="box hi" data-beat="2" x="156" y="24" width="104" height="36" rx="8"/><text data-beat="2" x="208" y="42" dy=".35em" text-anchor="middle">Transform</text><path class="edge" data-beat="3" d="M260 42H294"/><rect class="box" data-beat="3" x="296" y="24" width="88" height="36" rx="8"/><text data-beat="3" x="340" y="42" dy=".35em" text-anchor="middle">Output</text></svg><figcaption>Spacious pipeline</figcaption></figure>`,
+      { viewport: VIEWPORTS.desktop, reducedMotion: false }
+    )
+    await wideFlow.waitForFrame(2)
+    expect(wideFlow.win.getComputedStyle(wideFlow.svg).maxWidth).toBe('520px')
+    expect(wideFlow.win.getComputedStyle(wideFlow.q('.viz-animbar')).maxWidth).toBe('520px')
+    expect(wideFlow.auditLayout()).toEqual([])
+    await wideFlow.unmount()
+
+    const fourTogglesSpec = {
+      type: 'param',
+      kind: 'custom',
+      svg: `<svg viewBox="0 0 320 64" role="img" aria-label="Four bit cells">
+  <g data-id="g3"><rect class="box" x="16" y="14" width="60" height="36" rx="6"/><text data-id="t3" class="mono" x="46" y="32" dy=".35em" text-anchor="middle">1</text></g>
+  <g data-id="g2"><rect class="box" x="92" y="14" width="60" height="36" rx="6"/><text data-id="t2" class="mono" x="122" y="32" dy=".35em" text-anchor="middle">0</text></g>
+  <g data-id="g1"><rect class="box" x="168" y="14" width="60" height="36" rx="6"/><text data-id="t1" class="mono" x="198" y="32" dy=".35em" text-anchor="middle">1</text></g>
+  <g data-id="g0"><rect class="box" x="244" y="14" width="60" height="36" rx="6"/><text data-id="t0" class="mono" x="274" y="32" dy=".35em" text-anchor="middle">0</text></g>
+</svg>`,
+      controls: [
+        { id: 'b3', label: 'MSB (8)', kind: 'toggle', value: 1 },
+        { id: 'b2', label: 'Bit 2 (4)', kind: 'toggle', value: 0 },
+        { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 1 },
+        { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'g3', hi: 'b3' }, { target: 't3', text: 'b3' },
+        { target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' },
+        { target: 'g1', hi: 'b1' }, { target: 't1', text: 'b1' },
+        { target: 'g0', hi: 'b0' }, { target: 't0', text: 'b0' },
+      ],
+    }
+
+    const fourGrid = await mountViz(fourTogglesSpec, { viewport: VIEWPORTS.mobile })
+    const ctrlsEl = fourGrid.q('.viz-ctrls')
+    expect(fourGrid.win.getComputedStyle(ctrlsEl).display).toBe('grid')
+    expect(ctrlsEl.dataset.cols).toBe('2')
+    const mobRects = fourGrid.qa('.viz-ctrl').map(el => el.getBoundingClientRect())
+    expect(mobRects).toHaveLength(4)
+    expect(Math.round(mobRects[0].left)).toBe(Math.round(mobRects[1].left))
+    expect(Math.round(mobRects[0].width)).toBe(Math.round(mobRects[1].width))
+    expect(mobRects[1].top).toBeGreaterThan(mobRects[0].bottom)
+    const firstCtrl = fourGrid.q('.viz-ctrl')
+    const firstCtrlStyle = fourGrid.win.getComputedStyle(firstCtrl)
+    expect(parseFloat(firstCtrlStyle.borderTopWidth)).toBeGreaterThanOrEqual(1)
+    expect(firstCtrlStyle.justifyContent).toBe('space-between')
+    const lblRect = firstCtrl.querySelector('label').getBoundingClientRect()
+    const btnRect = firstCtrl.querySelector('button').getBoundingClientRect()
+    expect(btnRect.left).toBeGreaterThan(lblRect.right)
+    expect(fourGrid.auditLayout()).toEqual([])
+
+    fourGrid.setViewport(VIEWPORTS.desktop)
+    await fourGrid.waitForFrame(2)
+    const deskRects = fourGrid.qa('.viz-ctrl').map(el => el.getBoundingClientRect())
+    expect(Math.round(deskRects[0].top)).toBe(Math.round(deskRects[1].top))
+    expect(Math.round(deskRects[2].top)).toBe(Math.round(deskRects[3].top))
+    expect(deskRects[2].top).toBeGreaterThan(deskRects[0].bottom)
+    expect(Math.round(deskRects[0].left)).toBe(Math.round(deskRects[2].left))
+    expect(Math.round(deskRects[1].left)).toBe(Math.round(deskRects[3].left))
+    await fourGrid.unmount()
+
+    const threeGrid = await mountViz(
+      {
+        type: 'param',
+        kind: 'bars',
+        max: 100,
+        bars: [
+          { label: 'A', expr: 'a' },
+          { label: 'B', expr: 'b' },
+          { label: 'C', expr: 'c' },
+        ],
+        controls: [
+          { id: 'a', label: 'Stage A', kind: 'stepper', min: 0, max: 50, step: 10, value: 20 },
+          { id: 'b', label: 'Stage B', kind: 'stepper', min: 0, max: 50, step: 10, value: 30 },
+          { id: 'c', label: 'Stage C', kind: 'stepper', min: 0, max: 50, step: 10, value: 40 },
+        ],
+      },
+      { viewport: VIEWPORTS.desktop }
+    )
+    expect(threeGrid.q('.viz-ctrls').dataset.cols).toBeUndefined()
+    const oddRects = threeGrid.qa('.viz-ctrl').map(el => el.getBoundingClientRect())
+    expect(Math.round(oddRects[0].left)).toBe(Math.round(oddRects[1].left))
+    expect(Math.round(oddRects[1].left)).toBe(Math.round(oddRects[2].left))
+    expect(Math.round(oddRects[0].width)).toBe(Math.round(oddRects[2].width))
+    expect(oddRects[2].top).toBeGreaterThan(oddRects[1].bottom)
+    await threeGrid.unmount()
+
+    const mixedWidget = await mountViz(
+      {
+        type: 'widget',
+        ariaLabel: 'Widget control grid',
+        script: [
+          'ctx.svg.innerHTML="<rect class=\\"box\\" x=\\"20\\" y=\\"20\\" width=\\"90\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"65\\" y=\\"38\\" dy=\\".35em\\" text-anchor=\\"middle\\">Ready</text>";',
+          'ctx.controls.stepper("Alpha",{min:0,max:10,value:2},()=>{});',
+          'ctx.controls.stepper("Beta",{min:0,max:10,value:4},()=>{});',
+          'ctx.controls.range("Span",{min:0,max:100,value:50},()=>{});',
+          'ctx.controls.button("Run simulation",()=>{});',
+        ].join(''),
+      },
+      { viewport: VIEWPORTS.desktop }
+    )
+    const wCtrls = mixedWidget.qa('.viz-ctrl:not(.is-range)').map(el => el.getBoundingClientRect())
+    const wRange = mixedWidget.q('.viz-ctrl.is-range').getBoundingClientRect()
+    const wBtn = mixedWidget.q('.viz-ctrls > .btn').getBoundingClientRect()
+    expect(Math.round(wCtrls[0].top)).toBe(Math.round(wCtrls[1].top))
+    const fullRowWidth = Math.round(wCtrls[1].right - wCtrls[0].left)
+    expect(Math.round(wRange.width)).toBe(fullRowWidth)
+    expect(Math.round(wBtn.width)).toBe(fullRowWidth)
+    await mixedWidget.unmount()
+
+    const crampedViz = await mountViz(
+      `<figure class="viz"><svg viewBox="0 0 320 76" role="img" aria-label="Cramped pins">
+  <g data-id="pin-a"><rect class="box" x="8" y="8" width="58" height="26" rx="6"/><text class="mono" x="37" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="8" y="42" width="58" height="26" rx="6"/><text class="mono" x="37" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" d="M66 21H116"/>
+  <path class="edge" d="M66 55H116"/>
+  <g data-id="gate"><rect class="box" x="118" y="19" width="96" height="38" rx="8"/><text class="mono" x="166" y="38" dy=".35em" text-anchor="middle">AND</text></g>
+</svg></figure>`
+    )
+    const crampedIssues = crampedViz.cfl.auditSvgs(crampedViz.app)
+    expect(crampedIssues.some(m => m.includes('box-too-close') && m.includes('A = 1') && m.includes('B = 0'))).toBe(true)
+    await crampedViz.unmount()
+
+    const contiguousAndContainer = await mountViz([
+      `<figure class="viz"><svg viewBox="0 0 320 112" role="img" aria-label="Contiguous cells with pointer arrows">`,
+      `  <text class="mono" x="88" y="12" dy=".35em" text-anchor="middle">p = 1</text><path class="edge hi" d="M88 22V42"/>`,
+      `  <rect class="box" x="40" y="44" width="48" height="40"/><rect class="box hi" x="88" y="44" width="48" height="40"/><rect class="box" x="136" y="44" width="48" height="40"/>`,
+      `  <text class="mono" x="64" y="64" dy=".35em" text-anchor="middle">a</text><text class="mono" x="112" y="64" dy=".35em" text-anchor="middle">b</text><text class="mono" x="160" y="64" dy=".35em" text-anchor="middle">c</text>`,
+      `</svg></figure>`,
+      `<figure class="viz"><svg viewBox="0 0 340 84" role="img" aria-label="Container around two spacious nodes">`,
+      `  <rect class="box soft" x="4" y="6" width="332" height="72" rx="12"/>`,
+      `  <rect class="box" x="20" y="24" width="110" height="36" rx="8"/><text x="75" y="42" dy=".35em" text-anchor="middle">Source</text>`,
+      `  <path class="edge" d="M130 42H208"/>`,
+      `  <rect class="box hi" x="210" y="24" width="110" height="36" rx="8"/><text x="265" y="42" dy=".35em" text-anchor="middle">Sink</text>`,
+      `</svg></figure>`,
+    ].join('\n'))
+    expect(contiguousAndContainer.cfl.auditSvgs(contiguousAndContainer.app)).toEqual([])
+    await contiguousAndContainer.unmount()
+  })
 })

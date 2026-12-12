@@ -7333,3 +7333,99 @@ test('directed flow attributes (data-flow and edge flow) validate in schema, rou
   assert.match(sc.report, /^Self-check PASS\b/, sc.report)
   assert.deepEqual(sc.desktop, [])
 })
+
+test('selfcheck fails with box-too-close on cramped connected SVG nodes and passes once nodes have >= 20-28 units clearance', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  const root = tmp()
+  const dir = join(root, 'node-spacing')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Node Spacing',
+    logoHtml: 'Node <span>Spacing</span>',
+    heading: 'Diagram breathing room',
+    subtitle: 'Minimum clearance between connected nodes.',
+    storageKey: 'node-spacing-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Clearance.', color: '#0d7f7a', dark: '#2eb5ae', lessons: ['u1l1'] }],
+  }, null, 2))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Diagram clearance | `src/gates.ts` | u1l1 |\n')
+
+  const writeSpacingLesson = spacious => {
+    const svg = spacious
+      ? `<svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y"><g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 1</text></g><g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g><path class="edge" data-id="w-a" d="M76 22H98V38H122"/><path class="edge" data-id="w-b" d="M76 74H98V58H122"/><g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (1, 0)</text></g><path class="edge" data-id="w-y" d="M236 48H282"/><g data-id="out-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g></svg>`
+      : `<svg viewBox="0 0 320 76" role="img" aria-label="Two cramped input pins driving an AND gate"><g data-id="pin-a"><rect class="box" x="8" y="8" width="58" height="26" rx="6"/><text data-id="txt-a" class="mono" x="37" y="21" dy=".35em" text-anchor="middle">A = 1</text></g><g data-id="pin-b"><rect class="box" x="8" y="42" width="58" height="26" rx="6"/><text data-id="txt-b" class="mono" x="37" y="55" dy=".35em" text-anchor="middle">B = 0</text></g><path class="edge" data-id="w-a" d="M66 21H104"/><path class="edge" data-id="w-b" d="M66 55H104"/><g data-id="gate"><rect class="box" x="106" y="19" width="104" height="38" rx="8"/><text data-id="txt-gate" class="mono" x="158" y="38" dy=".35em" text-anchor="middle">AND (1, 0)</text></g><path class="edge" data-id="w-y" d="M210 38H248"/><g data-id="out-y"><rect class="box" x="250" y="25" width="62" height="26" rx="6"/><text data-id="txt-y" class="mono" x="281" y="38" dy=".35em" text-anchor="middle">Y = 0</text></g></svg>`
+
+    writeFileSync(join(dir, 'lessons/u1.md'), [
+      '# Gate diagram spacing',
+      'id: u1l1',
+      'recap: Every [[gate pin]] keeps clear visual separation from neighbouring stages.',
+      'covers: Diagram clearance',
+      'terms:',
+      '- Gate pin: An input or output terminal feeding a Boolean stage.',
+      '',
+      '## learn: Trace two [[gate pin]] signals into `AND`',
+      '<p>Flip each [[gate pin]] toggle to drive `Y`.</p>',
+      '```viz',
+      JSON.stringify({
+        type: 'param',
+        kind: 'custom',
+        caption: 'Toggle `A` and `B`.',
+        controls: [
+          { id: 'A', label: 'A', kind: 'toggle', value: 1 },
+          { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+        ],
+        bindings: [
+          { target: 'pin-a', hi: 'A' },
+          { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" },
+          { target: 'w-a', hi: 'A' },
+          { target: 'pin-b', hi: 'B' },
+          { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" },
+          { target: 'w-b', hi: 'B' },
+          { target: 'gate', hi: 'A && B' },
+          { target: 'txt-gate', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+          { target: 'w-y', hi: 'A && B' },
+          { target: 'out-y', hi: 'A && B' },
+          { target: 'txt-y', text: "A && B ? 'Y = 1' : 'Y = 0'" },
+        ],
+        output: 'A = {A}, B = {B} -> Y = {A && B ? 1 : 0}',
+      }, null, 2),
+      '---',
+      svg,
+      '```',
+      '',
+      '## mcq',
+      'q: Which [[gate pin]] assignment produces `Y = 1`?',
+      'o:',
+      '- [x] `A = 1` and `B = 1`',
+      '- [ ] `A = 1` and `B = 0`',
+      '- [ ] `A = 0` and `B = 1`',
+      'why: Both [[gate pin]] inputs must carry `1` for `AND` to output `1`.',
+      '',
+      '## type',
+      'q: When `A = 1` and `B = 0`, what binary digit leaves the `AND` [[gate pin]] output?',
+      'expect: A single binary digit.',
+      'accept:',
+      '- 0',
+      'hint:',
+      '- Check whether both inputs carry `1`.',
+      '- One `0` forces `AND` low.',
+      'why: `1 AND 0` evaluates to `0` at the output [[gate pin]].',
+      '',
+    ].join('\n'))
+  }
+
+  writeSpacingLesson(false)
+  assert.equal(lessons(root, 'build', 'node-spacing').code, 0)
+  const crampedRes = await selfcheck(join(dir, 'index.html'))
+  if (crampedRes.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(crampedRes.report, /^Self-check FAIL:/, crampedRes.report)
+  assert.match(crampedRes.report, /box-too-close/, crampedRes.report)
+  assert.ok(crampedRes.desktop.some(m => m.includes('box-too-close')), JSON.stringify(crampedRes.desktop))
+
+  writeSpacingLesson(true)
+  assert.equal(lessons(root, 'build', 'node-spacing').code, 0)
+  const cleanRes = await selfcheck(join(dir, 'index.html'))
+  assert.match(cleanRes.report, /^Self-check PASS\b/, cleanRes.report)
+  assert.deepEqual(cleanRes.desktop, [])
+})
