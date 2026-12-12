@@ -835,6 +835,32 @@ function simulateChallenge(type, spec, goal, solution, err) {
   if (!evalExpr(g.ast, { state, steps, lastEvent })) err('goal is not satisfied after running solution', 'solution')
 }
 
+function checkToggleOpts(c, pfx, label, err) {
+  if (c.kind === 'toggle') {
+    if (c.format !== undefined && c.format !== 'bit') err(`${pfx}: toggle "${c.id}" format must be "bit"`)
+    if (c.onLabel !== undefined && !str(c.onLabel)) err(`${pfx}: toggle "${c.id}" onLabel must be a non-empty string`)
+    if (c.offLabel !== undefined && !str(c.offLabel)) err(`${pfx}: toggle "${c.id}" offLabel must be a non-empty string`)
+  } else {
+    for (const k of ['format', 'onLabel', 'offLabel']) {
+      if (c[k] !== undefined) err(`${pfx}: ${label} "${c.id}" ${k} is only valid on toggle controls`)
+    }
+  }
+}
+
+function checkTemplateExprs(tpl, allowedVars, pfx, fieldName, err, { matchInputIdMsg = false } = {}) {
+  for (const m of String(tpl).matchAll(/\{([^}\n]+)\}/g)) {
+    if (/<\/?[a-z][\w-]*\b[^>]*>/i.test(m[1])) continue
+    const raw = decode(m[1]).trim()
+    if (!raw || raw.includes(';')) continue
+    if (matchInputIdMsg && IDENT.test(raw) && !allowedVars.has(raw)) {
+      err(`${pfx}: ${fieldName} placeholder "{${raw}}" matches no input id`)
+      continue
+    }
+    const r = validateExpr(raw, allowedVars)
+    if (!r.ok) err(`${pfx}: ${fieldName} placeholder "{${raw}}": ${r.error}`)
+  }
+}
+
 function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
   for (const fig of extractVizFigures(html)) {
     const pfx = `interactive visual (${fig.type})`
@@ -932,7 +958,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
       })
     } else if (fig.type === 'param') {
       if (!PARAM_KINDS.has(spec.kind)) { err(`${pfx}: kind must be cells, bars, line, or custom`); continue }
-      if (!Array.isArray(spec.controls) || spec.controls.length < 1 || spec.controls.length > 3) { err(`${pfx}: controls needs 1–3 entries`); continue }
+      if (!Array.isArray(spec.controls) || spec.controls.length < 1 || spec.controls.length > 4) { err(`${pfx}: controls needs 1–4 entries`); continue }
       const ctrlVars = new Set()
       const reserved = new Set(spec.kind === 'cells' ? ['i', 'len'] : spec.kind === 'line' ? ['i', 'x', 'n'] : [])
       spec.controls.forEach((c, i) => {
@@ -945,7 +971,9 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         if (!['stepper', 'range', 'toggle'].includes(c.kind)) err(`${pfx}: control "${c.id ?? i + 1}" kind must be stepper, range, or toggle`)
         else if (c.kind === 'toggle') {
           if (typeof c.value !== 'boolean' && c.value !== 0 && c.value !== 1) err(`${pfx}: toggle "${c.id}" value must be boolean or 0/1`)
+          checkToggleOpts(c, pfx, 'control', err)
         } else {
+          checkToggleOpts(c, pfx, 'control', err)
           if (!num(c.min) || !num(c.max) || c.min >= c.max) err(`${pfx}: control "${c.id}" needs numeric min < max`)
           if (!num(c.value) || c.value < c.min || c.value > c.max) err(`${pfx}: control "${c.id}" value must be between min and max`)
           if (c.step !== undefined && (!num(c.step) || c.step <= 0)) err(`${pfx}: control "${c.id}" step must be a positive number`)
@@ -955,6 +983,19 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         if (!str(expr)) return err(`${pfx}: ${label} is required`)
         const r = validateExpr(expr, vars)
         if (!r.ok) err(`${pfx}: ${label}: ${r.error}`)
+      }
+      if (spec.output !== undefined) {
+        if (typeof spec.output !== 'string') err(`${pfx}: output must be a string`)
+        else {
+          const outVars = spec.kind === 'cells'
+            ? new Set([...ctrlVars, 'selected', 'count', 'len'])
+            : spec.kind === 'bars'
+              ? new Set([...ctrlVars, 'sum', 'max', 'min'])
+              : spec.kind === 'line'
+                ? new Set([...ctrlVars, 'max', 'last', 'n'])
+                : ctrlVars
+          checkTemplateExprs(spec.output, outVars, pfx, 'output', err)
+        }
       }
       if (spec.kind === 'cells') {
         if (!Array.isArray(spec.items) || spec.items.length < 2 || spec.items.length > 6 || !spec.items.every(x => typeof x === 'string'))
@@ -1445,7 +1486,9 @@ export function validatePlaygroundSpec(spec, { svg = null, caption = null, gloss
         } else if (c.kind === 'toggle') {
           if (typeof c.value !== 'boolean' && c.value !== 0 && c.value !== 1) { err(`${pfx}: toggle "${c.id}" value must be boolean or 0/1`); inputsOk = false }
           else initEnv[c.id] = c.value ? 1 : 0
+          checkToggleOpts(c, pfx, 'input', err)
         } else if (c.kind === 'select') {
+          checkToggleOpts(c, pfx, 'input', err)
           if (!Array.isArray(c.options) || c.options.length < 2 || c.options.length > 8) { err(`${pfx}: select "${c.id}" needs 2–8 options`); inputsOk = false }
           else {
             c.options.forEach((o, oi) => {
@@ -1455,6 +1498,7 @@ export function validatePlaygroundSpec(spec, { svg = null, caption = null, gloss
             else initEnv[c.id] = c.value
           }
         } else {
+          checkToggleOpts(c, pfx, 'input', err)
           if (!num(c.min) || !num(c.max) || c.min >= c.max) { err(`${pfx}: input "${c.id}" needs numeric min < max`); inputsOk = false }
           if (!num(c.value) || c.value < c.min || c.value > c.max) { err(`${pfx}: input "${c.id}" value must be between min and max`); inputsOk = false }
           if (c.step !== undefined && (!num(c.step) || c.step <= 0)) err(`${pfx}: input "${c.id}" step must be a positive number`)
@@ -1464,11 +1508,7 @@ export function validatePlaygroundSpec(spec, { svg = null, caption = null, gloss
     }
     const inputIds = new Set(byId.keys())
     if (!str(spec.question)) err(`${pfx}: question is required`)
-    else {
-      for (const m of spec.question.matchAll(/\{([A-Za-z_]\w*)\}/g)) {
-        if (!inputIds.has(m[1])) err(`${pfx}: question placeholder "{${m[1]}}" matches no input id`)
-      }
-    }
+    else checkTemplateExprs(spec.question, inputIds, pfx, 'question', err, { matchInputIdMsg: true })
     if (!isObj(spec.answer)) err(`${pfx}: answer object is required`)
     else {
       if (spec.answer.format !== undefined && !['number', 'integer', 'percent', 'string'].includes(spec.answer.format)) {

@@ -49,6 +49,9 @@ const DESKTOP_AUDIT = `(async () => {
     if (typeof auditSvgs === 'function') {
       for (const m of auditSvgs(root)) issues.push(lbl + ': ' + m)
     }
+    if (typeof auditText === 'function') {
+      for (const m of auditText(root)) issues.push(lbl + ': ' + m)
+    }
     root.querySelectorAll('svg').forEach(svg => {
       if (svg.closest('.viz') || svg.getAttribute('role') === 'img' || (svg.getAttribute('width') === '0' && svg.getAttribute('height') === '0')) return
       const st = getComputedStyle(svg)
@@ -187,16 +190,28 @@ const DESKTOP_AUDIT = `(async () => {
       setLocale(loc.code, { persist: false })
       if (document.documentElement.lang !== loc.code) issues.push('home [' + loc.code + ']: html lang did not update')
       checkState('home [' + loc.code + ']')
-      if (VIEW.all.length) {
-        startLesson(VIEW.all[0].id, { restart: true })
-        if (!document.getElementById('lang-toggle')) issues.push(VIEW.all[0].id + ' [' + loc.code + ']: missing #lang-toggle')
-        checkState(VIEW.all[0].id + ' [' + loc.code + ']')
+      for (const lesson of VIEW.all) {
+        startLesson(lesson.id, { restart: true })
+        if (!document.getElementById('lang-toggle')) issues.push(lesson.id + ' [' + loc.code + ']: missing #lang-toggle')
+        const nCards = L.queue.length
+        for (let i = 0; i < nCards; i++) {
+          L.pos = i; renderCard()
+          const cardLbl = lesson.id + ' card ' + (i + 1) + ' [' + loc.code + ']'
+          checkState(cardLbl)
+          const panel = document.querySelector('.panel')
+          if (typeof probeVizRoot === 'function' && panel) probeVizRoot(panel, cardLbl, l => checkState(l, panel))
+        }
+        L.pos = L.queue.length; renderCard(); checkState(lesson.id + ' complete [' + loc.code + ']')
         L = null
       }
-      if (VIEW.playgroundsList.length) {
-        startPlayground(0)
-        if (!document.getElementById('lang-toggle')) issues.push('playground [' + loc.code + ']: missing #lang-toggle')
-        checkState('playground [' + loc.code + ']')
+      for (let i = 0; i < VIEW.playgroundsList.length; i++) {
+        startPlayground(i)
+        const pLbl = 'playground ' + VIEW.playgroundsList[i].id + ' [' + loc.code + ']'
+        if (!document.getElementById('lang-toggle')) issues.push(pLbl + ': missing #lang-toggle')
+        checkState(pLbl)
+        const panel = document.querySelector('.panel')
+        const fig = document.getElementById('pg-fig')
+        if (typeof probePlayground === 'function' && panel && fig) probePlayground(fig, pLbl, l => checkState(l, panel))
         P = null
       }
     }
