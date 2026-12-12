@@ -560,13 +560,13 @@ describe('visual components and animations', () => {
     expect(ghostIssues.some(m => m.includes('Crisp') && /opacity/i.test(m))).toBe(true)
     await entranceViz.unmount()
 
-    const brokenGateSvg = `<svg viewBox="0 0 320 108" role="img" aria-label="Gate circuit without live input nodes">
+    const brokenGateSvg = `<svg viewBox="0 0 360 124" role="img" aria-label="Gate circuit without live input nodes">
   <g data-id="g-and"><rect class="box" x="20" y="12" width="112" height="34" rx="8"/><text x="76" y="29" dy=".35em" text-anchor="middle">AND (A, B)</text></g>
-  <g data-id="g-not"><rect class="box" x="20" y="60" width="112" height="34" rx="8"/><text x="76" y="77" dy=".35em" text-anchor="middle">NOT (C)</text></g>
-  <path class="edge" data-id="w-p" d="M132 29H188V44"/>
-  <path class="edge" data-id="w-q" d="M132 77H188V62"/>
-  <g data-id="g-or"><rect class="box" x="190" y="36" width="110" height="34" rx="8"/><text data-id="t-or" x="245" y="53" dy=".35em" text-anchor="middle">OR -> Y=0</text></g>
-  <g data-id="g-hid" class="is-hidden"><text data-id="t-hid" x="10" y="102">1</text></g>
+  <g data-id="g-not"><rect class="box" x="20" y="72" width="112" height="34" rx="8"/><text x="76" y="89" dy=".35em" text-anchor="middle">NOT (C)</text></g>
+  <path class="edge" data-id="w-p" d="M132 29H180V51H208"/>
+  <path class="edge" data-id="w-q" d="M132 89H180V67H208"/>
+  <g data-id="g-or"><rect class="box" x="210" y="42" width="116" height="34" rx="8"/><text data-id="t-or" x="268" y="59" dy=".35em" text-anchor="middle">OR -> Y=0</text></g>
+  <g data-id="g-hid" class="is-hidden"><text data-id="t-hid" x="10" y="116">1</text></g>
 </svg>`
     const brokenCircuit = await mountViz({
       type: 'param',
@@ -601,18 +601,18 @@ describe('visual components and animations', () => {
     expect(probeFailures.some(m => m.includes('"C"'))).toBe(false)
     await brokenCircuit.unmount()
 
-    const mirroredGateSvg = `<svg viewBox="0 0 320 116" role="img" aria-label="Gate circuit with live input pins">
-  <g data-id="pin-a"><rect class="box" x="6" y="8" width="54" height="26" rx="6"/><text data-id="txt-a" class="mono" x="33" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
-  <g data-id="pin-b"><rect class="box" x="6" y="42" width="54" height="26" rx="6"/><text data-id="txt-b" class="mono" x="33" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
-  <g data-id="pin-c"><rect class="box" x="6" y="80" width="54" height="26" rx="6"/><text data-id="txt-c" class="mono" x="33" y="93" dy=".35em" text-anchor="middle">C = 1</text></g>
-  <path class="edge" data-id="w-a" d="M60 21H86"/>
-  <path class="edge" data-id="w-b" d="M60 55H86"/>
-  <path class="edge" data-id="w-c" d="M60 93H86"/>
-  <g data-id="g-and"><rect class="box" x="88" y="18" width="98" height="36" rx="8"/><text data-id="txt-and" class="mono" x="137" y="36" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
-  <g data-id="g-not"><rect class="box" x="88" y="75" width="98" height="36" rx="8"/><text data-id="txt-not" class="mono" x="137" y="93" dy=".35em" text-anchor="middle">NOT (1)</text></g>
-  <path class="edge" data-id="w-p" d="M186 36H212V54"/>
-  <path class="edge" data-id="w-q" d="M186 93H212V72"/>
-  <g data-id="g-or"><rect class="box" x="214" y="45" width="98" height="36" rx="8"/><text data-id="txt-or" class="mono" x="263" y="63" dy=".35em" text-anchor="middle">OR -> Y = 0</text></g>
+    const mirroredGateSvg = `<svg viewBox="0 0 380 156" role="img" aria-label="Gate circuit with live input pins">
+  <g data-id="pin-a"><rect class="box" x="8" y="8" width="54" height="26" rx="6"/><text data-id="txt-a" class="mono" x="35" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="8" y="60" width="54" height="26" rx="6"/><text data-id="txt-b" class="mono" x="35" y="73" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <g data-id="pin-c"><rect class="box" x="8" y="112" width="54" height="26" rx="6"/><text data-id="txt-c" class="mono" x="35" y="125" dy=".35em" text-anchor="middle">C = 1</text></g>
+  <path class="edge" data-id="w-a" d="M62 21H88V34H112"/>
+  <path class="edge" data-id="w-b" d="M62 73H88V50H112"/>
+  <path class="edge" data-id="w-c" d="M62 125H112"/>
+  <g data-id="g-and"><rect class="box" x="114" y="24" width="98" height="36" rx="8"/><text data-id="txt-and" class="mono" x="163" y="42" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <g data-id="g-not"><rect class="box" x="114" y="107" width="98" height="36" rx="8"/><text data-id="txt-not" class="mono" x="163" y="125" dy=".35em" text-anchor="middle">NOT (1)</text></g>
+  <path class="edge" data-id="w-p" d="M212 42H238V74H262"/>
+  <path class="edge" data-id="w-q" d="M212 125H238V90H262"/>
+  <g data-id="g-or"><rect class="box" x="264" y="64" width="106" height="36" rx="8"/><text data-id="txt-or" class="mono" x="317" y="82" dy=".35em" text-anchor="middle">OR -> Y = 0</text></g>
 </svg>`
     const mirroredCircuit = await mountViz({
       type: 'param',
@@ -749,14 +749,14 @@ describe('visual components and animations', () => {
     const gateSpec = {
       type: 'param',
       kind: 'custom',
-      svg: `<svg viewBox="0 0 320 76" role="img" aria-label="Two-input AND gate">
-  <g data-id="pin-a"><rect class="box" x="8" y="8" width="56" height="26" rx="6"/><text data-id="txt-a" class="mono" x="36" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
-  <g data-id="pin-b"><rect class="box" x="8" y="42" width="56" height="26" rx="6"/><text data-id="txt-b" class="mono" x="36" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
-  <path class="edge" data-id="w-a" d="M64 21H106"/>
-  <path class="edge" data-id="w-b" d="M64 55H106"/>
-  <g data-id="g-and"><rect class="box" x="108" y="20" width="96" height="36" rx="8"/><text data-id="txt-and" class="mono" x="156" y="38" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
-  <path class="edge" data-id="w-y" d="M204 38H246"/>
-  <g data-id="g-y"><rect class="box" x="248" y="20" width="64" height="36" rx="8"/><text data-id="txt-y" class="mono" x="280" y="38" dy=".35em" text-anchor="middle">Y = 0</text></g>
+      svg: `<svg viewBox="0 0 380 96" role="img" aria-label="Two-input AND gate">
+  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" data-id="w-a" d="M76 22H98V38H122"/>
+  <path class="edge" data-id="w-b" d="M76 74H98V58H122"/>
+  <g data-id="g-and"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-and" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <path class="edge" data-id="w-y" d="M236 48H282"/>
+  <g data-id="g-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g>
 </svg>`,
       controls: [
         { id: 'A', label: 'A', kind: 'toggle', value: 1 },
@@ -1209,6 +1209,29 @@ describe('visual components and animations', () => {
     expect(Math.round(wRange.width)).toBe(fullRowWidth)
     expect(Math.round(wBtn.width)).toBe(fullRowWidth)
     await mixedWidget.unmount()
+
+    const pairedBtnWidget = await mountViz(
+      {
+        type: 'widget',
+        ariaLabel: 'Widget paired buttons after range',
+        script: [
+          'ctx.svg.innerHTML="<rect class=\\"box\\" x=\\"20\\" y=\\"20\\" width=\\"90\\" height=\\"36\\" rx=\\"8\\"/><text x=\\"65\\" y=\\"38\\" dy=\\".35em\\" text-anchor=\\"middle\\">Ready</text>";',
+          'ctx.controls.stepper("Alpha",{min:0,max:10,value:2},()=>{});',
+          'ctx.controls.stepper("Beta",{min:0,max:10,value:4},()=>{});',
+          'ctx.controls.range("Span",{min:0,max:100,value:50},()=>{});',
+          'ctx.controls.button("Step",()=>{});',
+          'ctx.controls.button("Reset",()=>{});',
+        ].join(''),
+      },
+      { viewport: VIEWPORTS.desktop }
+    )
+    const pSteppers = pairedBtnWidget.qa('.viz-ctrl:not(.is-range)').map(el => el.getBoundingClientRect())
+    const pBtns = pairedBtnWidget.qa('.viz-ctrls > .btn').map(el => el.getBoundingClientRect())
+    expect(pBtns).toHaveLength(2)
+    expect(Math.round(pBtns[0].top)).toBe(Math.round(pBtns[1].top))
+    expect(Math.round(pBtns[0].width)).toBe(Math.round(pSteppers[0].width))
+    expect(Math.round(pBtns[1].width)).toBe(Math.round(pSteppers[1].width))
+    await pairedBtnWidget.unmount()
 
     const crampedViz = await mountViz(
       `<figure class="viz"><svg viewBox="0 0 320 76" role="img" aria-label="Cramped pins">

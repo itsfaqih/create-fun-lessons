@@ -1,6 +1,6 @@
 # Visuals
 
-Static 320-unit inline SVGs and interactive `viz` blocks styled with `.viz` theme classes. Sample lesson `u1l2` in [`template.html`](../template.html) shows static and animated visuals, and `u1l3` shows interactive modes.
+Static 320–440-unit inline SVGs and interactive `viz` blocks styled with `.viz` theme classes. Sample lesson `u1l2` in [`template.html`](../template.html) shows static and animated visuals, and `u1l3` shows interactive modes.
 
 ## Picking a pattern
 
@@ -24,12 +24,12 @@ A visual earns its card when the learner would otherwise hold the picture in the
 ## The frame
 
 ```html
-<figure class="viz"><svg viewBox="0 0 320 H" role="img" aria-label="What the picture shows, as one or two sentences">
+<figure class="viz"><svg viewBox="0 0 W H" role="img" aria-label="What the picture shows, as one or two sentences">
   …shapes…
 </svg><figcaption>One line saying what to notice.</figcaption></figure>
 ```
 
-- **Canvas.** Wrap every static and `hotspot` `<svg>` inside `<figure class="viz">…</figure>` (`build` rejects bare `<svg>` outside `.viz` or ```` ```viz ````). Draw on a viewBox 320 units wide, the width of a 360px phone's card. The svg fills the card up to 400px wide; `style="--w:320px"` on the `figure` caps a small picture lower. Pick `H` to fit the shapes plus 4 units of margin.
+- **Canvas.** Wrap every static and `hotspot` `<svg>` inside `<figure class="viz">…</figure>` (`build` rejects bare `<svg>` outside `.viz` or ```` ```viz ````). Set `viewBox` width `W` to `320` for 1–2 columns, `360–440` for 3-column `LR` circuits or 4-leaf trees, and switch 4+ sequential stages to `TB` layout. The SVG fills the card up to `520px` wide; `style="--w:360px"` on `figure` caps a compact picture lower. Pick `H` to fit the shapes plus `8` units of margin.
 - **Text alternative.** `aria-label` says what a reader would take from the picture, with the numbers for a chart. The checker requires `viewBox`, `role="img"`, and `aria-label` on every svg, and rejects a fixed `width`.
 - **Labels.** Text renders at 12 units (11 for `sub` and `mono`), about 6.6 units per character, so a 112-wide box holds 15 characters. Centre text with `text-anchor="middle"` and `dy=".35em"` on the box's centre point. Keep every label inside its enclosing `.box`, inside the `viewBox`, and clear of other labels (`selfcheck` audits bounding boxes across all cards and states). Write `<` in a label as `&lt;`.
 - **Colour** comes from these classes, which read the theme's tokens; the accent is the unit's `color`.
@@ -45,7 +45,7 @@ A visual earns its card when the learner would otherwise hold the picture in the
 | `series`, `area`, `dot` | `path`, `circle` | a chart line, the tint under it, a marked point |
 | `sub`, `mono`, `on` | `text` | muted text, code text, white text on a `fill` |
 
-- **Directed flow layout.** Arrange every multi-node causal, circuit, pipeline, or signal-flow diagram along one primary axis. Left-to-right (`LR`) places inputs and sources on the left, intermediate gates or stages in the middle, and outputs on the right; top-to-bottom (`TB`) places sources at the top, intermediate stages in the middle, and outputs at the bottom. Connect every stage to its neighbours with orthogonal `.edge` paths (`H` and `V` segments ending 2 units before the target border so the arrowhead touches it) drawn from source `M` to destination `marker-end`, and reserve `.edge.back` for feedback or return loops. Interactive `viz` modes animate active `.is-hi` and `.is-rel` edges and hold inactive `0` wires still; add `data-flow="lr"` or `data-flow="tb"` on static `<svg>` (or `data-flow` on static `<figure class="viz">`, or `class="edge flow"` on individual always-on paths) for steady forward motion.
+- **Directed flow layout.** Arrange every multi-node causal, circuit, pipeline, or signal-flow diagram along one primary axis. Left-to-right (`LR`) places inputs and sources on the left, intermediate gates or stages in the middle, and outputs on the right; top-to-bottom (`TB`) places sources at the top, intermediate stages in the middle, and outputs at the bottom. Leave `>= 24` units vertical gap between rows, `>= 32` units horizontal gap between connected columns, `>= 16` units between parallel orthogonal wire trunks, and `>= 18` units of straight arrow entry before `marker-end` (`selfcheck` fails with `box-too-close` when connected `.box` shapes sit closer than `16` units). Connect every stage to its neighbours with orthogonal `.edge` paths (`H` and `V` segments ending 2 units before the target border so the arrowhead touches it) drawn from source `M` to destination `marker-end`, and reserve `.edge.back` for feedback or return loops. Interactive `viz` modes animate active `.is-hi` and `.is-rel` edges and hold inactive `0` wires still; add `data-flow="lr"` or `data-flow="tb"` on static `<svg>` (or `data-flow` on static `<figure class="viz">`, or `class="edge flow"` on individual always-on paths) for steady forward motion.
 
 ### Replayable animations
 
@@ -70,17 +70,17 @@ Add `data-anim="<preset>"` on `<figure class="viz" data-anim="...">` whenever sh
 Branching steps. The decision is a diamond `path`, each branch is labelled with `sub` text beside its edge, and a loop back is an `edge back`. Add `data-beat` when branches should trace in order.
 
 ```html
-<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 248" role="img" aria-label="A request checks the cache. A hit returns the cached copy. A miss queries the database, saves the row to the cache, then returns it.">
+<figure class="viz" data-anim="flow"><svg viewBox="0 0 320 252" role="img" aria-label="A request checks the cache. A hit returns the cached copy. A miss queries the database, saves the row to the cache, then returns it.">
   <rect class="box" data-beat="1" x="100" y="4" width="120" height="36" rx="8"/><text data-beat="1" x="160" y="22" dy=".35em" text-anchor="middle">Request in</text>
   <path class="edge" data-beat="2" d="M160 40V62"/>
   <path class="box hi" data-beat="2" d="M160 64 216 92 160 120 104 92z"/><text data-beat="2" x="160" y="92" dy=".35em" text-anchor="middle">In cache?</text>
-  <path class="edge" data-beat="3" d="M104 92H60V140"/><text class="sub" data-beat="3" x="80" y="84" text-anchor="middle">yes</text>
-  <path class="edge" data-beat="4" d="M216 92H260V140"/><text class="sub" data-beat="4" x="240" y="84" text-anchor="middle">no</text>
-  <rect class="box" data-beat="3" x="4" y="142" width="112" height="36" rx="8"/><text data-beat="3" x="60" y="160" dy=".35em" text-anchor="middle">Return cached</text>
-  <rect class="box" data-beat="4" x="204" y="142" width="112" height="36" rx="8"/><text data-beat="4" x="260" y="160" dy=".35em" text-anchor="middle">Query database</text>
-  <path class="edge" data-beat="5" d="M260 178V204"/>
-  <rect class="box" data-beat="5" x="204" y="206" width="112" height="36" rx="8"/><text data-beat="5" x="260" y="224" dy=".35em" text-anchor="middle">Save to cache</text>
-  <path class="edge back" data-beat="6" d="M204 224H60V180"/><text class="sub" data-beat="6" x="132" y="216" text-anchor="middle">then return</text>
+  <path class="edge" data-beat="3" d="M104 92H60V142"/><text class="sub" data-beat="3" x="80" y="84" text-anchor="middle">yes</text>
+  <path class="edge" data-beat="4" d="M216 92H260V142"/><text class="sub" data-beat="4" x="240" y="84" text-anchor="middle">no</text>
+  <rect class="box" data-beat="3" x="4" y="144" width="112" height="36" rx="8"/><text data-beat="3" x="60" y="162" dy=".35em" text-anchor="middle">Return cached</text>
+  <rect class="box" data-beat="4" x="204" y="144" width="112" height="36" rx="8"/><text data-beat="4" x="260" y="162" dy=".35em" text-anchor="middle">Query database</text>
+  <path class="edge" data-beat="5" d="M260 180V206"/>
+  <rect class="box" data-beat="5" x="204" y="208" width="112" height="36" rx="8"/><text data-beat="5" x="260" y="226" dy=".35em" text-anchor="middle">Save to cache</text>
+  <path class="edge back" data-beat="6" d="M204 226H60V182"/><text class="sub" data-beat="6" x="132" y="218" text-anchor="middle">then return</text>
 </svg><figcaption>A read-through cache: every miss fills it.</figcaption></figure>
 ```
 
@@ -187,17 +187,17 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 **Trees** for file layouts, DOM, and ASTs: a file layout reads best as a `<pre><code class="language-text">` tree; draw a DOM or AST as `box` nodes with `edge`s fanning down, at most three levels and four leaves across.
 
 ```html
-<figure class="viz" data-anim="tree"><svg viewBox="0 0 320 186" role="img" aria-label="DOM tree: article contains header and section. header contains h1 and time; section contains p and figure.">
-  <rect class="box hi" x="114" y="6" width="92" height="32" rx="8"/><text class="mono" x="160" y="22" dy=".35em" text-anchor="middle">&lt;article&gt;</text>
-  <path class="edge" d="M138 38V58H80V76"/><path class="edge" d="M182 38V58H240V76"/>
-  <rect class="box" x="34" y="78" width="92" height="32" rx="8"/><text class="mono" x="80" y="94" dy=".35em" text-anchor="middle">&lt;header&gt;</text>
-  <rect class="box" x="194" y="78" width="92" height="32" rx="8"/><text class="mono" x="240" y="94" dy=".35em" text-anchor="middle">&lt;section&gt;</text>
-  <path class="edge" d="M62 110V128H42V146"/><path class="edge" d="M98 110V128H118V146"/>
-  <path class="edge" d="M222 110V128H202V146"/><path class="edge" d="M258 110V128H278V146"/>
-  <rect class="box" x="8" y="148" width="68" height="32" rx="8"/><text class="mono" x="42" y="164" dy=".35em" text-anchor="middle">&lt;h1&gt;</text>
-  <rect class="box" x="84" y="148" width="68" height="32" rx="8"/><text class="mono" x="118" y="164" dy=".35em" text-anchor="middle">&lt;time&gt;</text>
-  <rect class="box" x="168" y="148" width="68" height="32" rx="8"/><text class="mono" x="202" y="164" dy=".35em" text-anchor="middle">&lt;p&gt;</text>
-  <rect class="box" x="244" y="148" width="68" height="32" rx="8"/><text class="mono" x="278" y="164" dy=".35em" text-anchor="middle">&lt;figure&gt;</text>
+<figure class="viz" data-anim="tree"><svg viewBox="0 0 400 200" role="img" aria-label="DOM tree: article contains header and section. header contains h1 and time; section contains p and figure.">
+  <rect class="box hi" x="154" y="8" width="92" height="32" rx="8"/><text class="mono" x="200" y="24" dy=".35em" text-anchor="middle">&lt;article&gt;</text>
+  <path class="edge" d="M178 40V62H100V82"/><path class="edge" d="M222 40V62H300V82"/>
+  <rect class="box" x="54" y="84" width="92" height="32" rx="8"/><text class="mono" x="100" y="100" dy=".35em" text-anchor="middle">&lt;header&gt;</text>
+  <rect class="box" x="254" y="84" width="92" height="32" rx="8"/><text class="mono" x="300" y="100" dy=".35em" text-anchor="middle">&lt;section&gt;</text>
+  <path class="edge" d="M82 116V138H50V158"/><path class="edge" d="M118 116V138H150V158"/>
+  <path class="edge" d="M282 116V138H250V158"/><path class="edge" d="M318 116V138H350V158"/>
+  <rect class="box" x="12" y="160" width="76" height="32" rx="8"/><text class="mono" x="50" y="176" dy=".35em" text-anchor="middle">&lt;h1&gt;</text>
+  <rect class="box" x="112" y="160" width="76" height="32" rx="8"/><text class="mono" x="150" y="176" dy=".35em" text-anchor="middle">&lt;time&gt;</text>
+  <rect class="box" x="212" y="160" width="76" height="32" rx="8"/><text class="mono" x="250" y="176" dy=".35em" text-anchor="middle">&lt;p&gt;</text>
+  <rect class="box" x="312" y="160" width="76" height="32" rx="8"/><text class="mono" x="350" y="176" dy=".35em" text-anchor="middle">&lt;figure&gt;</text>
 </svg><figcaption>DOM nodes branch outward from root to leaves.</figcaption></figure>
 ```
 
@@ -209,7 +209,7 @@ Author an interactive visual in a ```` ```viz ```` fence with sections separated
 ```viz
 { JSON spec }
 ---
-<svg viewBox="0 0 320 H" role="img" aria-label="…">…</svg>   (optional for auto-rendered modes)
+<svg viewBox="0 0 W H" role="img" aria-label="…">…</svg>   (optional for auto-rendered modes)
 ---
 // JS widget body                                           (widget mode only)
 ```
@@ -298,7 +298,7 @@ A 2–4 tab segmented switcher toggling `hi`, `dim`, `show`, `hide`, `text`, and
 
 ### Param
 
-Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) driving one of four renderers:
+Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) driving one of four renderers. Group paired non-`range` controls together: the player stacks 1 or 3 controls full-width, pairs even non-`range` counts into 2 edge-aligned columns at `>= 480px`, and spans `range` full width.
 - `cells`: 2–6 array cells (`items`), `highlight` expression (vars: controls + `i`, `len`), optional `pointers` (`{ label, at, hi?, align? }`), optional `output` template (`{selected}`, `{count}`, `{ctrlId}`, `{expr}`).
 - `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`, `{expr}`).
 - `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`, `{expr}`).
@@ -362,14 +362,14 @@ Custom SVG `param` mirroring every input pin and live gate substitution at full 
   "output": "A = {A}, B = {B} -> Y = {A && B ? 1 : 0}"
 }
 ---
-<svg viewBox="0 0 320 76" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">
-  <g data-id="pin-a"><rect class="box" x="8" y="8" width="58" height="26" rx="6"/><text data-id="txt-a" class="mono" x="37" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
-  <g data-id="pin-b"><rect class="box" x="8" y="42" width="58" height="26" rx="6"/><text data-id="txt-b" class="mono" x="37" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
-  <path class="edge" data-id="w-a" d="M66 21H104"/>
-  <path class="edge" data-id="w-b" d="M66 55H104"/>
-  <g data-id="gate"><rect class="box" x="106" y="19" width="104" height="38" rx="8"/><text data-id="txt-gate" class="mono" x="158" y="38" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
-  <path class="edge" data-id="w-y" d="M210 38H248"/>
-  <g data-id="out-y"><rect class="box" x="250" y="25" width="62" height="26" rx="6"/><text data-id="txt-y" class="mono" x="281" y="38" dy=".35em" text-anchor="middle">Y = 0</text></g>
+<svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">
+  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" data-id="w-a" d="M76 22H98V38H122"/>
+  <path class="edge" data-id="w-b" d="M76 74H98V58H122"/>
+  <g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <path class="edge" data-id="w-y" d="M236 48H282"/>
+  <g data-id="out-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g>
 </svg>
 ```
 ````
@@ -571,5 +571,5 @@ When translating a course into another locale (see **Multi-language courses (i18
 
 - **Keep structural keys identical across locales**: preserve every SVG `data-id`, `hotspot` target `data-id` list and order, `inspect` `items` keys, `param` `control.id` and expressions, `machine` `initial`/`state.id`/`event.id`/`transitions`, `challenge` `goal` and `solution`, and the sequence of `viz` types and step/view counts (`scripts/schema.mjs` rejects any mismatch).
 - **Translate visible copy**: translate `aria-label` / `ariaLabel`, `caption`, `note`, `title`, `detail`, `blocked`, `control.label`, `state.label`, `event.label`, `view.label`, `output` prose, `places`/`rowLabels`/`partialLabels`/`resultLabel`, and SVG `<text>` nodes. Leave code identifiers, file paths, and syntax tokens unchanged.
-- **Fit the `320`-unit viewBox**: translated labels in languages such as Indonesian or German often run 20–40% longer than English. Shorten labels, widen boxes, or split text into two `<text>` lines so every label stays inside its enclosing `.box` and clear of neighbours (`selfcheck` audits SVG bounding boxes across every locale).
+- **Fit the `320–440`-unit viewBox**: translated labels in languages such as Indonesian or German often run 20–40% longer than English. Shorten labels, widen boxes (keeping `>= 16` units between connected `.box` shapes), or split text into two `<text>` lines so every label stays inside its enclosing `.box` and clear of neighbours (`selfcheck` audits SVG bounding boxes and node clearance across every locale).
 - **Match locale glossary links**: point any `[[Term]]` or `[[display|Term]]` links in `caption`, `note`, `title`, `detail`, or `blocked` to terms defined in that locale's `terms:`.

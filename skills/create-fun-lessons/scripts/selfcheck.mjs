@@ -46,8 +46,51 @@ const DESKTOP_AUDIT = `(async () => {
   const checkState = (lbl, root = document.body) => {
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, sw = document.documentElement.scrollWidth
     if (sw > vw + 1) issues.push(lbl + ': page overflows horizontally (' + sw + 'px in ' + vw + 'px)')
-    if (typeof auditSvgs === 'function') {
-      for (const m of auditSvgs(root)) issues.push(lbl + ': ' + m)
+    const svgMsgs = typeof auditSvgs === 'function' ? auditSvgs(root) : []
+    for (const m of svgMsgs) issues.push(lbl + ': ' + m)
+    if (!svgMsgs.some(m => m.includes('box-too-close'))) {
+      const isHid = el => {
+        const sr = el.closest?.('svg')
+        for (let p = el; p && p.nodeType === 1; p = p.parentElement) {
+          const out = !sr || p === sr || !sr.contains(p)
+          if (p.hidden || (out && p.getAttribute('aria-hidden') === 'true')) return true
+          const st = getComputedStyle(p)
+          if (st.display === 'none' || st.visibility === 'hidden') return true
+        }
+        return false
+      }
+      const boxRect = (el, svg) => {
+        if (typeof svgBBox === 'function') return svgBBox(el, svg)
+        try { const b = el.getBBox(); return Number.isFinite(b.x) ? b : null } catch { return null }
+      }
+      const svgs = root.matches?.('svg') ? [root] : [...root.querySelectorAll('svg')]
+      svgs.forEach(svg => {
+        if (svg.closest('button') || isHid(svg)) return
+        const sr = svg.getBoundingClientRect()
+        if (!sr.width || !sr.height) return
+        const hasEdges = [...svg.querySelectorAll('.edge,.lg-wire')].some(ed => !ed.closest('.viz-fx') && !isHid(ed))
+        if (!hasEdges) return
+        const boxes = [...svg.querySelectorAll('.box')].filter(bx => !bx.closest('.viz-fx') && !isHid(bx)).map(el => ({ el, b: boxRect(el, svg) })).filter(x => x.b && x.b.width > 0 && x.b.height > 0)
+        if (boxes.length < 2) return
+        const texts = [...svg.querySelectorAll('text')].filter(t => !t.closest('.viz-fx') && !isHid(t) && t.textContent.trim()).map(el => ({ txt: el.textContent.trim(), b: boxRect(el, svg) })).filter(x => x.b && x.b.width > 0 && x.b.height > 0)
+        const encloses = (o, i) => i.x >= o.x - 1 && i.y >= o.y - 1 && i.x + i.width <= o.x + o.width + 1 && i.y + i.height <= o.y + o.height + 1 && (o.width * o.height > i.width * i.height + 1)
+        const leaf = boxes.filter(bx => !boxes.some(other => other !== bx && encloses(bx.b, other.b)))
+        const boxName = bx => {
+          const hits = texts.filter(t => { const cx = t.b.x + t.b.width / 2, cy = t.b.y + t.b.height / 2; return cx >= bx.b.x && cx <= bx.b.x + bx.b.width && cy >= bx.b.y && cy <= bx.b.y + bx.b.height })
+          return hits.length ? hits.map(h => h.txt).join(' ').slice(0, 24) : (bx.el.closest('[data-id]')?.dataset.id || bx.el.id || '(' + Math.round(bx.b.x) + ',' + Math.round(bx.b.y) + ')')
+        }
+        for (let i = 0; i < leaf.length; i++) {
+          for (let j = i + 1; j < leaf.length; j++) {
+            const a = leaf[i].b, b = leaf[j].b
+            const dx = Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width))
+            const dy = Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height))
+            const gap = Math.hypot(dx, dy)
+            if (gap > 2 && gap < 16) {
+              issues.push(lbl + ': box-too-close: SVG boxes "' + boxName(leaf[i]) + '" and "' + boxName(leaf[j]) + '" are ' + (Math.round(gap * 10) / 10) + ' units apart (leave >= 20-28 units gap; use a 380-440 wide or TB viewBox)')
+            }
+          }
+        }
+      })
     }
     if (typeof auditText === 'function') {
       for (const m of auditText(root)) issues.push(lbl + ': ' + m)

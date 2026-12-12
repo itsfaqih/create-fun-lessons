@@ -139,7 +139,7 @@ import P from '../components/ProductIcon.astro'
                       <line class="pg-goal-tick" x1="265" y1="66" x2="265" y2="80" />
                     </svg>
                   </div>
-                  <div class="viz-ctrls">
+                  <div class="viz-ctrls" data-cols="2">
                     <div class="viz-ctrl">
                       reviews
                       <span class="viz-stepper">
@@ -467,25 +467,25 @@ import P from '../components/ProductIcon.astro'
               <ui-tabs-panel as-child keep-mounted value="logic">
               <div class="pg-demo-pane" id="wb-pg-logic" aria-labelledby="pg-tab-logic" data-pg-demo="logic" hidden>
                 <div class="viz-stage">
-                  <svg viewBox="0 0 320 78" role="group" aria-label="Interactive logic gate circuit">
-                    <path class="lg-wire" data-pg-wire-a d="M62 22H122" />
-                    <path class="lg-wire" data-pg-wire-b d="M62 56H122" />
-                    <path class="lg-wire" data-pg-wire-out d="M198 39H256" />
+                  <svg viewBox="0 0 320 92" role="group" aria-label="Interactive logic gate circuit">
+                    <path class="lg-wire" data-pg-wire-a d="M62 20H90V38H118" />
+                    <path class="lg-wire" data-pg-wire-b d="M62 72H90V54H118" />
+                    <path class="lg-wire" data-pg-wire-out d="M194 46H252" />
                     <g class="lg-in" data-pg-lg-pin="A" tabindex="0" role="button" aria-pressed="false" aria-label="Toggle input A">
-                      <rect class="box" x="8" y="10" width="54" height="24" rx="6" />
-                      <text x="35" y="22" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="A">A: 0</text>
+                      <rect class="box" x="8" y="8" width="54" height="24" rx="6" />
+                      <text x="35" y="20" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="A">A: 0</text>
                     </g>
                     <g class="lg-in" data-pg-lg-pin="B" tabindex="0" role="button" aria-pressed="false" aria-label="Toggle input B">
-                      <rect class="box" x="8" y="44" width="54" height="24" rx="6" />
-                      <text x="35" y="56" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="B">B: 0</text>
+                      <rect class="box" x="8" y="60" width="54" height="24" rx="6" />
+                      <text x="35" y="72" dy=".35em" text-anchor="middle" data-pg-lg-pin-t="B">B: 0</text>
                     </g>
                     <g class="lg-gate">
-                      <rect class="box" x="122" y="22" width="76" height="34" rx="8" />
-                      <text x="160" y="39" dy=".35em" text-anchor="middle" data-pg-lg-gate-txt>XOR</text>
+                      <rect class="box" x="118" y="29" width="76" height="34" rx="8" />
+                      <text x="156" y="46" dy=".35em" text-anchor="middle" data-pg-lg-gate-txt>XOR</text>
                     </g>
                     <g class="lg-out" data-pg-lg-out-node>
-                      <rect class="box" x="256" y="25" width="56" height="28" rx="6" />
-                      <text x="284" y="39" dy=".35em" text-anchor="middle" data-pg-lg-out-t>OUT: 0</text>
+                      <rect class="box" x="252" y="32" width="58" height="28" rx="6" />
+                      <text x="281" y="46" dy=".35em" text-anchor="middle" data-pg-lg-out-t>OUT: 0</text>
                     </g>
                   </svg>
                 </div>
