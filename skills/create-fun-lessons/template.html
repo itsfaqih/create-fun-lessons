@@ -346,6 +346,8 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .viz-fx-edge{fill:none;stroke:var(--uc,var(--primary));stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .viz .viz-fx-dot{fill:var(--uc,var(--primary));stroke:var(--card);stroke-width:1.5;pointer-events:none}
 .viz .is-hi .box,.viz .box.is-hi,.viz .hi .box{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
+.viz .is-focus .box,.viz .box.is-focus{stroke:var(--uc,var(--primary));stroke-width:2.25;filter:drop-shadow(0 0 4px color-mix(in oklab,var(--uc,var(--primary)) 38%,transparent))}
+.viz .is-focus .edge,.viz .edge.is-focus{stroke:var(--uc,var(--primary));stroke-width:2.25;marker-end:url(#viz-arrow-uc)}
 .viz .is-done .box,.viz .box.is-done{fill:color-mix(in oklab,var(--uc,var(--primary)) 7%,var(--card));stroke:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border))}
 @keyframes viz-flow{from{stroke-dashoffset:17}to{stroke-dashoffset:0}}
 .viz .is-hi .edge,.viz .edge.is-hi{stroke:var(--uc,var(--primary));stroke-width:2;marker-end:url(#viz-arrow-uc)}
@@ -388,6 +390,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz-card:is(.is-hi,.hi){background:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));border-color:var(--uc,var(--primary))}
 .viz-card .is-hi:not(.viz-card){color:var(--uc,var(--primary));font-weight:600}
 .viz-card.is-done{background:color-mix(in oklab,var(--uc,var(--primary)) 7%,var(--card));border-color:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border))}
+.viz-card.is-focus{border-color:var(--uc,var(--primary));box-shadow:0 0 0 2.5px color-mix(in oklab,var(--uc,var(--primary)) 28%,transparent)}
 .viz-card.is-rel{border-color:var(--foreground)}
 .viz-card:is(.viz-hit,[data-target-idx]){cursor:pointer;user-select:none}
 .viz-card:is(.viz-hit,[data-target-idx]):hover{border-color:var(--foreground)}
@@ -434,6 +437,21 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz-where{font:400 11.5px "Geist Mono",ui-monospace,monospace;color:var(--muted-foreground);background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
 .viz-note p{margin:0;color:var(--foreground)}
 .viz-note .muted{color:var(--muted-foreground)}
+@keyframes viz-tour-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.42;transform:scale(.82)}}
+.viz-tour{display:flex;flex-direction:column;gap:6px}
+.viz-tour-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.viz-tour-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.viz-tour-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font:500 11.5px/1.3 "Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.viz-tour[data-tour-mode="playing"] .viz-tour-badge{border-color:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border));color:var(--foreground);background:color-mix(in oklab,var(--uc,var(--primary)) 10%,var(--card))}
+.viz-tour[data-tour-mode="manual"] .viz-tour-badge{border-color:color-mix(in oklab,var(--foreground) 28%,var(--border));color:var(--foreground)}
+.viz-tour-dot{width:6px;height:6px;border-radius:50%;background:var(--muted-foreground);flex:none}
+.viz-tour[data-tour-mode="playing"] .viz-tour-dot{background:var(--uc,var(--primary));animation:viz-tour-pulse 1.6s ease-in-out infinite}
+.viz-tour[data-tour-mode="manual"] .viz-tour-dot{background:var(--foreground)}
+.viz-tour-title{font-weight:600;font-size:13.5px;color:var(--foreground);min-width:0;overflow-wrap:anywhere}
+.viz-tour-acts{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.viz-tour [data-act="tour-play"]{width:32px;height:32px;min-width:32px;min-height:32px;padding:0}
+.viz-tour [data-act="tour-play"] svg{width:14px;height:14px;flex:none}
+.viz-tour-body{margin:0;color:var(--foreground);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
 .viz-ctrls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 16px;border-top:1px solid var(--border);align-items:stretch}
 .viz-ctrls>.btn{width:100%;justify-content:center}
 .viz-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-width:0;padding:7px 11px;border:1px solid var(--border);border-radius:9px;background:color-mix(in oklab,var(--muted) 35%,var(--card))}
@@ -873,10 +891,10 @@ body.has-bnav .fb{max-height:min(26dvh,180px);overflow-y:auto}
 [dir="rtl"] .chip .grip{margin:-8px 0 -8px -10px}
 [dir="rtl"] .kicker .sr-box,[dir="rtl"] #skipbtn,[dir="rtl"] .probe-note,[dir="rtl"] .viz-ev-reset,[dir="rtl"] .pg-bar .pg-right{margin-left:0;margin-right:auto}
 [dir="rtl"] .btn.viz-reset{right:auto;left:6px}
-@media (max-width:480px){.topbar .wrap,.lesson-top{height:52px;gap:6px}.logo{font-size:14.5px}.g-trigger,.theme-btn{min-height:36px;height:36px;padding:0 9px;gap:4px;font-size:12.5px}.g-trigger svg,.theme-btn svg{width:14px;height:14px}.lang-btn{min-height:36px;height:36px;min-width:36px;padding:0 7px;gap:3px}.lang-btn .lang-ico{display:none}.lesson-top .theme-btn,.topbar .wrap:has(#lang-toggle) .theme-btn{padding:0 8px;min-width:36px}.lesson-top .theme-btn .theme-label,.topbar .wrap:has(#lang-toggle) .theme-btn .theme-label{display:none}.fb-close,.g-pop-close,.cfl-dlg-x{width:36px;height:36px;min-width:36px}.fb-close,.g-pop-close{margin:-2px 0 0 0}.g-pop-all{min-height:36px;height:36px;padding:0 10px}.btn.viz-replay{min-height:36px;height:36px;padding:0 12px}.btn.viz-reset{min-height:32px;height:32px;padding:0 10px}.viz-tab{min-height:36px;padding:8px 12px}.viz-stepbar .btn{height:36px;min-width:48px}.viz-stepbar [data-act="play"]{width:36px;height:36px;min-width:36px}.viz-sdot{width:28px;height:36px}.viz-ctrl label{white-space:normal}.viz-stepper button{width:36px;height:36px;min-width:36px}.code-bar{height:40px}.code-copy{height:36px;min-height:36px;padding:0 10px}.fc-filter,.pg-lab-rail .fc-filter,.pg-presets-rail .btn,.pg-lg-gates .btn,.pg-lg-gates .fc-filter{height:36px}.pg-seg button{height:36px;min-height:36px}.viz-toggle{height:36px}.viz-ev{min-height:36px;height:auto}.btn[data-size="sm"]{min-height:36px}.pg-unit-link{min-height:36px;padding:6px 12px}.chip-act{width:36px;height:36px}.tbl td,.tbl th{padding:6px 10px;font-size:13.5px}}
+@media (max-width:480px){.topbar .wrap,.lesson-top{height:52px;gap:6px}.logo{font-size:14.5px}.g-trigger,.theme-btn{min-height:36px;height:36px;padding:0 9px;gap:4px;font-size:12.5px}.g-trigger svg,.theme-btn svg{width:14px;height:14px}.lang-btn{min-height:36px;height:36px;min-width:36px;padding:0 7px;gap:3px}.lang-btn .lang-ico{display:none}.lesson-top .theme-btn,.topbar .wrap:has(#lang-toggle) .theme-btn{padding:0 8px;min-width:36px}.lesson-top .theme-btn .theme-label,.topbar .wrap:has(#lang-toggle) .theme-btn .theme-label{display:none}.fb-close,.g-pop-close,.cfl-dlg-x{width:36px;height:36px;min-width:36px}.fb-close,.g-pop-close{margin:-2px 0 0 0}.g-pop-all{min-height:36px;height:36px;padding:0 10px}.btn.viz-replay{min-height:36px;height:36px;padding:0 12px}.btn.viz-reset{min-height:32px;height:32px;padding:0 10px}.viz-tab{min-height:36px;padding:8px 12px}.viz-stepbar .btn{height:36px;min-width:48px}.viz-stepbar [data-act="play"]{width:36px;height:36px;min-width:36px}.viz-tour [data-act="tour-play"]{width:36px;height:36px;min-width:36px;min-height:36px}.viz-sdot{width:28px;height:36px}.viz-ctrl label{white-space:normal}.viz-stepper button{width:36px;height:36px;min-width:36px}.code-bar{height:40px}.code-copy{height:36px;min-height:36px;padding:0 10px}.fc-filter,.pg-lab-rail .fc-filter,.pg-presets-rail .btn,.pg-lg-gates .btn,.pg-lg-gates .fc-filter{height:36px}.pg-seg button{height:36px;min-height:36px}.viz-toggle{height:36px}.viz-ev{min-height:36px;height:auto}.btn[data-size="sm"]{min-height:36px}.pg-unit-link{min-height:36px;padding:6px 12px}.chip-act{width:36px;height:36px}.tbl td,.tbl th{padding:6px 10px;font-size:13.5px}}
 @media (max-width:400px){.lesson-top{gap:4px}.lesson-top .step-count{font-size:11.5px}.lesson-top .step-retry{font-size:10.5px;padding:2px 5px}.lesson-top .lang-btn{padding:0 6px;min-width:34px}}
 @media (max-width:380px){.panel>pre,.code-wrap>pre{white-space:pre-wrap;overflow-wrap:anywhere}}
-@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.fc-card.is-flipped .fc-front,.fc-card:not(.is-flipped) .fc-back{visibility:hidden}.fc-card.is-flipped .fc-inner,.fc-back{transform:none !important}.viz-replay{display:none !important}.viz .viz-animbar figcaption{text-align:center}.viz .edge:not(.back){stroke-dasharray:none !important}.viz .edge.back{stroke-dasharray:5 4 !important}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.fc-card.is-flipped .fc-front,.fc-card:not(.is-flipped) .fc-back{visibility:hidden}.fc-card.is-flipped .fc-inner,.fc-back{transform:none !important}.viz-replay{display:none !important}.viz .viz-animbar figcaption{text-align:center}.viz .edge:not(.back){stroke-dasharray:none !important}.viz .edge.back{stroke-dasharray:5 4 !important}.viz-tour-dot{animation:none !important;transform:none !important}}
 </style>
 </head>
 <body>
@@ -1360,6 +1378,12 @@ const UI_DEFAULT = {
  "viz.stateMachineAria": "State machine diagram",
  "viz.reset": "Reset",
  "viz.resetView": "Reset view",
+ "viz.tourAuto": "Auto · {n} / {total}",
+ "viz.tourPaused": "Paused · {n} / {total}",
+ "viz.tourManual": "Your controls",
+ "viz.tourPlay": "Play guided tour",
+ "viz.tourPause": "Pause guided tour",
+ "viz.tourManualNote": "Adjust any control below, or resume the guided tour.",
  "viz.machineStep": "step {n}",
  "viz.machineBlockedAria": "{event} (blocked in {state}; tap to inspect)",
  "viz.machineBlockedTitle": "Blocked in {state}; tap to inspect",
@@ -3537,31 +3561,43 @@ function mountParam(fig,spec,opts={},cleanup){
   }
   const customRoot=svg||stage;
   const fx=createFxTracker();
-  if(cleanup) cleanup.push(fx.clear);
   const env={}, ctrlMap=new Map(), domMap=new Map();
   spec.controls.forEach(c=>{ ctrlMap.set(c.id,c); env[c.id]=c.kind==='toggle'?(c.value?1:0):c.value; });
+  const hasTour=Array.isArray(spec.tour)&&spec.tour.length>0;
+  let tourEl=null;
+  if(hasTour){
+    const total=spec.tour.length;
+    tourEl=document.createElement('div');
+    tourEl.className='viz-note viz-tour';
+    const dotsHtml=`<div class="viz-dots${total>5?' is-many':''}">${spec.tour.map((_,k)=>`<button type="button" class="viz-sdot" data-step="${k}" aria-label="${escAttr(t('viz.stepAria',{n:k+1}))}"></button>`).join('')}</div>`;
+    tourEl.innerHTML=`<div class="viz-tour-bar"><div class="viz-tour-head"><span class="viz-tour-badge"><span class="viz-tour-dot" aria-hidden="true"></span><span class="viz-tour-status"></span></span><span class="viz-tour-title" hidden></span></div><div class="viz-tour-acts">${dotsHtml}<button type="button" class="btn" data-variant="ghost" data-size="sm" data-act="tour-play"></button></div></div><p class="viz-tour-body"></p>`;
+  }
   const ctrlsEl=document.createElement('div'); ctrlsEl.className='viz-ctrls';
   let outEl=null;
   if(spec.output){ outEl=document.createElement('div'); outEl.className='viz-out'; }
-  const after=[ctrlsEl,...(outEl?[outEl]:[])];
+  const after=[...(tourEl?[tourEl]:[]),ctrlsEl,...(outEl?[outEl]:[])];
   if(cap) cap.after(...after); else stage.after(...after);
-  let locked=false;
+  let locked=false, lastSummary={}, lastExprExtra={};
+  const formatParamTpl=(tpl,escapeVals=false)=>String(tpl).replace(/\{([^}\n]+)\}/g,(m,raw)=>{
+    if(escapeVals&&/<\/?[a-z][\w-]*\b[^>]*>/i.test(raw)) return m;
+    const k=(escapeVals?unescExpr(raw):raw).trim();
+    if(!k||(escapeVals&&k.includes(';'))) return m;
+    const wrap=v=>escapeVals?esc(String(v)):String(v);
+    if(Object.prototype.hasOwnProperty.call(lastSummary,k)) return wrap(lastSummary[k]);
+    if(ctrlMap.has(k)){
+      const c=ctrlMap.get(k);
+      return wrap(c.kind==='toggle'?fmtToggleVal(c,env[k]):fmtNum(env[k]??''));
+    }
+    try{
+      const val=evalExpr(k,{...env,...lastExprExtra});
+      return val===undefined||val===null?m:wrap(fmtExprOut(val));
+    }catch(e){ return m; }
+  });
   const renderOut=(summary={},exprExtra={})=>{
+    lastSummary=summary;
+    lastExprExtra=exprExtra;
     if(!outEl) return;
-    const scope={...env,...exprExtra};
-    outEl.textContent=spec.output.replace(/\{([^}\n]+)\}/g,(m,raw)=>{
-      const k=raw.trim();
-      if(!k) return m;
-      if(Object.prototype.hasOwnProperty.call(summary,k)) return summary[k];
-      if(ctrlMap.has(k)){
-        const c=ctrlMap.get(k);
-        return c.kind==='toggle'?fmtToggleVal(c,env[k]):fmtNum(env[k]??'');
-      }
-      try{
-        const val=evalExpr(k,scope);
-        return val===undefined||val===null?m:fmtExprOut(val);
-      }catch(e){ return m; }
-    });
+    outEl.textContent=formatParamTpl(spec.output,false);
   };
   const renderSvg=()=>{
     if(spec.kind==='cells'){
@@ -3608,10 +3644,8 @@ function mountParam(fig,spec,opts={},cleanup){
         h+=`<text x="68" y="${y+10}" dy=".35em" text-anchor="end">${esc(b.label)}</text><rect class="fill${hi?'':' alt'}" x="76" y="${y}" width="${w.toFixed(1)}" height="20" rx="3"/><text class="mono" x="${(76+w+6).toFixed(1)}" y="${y+10}" dy=".35em">${esc(vs)}</text>`;
       });
       svg.innerHTML=h;
-      if(outEl){
-        const sum=vals.reduce((a,b)=>a+b,0), maxBar=Math.max(...vals), minBar=Math.min(...vals);
-        renderOut({sum:fmtNum(sum),max:fmtNum(maxBar),min:fmtNum(minBar)},{sum,max:maxBar,min:minBar});
-      }
+      const sum=vals.reduce((a,b)=>a+b,0), maxBar=Math.max(...vals), minBar=Math.min(...vals);
+      renderOut({sum:fmtNum(sum),max:fmtNum(maxBar),min:fmtNum(minBar)},{sum,max:maxBar,min:minBar});
     } else if(spec.kind==='line'){
       svg.setAttribute('viewBox','0 0 320 166');
       const labels=spec.xLabels||Array.from({length:spec.points},(_,i)=>String(i+1)), n=labels.length;
@@ -3670,6 +3704,15 @@ function mountParam(fig,spec,opts={},cleanup){
     }
     if(!silent) opts.onChange?.({...env});
   };
+  let mode='manual', tourIdx=0, timer=null, applyingTour=false, resumeOnVis=false;
+  const stopTourTimer=()=>{ if(timer){ clearInterval(timer); timer=null; } };
+  const clearFocus=()=>customRoot.querySelectorAll('.is-focus').forEach(el=>el.classList.remove('is-focus'));
+  let enterManual=()=>{};
+  const userSetControl=(id,val)=>{
+    if(applyingTour||locked) return;
+    setControl(id,val,false);
+    if(hasTour) enterManual();
+  };
   spec.controls.forEach(c=>{
     const wrap=document.createElement('div'); wrap.className='viz-ctrl'+(c.kind==='range'?' is-range':'');
     const lbl=document.createElement('label'); lbl.textContent=c.label; wrap.append(lbl);
@@ -3679,14 +3722,14 @@ function mountParam(fig,spec,opts={},cleanup){
       const out=document.createElement('output'); out.textContent=fmtNum(env[c.id])+(c.unit?c.unit:'');
       const plus=document.createElement('button'); plus.type='button'; plus.textContent='+'; plus.dataset.step='1'; plus.setAttribute('aria-label',t('viz.increaseAria',{label:c.label}));
       const step=c.step??1;
-      minus.onclick=()=>{ if(!locked) setControl(c.id,env[c.id]-step); };
-      plus.onclick=()=>{ if(!locked) setControl(c.id,env[c.id]+step); };
+      minus.onclick=()=>{ if(!locked) userSetControl(c.id,env[c.id]-step); };
+      plus.onclick=()=>{ if(!locked) userSetControl(c.id,env[c.id]+step); };
       minus.disabled=env[c.id]<=c.min; plus.disabled=env[c.id]>=c.max;
       box.append(minus,out,plus); wrap.append(box); domMap.set(c.id,{minus,out,plus});
     } else if(c.kind==='range'){
       const inp=document.createElement('input'); inp.type='range'; inp.className='viz-range'; inp.min=String(c.min); inp.max=String(c.max); inp.step=String(c.step??1); inp.value=String(env[c.id]); inp.dataset.ctrlId=c.id; inp.dataset.ctrlKind='range'; inp.setAttribute('aria-label',c.label);
       const out=document.createElement('span'); out.className='viz-rval'; out.textContent=fmtNum(env[c.id])+(c.unit?' '+c.unit:'');
-      inp.oninput=()=>{ if(!locked) setControl(c.id,inp.value); };
+      inp.oninput=()=>{ if(!locked) userSetControl(c.id,inp.value); };
       wrap.append(inp,out); domMap.set(c.id,{input:inp,out});
     } else {
       const tog=document.createElement('ui-toggle'); if(env[c.id]) tog.setAttribute('default-pressed','');
@@ -3694,18 +3737,212 @@ function mountParam(fig,spec,opts={},cleanup){
       if(c.onLabel||c.offLabel) b.dataset.customLbl='1';
       b.setAttribute('aria-pressed',env[c.id]?'true':'false'); b.textContent=fmtToggleBtn(c,env[c.id]);
       tog.append(b); wrap.append(tog); domMap.set(c.id,b);
-      tog.addEventListener('pressedchange',e=>{ if(locked){ e.preventDefault(); return; } setControl(c.id,e.detail?.value?1:0); });
+      tog.addEventListener('pressedchange',e=>{
+        if(locked){ e.preventDefault(); return; }
+        const next=e.detail?.value?1:0;
+        if(applyingTour||next===env[c.id]) return;
+        userSetControl(c.id,next);
+      });
     }
     ctrlsEl.append(wrap);
   });
   syncCtrlCols(ctrlsEl);
-  fig._vizSnap=()=>({env:{...env}});
-  fig._vizRestore=s=>{ if(s?.env) for(const [k,v] of Object.entries(s.env)) setControl(k,v,true); };
-  renderSvg();
+  if(hasTour){
+    const total=spec.tour.length;
+    const intervalMs=typeof spec.autoplay==='number'&&Number.isFinite(spec.autoplay)?Math.max(1200,Math.min(6000,spec.autoplay)):2400;
+    const firstActiveIdx=spec.tour.findIndex(f=>f&&typeof f.set==='object'&&Object.values(f.set).some(v=>Number(v)!==0));
+    const heroIdx=Number.isInteger(spec.hero)&&spec.hero>=0&&spec.hero<total?spec.hero:(firstActiveIdx>=0?firstActiveIdx:0);
+    const statusEl=tourEl.querySelector('.viz-tour-status');
+    const titleEl=tourEl.querySelector('.viz-tour-title');
+    const bodyEl=tourEl.querySelector('.viz-tour-body');
+    const playBtn=tourEl.querySelector('[data-act="tour-play"]');
+    const dots=[...tourEl.querySelectorAll('.viz-sdot')];
+    const traceActiveEdges=()=>{
+      if(!svg||spec.kind!=='custom'||SELF_CHECKING||location.hash==='#selfcheck'||reduced()) return;
+      const run=()=>{
+        if(!svg.isConnected||svg.getBoundingClientRect().width<=0) return;
+        fx.clear();
+        svg.querySelectorAll('.edge.is-hi,.is-hi .edge').forEach(e=>{
+          if(!e.closest('.is-hidden,[hidden]')) traceEdge(svg,e,{duration:340,hold:110},fx);
+        });
+      };
+      if(svg.getBoundingClientRect().width>0) run();
+      else fx.raf(run);
+    };
+    const syncFocus=()=>{
+      clearFocus();
+      if(mode==='manual'||spec.kind!=='custom') return;
+      const foc=spec.tour[tourIdx]?.focus;
+      if(Array.isArray(foc)) foc.forEach(id=>customRoot.querySelectorAll(`[data-id="${id}"]`).forEach(el=>el.classList.add('is-focus')));
+    };
+    const findMatchingTourFrame=()=>{
+      let best=null, bestKeys=-1;
+      spec.tour.forEach((f,fi)=>{
+        if(!f||typeof f.set!=='object') return;
+        const entries=Object.entries(f.set);
+        if(!entries.length) return;
+        const ok=entries.every(([k,rawVal])=>{
+          const c=ctrlMap.get(k);
+          if(!c) return false;
+          if(c.kind==='toggle') return env[k]===(rawVal?1:0);
+          return Math.abs(Number(env[k])-Number(rawVal))<1e-6;
+        });
+        if(ok&&entries.length>bestKeys){ best={frame:f,idx:fi}; bestKeys=entries.length; }
+      });
+      return best;
+    };
+    const syncTourUi=()=>{
+      tourEl.dataset.tourMode=mode;
+      statusEl.textContent=mode==='playing'?t('viz.tourAuto',{n:tourIdx+1,total}):mode==='paused'?t('viz.tourPaused',{n:tourIdx+1,total}):t('viz.tourManual');
+      let titleHtml='', bodyHtml='';
+      if(mode!=='manual'){
+        const st=spec.tour[tourIdx];
+        titleHtml=typeof st?.title==='string'?st.title:'';
+        bodyHtml=typeof st?.note==='string'?st.note:'';
+      } else {
+        const matched=findMatchingTourFrame();
+        if(matched){
+          tourIdx=matched.idx;
+          titleHtml=typeof matched.frame.title==='string'?matched.frame.title:'';
+          bodyHtml=typeof matched.frame.note==='string'?matched.frame.note:'';
+        } else {
+          titleHtml='';
+          bodyHtml=typeof spec.manualNote==='string'&&spec.manualNote.trim()?formatParamTpl(spec.manualNote,true):esc(t('viz.tourManualNote'));
+        }
+      }
+      if(titleHtml){ titleEl.hidden=false; titleEl.innerHTML=titleHtml; highlight(titleEl); wireTerms(titleEl); }
+      else { titleEl.hidden=true; titleEl.textContent=''; }
+      bodyEl.innerHTML=bodyHtml; highlight(bodyEl); wireTerms(bodyEl);
+      dots.forEach((d,di)=>(mode!=='manual'&&di===tourIdx)?d.setAttribute('aria-current','step'):d.removeAttribute('aria-current'));
+      const isPlaying=mode==='playing';
+      playBtn.innerHTML=isPlaying?I.pause:I.play;
+      const playLbl=t(isPlaying?'viz.tourPause':'viz.tourPlay');
+      playBtn.setAttribute('aria-label',playLbl);
+      playBtn.setAttribute('title',playLbl);
+    };
+    const applyTourFrame=(idx,animateEdges=false)=>{
+      tourIdx=((idx%total)+total)%total;
+      const st=spec.tour[tourIdx];
+      applyingTour=true;
+      try{
+        for(const [k,v] of Object.entries(st?.set||{})) setControl(k,v,true);
+      }finally{
+        applyingTour=false;
+      }
+      renderSvg();
+      syncFocus();
+      syncTourUi();
+      if(animateEdges) traceActiveEdges();
+    };
+    const startTourTimer=()=>{
+      stopTourTimer();
+      if(reduced()||SELF_CHECKING||location.hash==='#selfcheck') return;
+      timer=setInterval(()=>{
+        if(!fig.isConnected){ stopTourTimer(); return; }
+        applyTourFrame((tourIdx+1)%total,true);
+      },intervalMs);
+    };
+    enterManual=()=>{
+      stopTourTimer();
+      resumeOnVis=false;
+      mode='manual';
+      clearFocus();
+      syncTourUi();
+    };
+    dots.forEach(d=>{
+      d.onclick=()=>{
+        stopTourTimer();
+        resumeOnVis=false;
+        mode='paused';
+        applyTourFrame(+d.dataset.step,!reduced());
+      };
+    });
+    playBtn.onclick=()=>{
+      if(mode==='playing'){
+        stopTourTimer();
+        resumeOnVis=false;
+        mode='paused';
+        syncFocus();
+        syncTourUi();
+        return;
+      }
+      if(reduced()){
+        stopTourTimer();
+        mode='paused';
+        applyTourFrame((tourIdx+1)%total,false);
+        return;
+      }
+      const wasManual=mode==='manual';
+      mode='playing';
+      if(wasManual) applyTourFrame((tourIdx+1)%total,true);
+      else { syncFocus(); syncTourUi(); traceActiveEdges(); }
+      startTourTimer();
+    };
+    const onNodeDown=e=>{
+      if(!applyingTour&&!locked&&e.target?.closest?.('[data-viz-node],.viz-box-drag')) enterManual();
+    };
+    stage.addEventListener('pointerdown',onNodeDown,true);
+    const onVis=()=>{
+      if(document.hidden){
+        if(mode==='playing'&&timer){ stopTourTimer(); resumeOnVis=true; }
+      } else if(resumeOnVis&&mode==='playing'&&fig.isConnected&&!reduced()){
+        resumeOnVis=false;
+        startTourTimer();
+      }
+    };
+    document.addEventListener('visibilitychange',onVis);
+    if(cleanup) cleanup.push(()=>{
+      stage.removeEventListener('pointerdown',onNodeDown,true);
+      document.removeEventListener('visibilitychange',onVis);
+      stopTourTimer();
+      fx.clear();
+    });
+    fig._vizSnap=()=>({env:{...env},mode,tourIdx});
+    fig._vizRestore=s=>{
+      stopTourTimer();
+      resumeOnVis=false;
+      applyingTour=true;
+      try{
+        if(s?.env) for(const [k,v] of Object.entries(s.env)) setControl(k,v,true);
+      }finally{
+        applyingTour=false;
+      }
+      renderSvg();
+      if(Number.isInteger(s?.tourIdx)) tourIdx=Math.max(0,Math.min(total-1,s.tourIdx));
+      if(s?.mode==='playing'&&!reduced()&&!SELF_CHECKING&&location.hash!=='#selfcheck'){
+        mode='playing'; syncFocus(); syncTourUi(); startTourTimer();
+      } else if(s?.mode==='paused'){
+        mode='paused'; syncFocus(); syncTourUi();
+      } else {
+        mode='manual'; clearFocus(); syncTourUi();
+      }
+    };
+    const pauseInit=spec.autoplay===false||reduced()||SELF_CHECKING||location.hash==='#selfcheck';
+    if(pauseInit){
+      mode='paused';
+      applyTourFrame(reduced()?heroIdx:0,false);
+    } else {
+      mode='playing';
+      applyTourFrame(0,true);
+      startTourTimer();
+    }
+  } else {
+    if(cleanup) cleanup.push(fx.clear);
+    fig._vizSnap=()=>({env:{...env}});
+    fig._vizRestore=s=>{
+      applyingTour=true;
+      try{
+        if(s?.env) for(const [k,v] of Object.entries(s.env)) setControl(k,v,true);
+      }finally{
+        applyingTour=false;
+      }
+    };
+    renderSvg();
+  }
   return {
     getState:()=>({...env}),
-    setControl:(id,v)=>setControl(id,v,false),
-    lock:()=>{ locked=true; ctrlsEl.querySelectorAll('ui-toggle').forEach(tg=>{ tg.disabled=true; }); ctrlsEl.querySelectorAll('button,input').forEach(el=>el.disabled=true); },
+    setControl:(id,v)=>userSetControl(id,v),
+    lock:()=>{ locked=true; stopTourTimer(); ctrlsEl.querySelectorAll('ui-toggle').forEach(tg=>{ tg.disabled=true; }); ctrlsEl.querySelectorAll('button,input').forEach(el=>el.disabled=true); },
   };
 }
 function buildMachineSvg(spec){
@@ -7402,6 +7639,7 @@ function probeVizRoot(root,at,onStep,skipFig=null,onFail=null){
       const customStage=spec?.kind==='custom'?fig.querySelector('.viz-stage svg, svg, .viz-stage .viz-cards, .viz-cards'):null;
       const stageTag=customStage?.tagName?.toLowerCase()==='svg'?'<svg>':'.viz-cards';
       const stepLbl=`${at} (param ${fi+1})`;
+      fig.querySelectorAll('.viz-tour .viz-sdot').forEach(d=>{ click(d); onStep(stepLbl); });
       fig.querySelectorAll('[data-ctrl-id]').forEach(el=>{
         if(el.disabled||el.getAttribute('aria-disabled')==='true') return;
         const cid=el.dataset.ctrlId||el.dataset.ctrlKind||'control';

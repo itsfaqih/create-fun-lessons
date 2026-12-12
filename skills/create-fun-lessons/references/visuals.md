@@ -18,7 +18,7 @@ CSS-wrapping `.viz-cards` HTML stages, static 320–440-unit inline SVGs, and in
 | custom interactive behaviour beyond the above | [Interactive: Widget](#widget) |
 | a self-explanatory glance (1 short line), animated diagram, or static quiz `q` | [Flow](#flow), [Sequence](#sequence), [Architecture](#architecture), [Bar chart](#bar-chart), [Line chart](#line-chart), [Illustration](#illustrations) (add `data-anim="..."` for replayable motion) |
 
-A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry.
+A visual earns its card when the learner would otherwise hold the picture in their head. **Interactive step-by-step before static:** whenever a `learn` card walks through multiple parts, branches, signals, gates, or stages of a diagram, pair a 1-sentence framing lead-in with an interactive `step` (or `inspect`, `switch`, `param` with `"tour"`, or stepped `arithmetic`) visual so each step highlights active parts and dims the rest directly beside its `note`. Reserve static `<figure class="viz">` SVGs for single-glance pictures (at most one short sentence) and quiz `q` prompts (`build` emits `WARN:` on static diagrams paired with long prose). Place visuals inside a `learn` card's `body`, a quiz `q` after the question text, or an indented `terms:` glossary entry.
 
 **Visual media on quizzes:** Attach an inline visual or structured media aid inside `q` (```` ```viz ```` `arithmetic`, `step`, `switch`, or `machine`, static `<figure class="viz"><svg>`, compact `<table class="tbl">`, or aligned `<pre><code>`) whenever a quiz (`mcq`, `type`, `fill`, `order`, `blanks`, etc.) tests spatial layout, vertical column math, circuit/gate/pin connections, timing waveforms, bit positions, or state structure so the learner sees the arrangement directly. For stacked arithmetic quizzes (carries, borrows, 2's complement, multi-digit operations), attach a stacked `"type": "arithmetic"` block with `"?"` cells for the target output rather than horizontal prose alone (`build` warns on plain-text stacked or multi-bit column math quizzes). Style every candidate box neutrally in static `mcq` or `hotspot` prompts so layout reveals nothing early.
 
@@ -319,6 +319,7 @@ Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) 
 - `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`, `{expr}`).
 - `custom`: requires an inline `<svg>` (for connected circuits, charts, or geometry) or `<div class="viz-cards">` stage (for un-wired bit, weight, or comparison cards) + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`), optional `output` (`{ctrlId}`, `{expr}`).
   - **Live input mirroring.** Bind every `param` control (`toggle`, `stepper`, `range`) to a visible input node, card, or live substituted value inside `<svg>` or `.viz-cards` (such as `A = 1` pin boxes and `AND (1, 0)`), so changing any control updates the stage even when downstream outputs stay unchanged (`selfcheck` fails when any enabled control leaves `<svg>` or `.viz-cards` unchanged). Keep `0` and inactive nodes in their **neutral resting state**.
+- **Guided autoplay tour (`"tour"`, `learn` and `terms:` only; `2–8` frames).** Attach a 3–5 frame `"tour"` on `learn` `"param"` diagrams (especially multi-switch circuits and signal-flow diagrams whose resting state would otherwise sit idle) so the diagram demonstrates key input combinations with 1-sentence annotations on arrival and yields immediately when the learner touches a control, drags a node, or pauses playback (`challenge` quizzes forbid `"tour"` and `"autoplay"`). Each frame takes `{ "set": { "<ctrlId>": <val>, ... }, "title"?: "<short header>", "note": "<1-sentence inline markdown>", "focus"?: ["<data-id>", ...] }` (`focus` highlights custom stage targets with an accent halo). Optional top-level tour fields: `"autoplay"` (`boolean` or `1200–6000` ms per frame, default `2400`), `"hero"` (`0..N-1` representative frame shown paused under `prefers-reduced-motion: reduce`), and `"manualNote"` (`{ctrlId}` / `{expr}` template shown after manual takeover when current inputs match no tour frame).
 
 `output` templates expand renderer summary keys first, then control IDs, then any pure `{expr}` (for example `"Binary: {b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}"`). For `toggle` controls:
 - Boolean `"value": true` or `false` renders localized `on`/`off` text on the button (and in challenge hints) and interpolates that localized label in `{id}`.
@@ -349,7 +350,7 @@ Expressions are pure (no `eval`): `+ - * / % **`, comparisons `== != < <= > >=`,
 ```
 ````
 
-Custom SVG `param` mirroring every input pin and live gate substitution at full resting contrast:
+Custom SVG `param` with a guided `"tour"`, mirroring every input pin and live gate substitution at full resting contrast:
 
 ````md
 ```viz
@@ -357,8 +358,10 @@ Custom SVG `param` mirroring every input pin and live gate substitution at full 
   "type": "param",
   "kind": "custom",
   "caption": "Flip `A` and `B` to drive the `AND` gate.",
+  "hero": 2,
+  "manualNote": "Inputs `A = {A}`, `B = {B}` produce `Y = {A && B ? 1 : 0}`.",
   "controls": [
-    { "id": "A", "label": "A", "kind": "toggle", "value": 1 },
+    { "id": "A", "label": "A", "kind": "toggle", "value": 0 },
     { "id": "B", "label": "B", "kind": "toggle", "value": 0 }
   ],
   "bindings": [
@@ -374,15 +377,20 @@ Custom SVG `param` mirroring every input pin and live gate substitution at full 
     { "target": "out-y", "hi": "A && B" },
     { "target": "txt-y", "text": "A && B ? 'Y = 1' : 'Y = 0'" }
   ],
+  "tour": [
+    { "set": { "A": 0, "B": 0 }, "title": "Both inputs low", "note": "With `A = 0` and `B = 0`, the gate holds `Y = 0`.", "focus": ["pin-a", "pin-b"] },
+    { "set": { "A": 1, "B": 0 }, "title": "One input high", "note": "Raising `A = 1` alone keeps `Y = 0` while `B = 0`.", "focus": ["pin-a", "gate"] },
+    { "set": { "A": 1, "B": 1 }, "title": "Output active", "note": "Both inputs at `1` drive `Y = 1`.", "focus": ["gate", "out-y"] }
+  ],
   "output": "A = {A}, B = {B} -> Y = {A && B ? 1 : 0}"
 }
 ---
 <svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">
-  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 0</text></g>
   <g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g>
   <path class="edge" data-id="w-a" d="M76 22H98V38H122"/>
   <path class="edge" data-id="w-b" d="M76 74H98V58H122"/>
-  <g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (0, 0)</text></g>
   <path class="edge" data-id="w-y" d="M236 48H282"/>
   <g data-id="out-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g>
 </svg>

@@ -288,6 +288,8 @@
 .cfl .viz .box { fill: var(--card); stroke: var(--border); stroke-width: 1; }
 .cfl .viz .box.soft { fill: var(--muted); stroke: none; }
 .cfl .viz .box.hi, .cfl .viz .hi .box, .cfl .viz .is-hi .box, .cfl .viz .box.is-hi { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
+.cfl .viz .is-focus .box, .cfl .viz .box.is-focus { stroke: var(--uc, var(--primary)); stroke-width: 2.25; filter: drop-shadow(0 0 4px color-mix(in oklab, var(--uc, var(--primary)) 38%, transparent)); }
+.cfl .viz .is-focus .edge, .cfl .viz .edge.is-focus { stroke: var(--uc, var(--primary)); stroke-width: 2.25; }
 .cfl .viz .is-dim { opacity: 0.58; }
 .cfl .viz .edge { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; }
 .cfl .viz .edge.back { stroke-dasharray: 5 4; }
@@ -312,6 +314,7 @@
 .cfl .viz-card:is(.is-hi, .hi) { background: color-mix(in oklab, var(--uc, var(--primary)) 16%, var(--card)); border-color: var(--uc, var(--primary)); }
 .cfl .viz-card .is-hi:not(.viz-card) { color: var(--uc, var(--primary)); font-weight: 600; }
 .cfl .viz-card.is-done { background: color-mix(in oklab, var(--uc, var(--primary)) 7%, var(--card)); border-color: color-mix(in oklab, var(--uc, var(--primary)) 45%, var(--border)); }
+.cfl .viz-card.is-focus { border-color: var(--uc, var(--primary)); box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--uc, var(--primary)) 28%, transparent); }
 .cfl .viz-card.is-rel { border-color: var(--foreground); }
 .cfl .viz-card:is(.viz-hit, [data-target-idx]) { cursor: pointer; user-select: none; }
 .cfl .viz-card:is(.viz-hit, [data-target-idx]):hover { border-color: var(--foreground); }
@@ -340,6 +343,27 @@
 .cfl .viz-dots { display: flex; gap: 4px; }
 .cfl .viz-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
 .cfl .viz-dots i.is-on { background: var(--uc); }
+@keyframes viz-tour-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.82); }
+}
+.cfl .viz-tour { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 40%, var(--card)); font-size: 13.5px; line-height: 1.5; }
+.cfl .viz-tour-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
+.cfl .viz-tour-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.cfl .viz-tour-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); font: 500 11.5px/1.3 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cfl .viz-tour[data-tour-mode='playing'] .viz-tour-badge { border-color: color-mix(in oklab, var(--uc, var(--primary)) 45%, var(--border)); color: var(--foreground); background: color-mix(in oklab, var(--uc, var(--primary)) 10%, var(--card)); }
+.cfl .viz-tour[data-tour-mode='manual'] .viz-tour-badge { border-color: color-mix(in oklab, var(--foreground) 28%, var(--border)); color: var(--foreground); }
+.cfl .viz-tour-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-foreground); flex: none; }
+.cfl .viz-tour[data-tour-mode='playing'] .viz-tour-dot { background: var(--uc, var(--primary)); animation: viz-tour-pulse 1.6s ease-in-out infinite; }
+.cfl .viz-tour[data-tour-mode='manual'] .viz-tour-dot { background: var(--foreground); }
+.cfl .viz-tour-title { font-weight: 600; font-size: 13.5px; color: var(--foreground); min-width: 0; overflow-wrap: anywhere; }
+.cfl .viz-tour-acts { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.cfl .viz-tour [data-act='tour-play'] { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; }
+.cfl .viz-tour [data-act='tour-play'] svg { width: 14px; height: 14px; flex: none; }
+.cfl .viz-tour-body { margin: 0; color: var(--foreground); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .cfl .viz-tour [data-act='tour-play'] { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+}
 .cfl .viz-ctrls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); align-items: stretch; }
 .cfl .viz-ctrls > .btn { width: 100%; justify-content: center; }
 .cfl .viz-ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px; background: color-mix(in oklab, var(--muted) 35%, var(--card)); font: 500 11.5px 'Geist Mono', monospace; color: var(--muted-foreground); }

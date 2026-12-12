@@ -230,7 +230,7 @@ function validateCard(c, err, languages, glossary) {
     checkTermLinks(item, { glossary, forbidden, err: (msg, find) => err(msg, name, find) })
     checkSvg(item, msg => err(msg, name))
     checkAnimViz(item, msg => err(msg, name))
-    checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages, glossary)
+    checkViz(item, (msg, find, shown) => err(msg, name, find, shown), languages, glossary, { cardType: c.t })
     for (const m of item.matchAll(/<pre><code(?: class="language-([^"]+)")?/g)) checkLang(m[1], name)
     for (const m of item.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g))
       checkWidth(decode(m[1].replace(/<span class="hl">/g, HL).replace(/<[^>]*>/g, '')), 'pre', 0, (msg, find) => err(msg, name, find))
@@ -599,6 +599,15 @@ export function mapVizHtml(type, spec, fn) {
     }
   } else if (type === 'switch' && Array.isArray(spec.views)) {
     spec.views.forEach((v, i) => { if (isObj(v) && typeof v.note === 'string') v.note = fn(v.note, `views[${i}].note`) })
+  } else if (type === 'param') {
+    if (Array.isArray(spec.tour)) {
+      spec.tour.forEach((st, i) => {
+        if (!isObj(st)) return
+        if (typeof st.title === 'string') st.title = fn(st.title, `tour[${i}].title`)
+        if (typeof st.note === 'string') st.note = fn(st.note, `tour[${i}].note`)
+      })
+    }
+    if (typeof spec.manualNote === 'string') spec.manualNote = fn(spec.manualNote, 'manualNote')
   } else if (type === 'machine') {
     if (Array.isArray(spec.states)) spec.states.forEach((s, i) => { if (isObj(s) && typeof s.note === 'string') s.note = fn(s.note, `states[${i}].note`) })
     if (Array.isArray(spec.transitions)) spec.transitions.forEach((t, i) => { if (isObj(t) && typeof t.note === 'string') t.note = fn(t.note, `transitions[${i}].note`) })
@@ -910,7 +919,7 @@ function checkTemplateExprs(tpl, allowedVars, pfx, fieldName, err, { matchInputI
   }
 }
 
-function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
+function checkViz(html, err, languages, glossary, { forbidTermLinks, cardType } = {}) {
   for (const fig of extractVizFigures(html)) {
     const pfx = `interactive visual (${fig.type})`
     if (!VIZ_TYPES.has(fig.type)) { err(`unknown interactive visual type "${fig.type}"`); continue }
@@ -1012,14 +1021,14 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
     } else if (fig.type === 'param') {
       if (!PARAM_KINDS.has(spec.kind)) { err(`${pfx}: kind must be cells, bars, line, or custom`); continue }
       if (!Array.isArray(spec.controls) || spec.controls.length < 1 || spec.controls.length > 4) { err(`${pfx}: controls needs 1–4 entries`); continue }
-      const ctrlVars = new Set()
+      const ctrlVars = new Set(), ctrlById = new Map()
       const reserved = new Set(spec.kind === 'cells' ? ['i', 'len'] : spec.kind === 'line' ? ['i', 'x', 'n'] : [])
       spec.controls.forEach((c, i) => {
         if (!isObj(c)) return err(`${pfx}: control ${i + 1} must be an object`)
         if (typeof c.id !== 'string' || !IDENT.test(c.id)) err(`${pfx}: control ${i + 1} id must be an identifier`)
         else if (reserved.has(c.id)) err(`${pfx}: control id "${c.id}" is reserved in kind "${spec.kind}"`)
         else if (ctrlVars.has(c.id)) err(`${pfx}: duplicate control id "${c.id}"`)
-        else ctrlVars.add(c.id)
+        else { ctrlVars.add(c.id); ctrlById.set(c.id, c) }
         if (!str(c.label)) err(`${pfx}: control ${i + 1} needs a label`)
         if (!['stepper', 'range', 'toggle'].includes(c.kind)) err(`${pfx}: control "${c.id ?? i + 1}" kind must be stepper, range, or toggle`)
         else if (c.kind === 'toggle') {
@@ -1037,17 +1046,64 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         const r = validateExpr(expr, vars)
         if (!r.ok) err(`${pfx}: ${label}: ${r.error}`)
       }
+      const outVars = spec.kind === 'cells'
+        ? new Set([...ctrlVars, 'selected', 'count', 'len'])
+        : spec.kind === 'bars'
+          ? new Set([...ctrlVars, 'sum', 'max', 'min'])
+          : spec.kind === 'line'
+            ? new Set([...ctrlVars, 'max', 'last', 'n'])
+            : ctrlVars
       if (spec.output !== undefined) {
         if (typeof spec.output !== 'string') err(`${pfx}: output must be a string`)
-        else {
-          const outVars = spec.kind === 'cells'
-            ? new Set([...ctrlVars, 'selected', 'count', 'len'])
-            : spec.kind === 'bars'
-              ? new Set([...ctrlVars, 'sum', 'max', 'min'])
-              : spec.kind === 'line'
-                ? new Set([...ctrlVars, 'max', 'last', 'n'])
-                : ctrlVars
-          checkTemplateExprs(spec.output, outVars, pfx, 'output', err)
+        else checkTemplateExprs(spec.output, outVars, pfx, 'output', err)
+      }
+      const hasTourOpts = spec.tour !== undefined || spec.autoplay !== undefined || spec.hero !== undefined || spec.manualNote !== undefined
+      if (cardType && cardType !== 'learn' && hasTourOpts) {
+        err(`${pfx}: tour and autoplay are only valid on learn cards and glossary entries, not ${cardType} quiz cards`)
+      } else if (spec.tour === undefined) {
+        for (const k of ['autoplay', 'hero', 'manualNote']) {
+          if (spec[k] !== undefined) err(`${pfx}: ${k} requires tour`)
+        }
+      } else {
+        if (!Array.isArray(spec.tour) || spec.tour.length < 2 || spec.tour.length > 8) {
+          err(`${pfx}: tour needs 2–8 entries`)
+        } else {
+          spec.tour.forEach((st, i) => {
+            const tp = `${pfx}: tour ${i + 1}`
+            if (!isObj(st)) return err(`${tp} must be an object`)
+            if (!isObj(st.set) || !Object.keys(st.set).length) err(`${tp} needs a non-empty set object`)
+            else {
+              for (const [k, v] of Object.entries(st.set)) {
+                const ctrl = ctrlById.get(k)
+                if (!ctrl) { err(`${tp} set references unknown control "${k}"`); continue }
+                if (!['stepper', 'range', 'toggle'].includes(ctrl.kind)) continue
+                if (ctrl.kind === 'toggle') {
+                  if (typeof v !== 'boolean' && v !== 0 && v !== 1) err(`${tp} toggle "${k}" value must be boolean or 0/1`)
+                } else if (!num(v) || (num(ctrl.min) && v < ctrl.min) || (num(ctrl.max) && v > ctrl.max)) {
+                  err(`${tp} control "${k}" value must be between ${ctrl.min} and ${ctrl.max}`)
+                }
+              }
+            }
+            if (st.title !== undefined && !str(st.title)) err(`${tp} title must be a non-empty string`)
+            if (!str(st.note)) err(`${tp} needs a note`)
+            if (st.focus !== undefined) {
+              if (spec.kind !== 'custom') err(`${tp} focus is only valid when kind is "custom"`)
+              else if (!Array.isArray(st.focus) || !st.focus.length || !st.focus.every(str)) err(`${tp} focus must be a non-empty list of data-id strings`)
+              else for (const id of st.focus) if (!stageIds.has(id)) err(`${tp} focus references data-id "${id}" not found in ${stageName}`)
+            }
+          })
+        }
+        if (spec.autoplay !== undefined && typeof spec.autoplay !== 'boolean' && (!num(spec.autoplay) || spec.autoplay < 1200 || spec.autoplay > 6000)) {
+          err(`${pfx}: autoplay must be a boolean or duration 1200–6000 ms`)
+        }
+        if (spec.hero !== undefined && Array.isArray(spec.tour) && spec.tour.length >= 2) {
+          if (!Number.isInteger(spec.hero) || spec.hero < 0 || spec.hero >= spec.tour.length) {
+            err(`${pfx}: hero must be an integer 0–${spec.tour.length - 1}`)
+          }
+        }
+        if (spec.manualNote !== undefined) {
+          if (!str(spec.manualNote)) err(`${pfx}: manualNote must be a non-empty string`)
+          else checkTemplateExprs(spec.manualNote, outVars, pfx, 'manualNote', err)
         }
       }
       if (spec.kind === 'cells') {
@@ -2460,6 +2516,7 @@ function vizStructure(fig) {
       ...stageMeta,
       kind: spec.kind ?? null,
       controls: Array.isArray(spec.controls) ? spec.controls.map(c => `${c?.id ?? ''}:${c?.kind ?? ''}`) : [],
+      tour: Array.isArray(spec.tour) ? spec.tour.length : 0,
     }
   }
   if (fig.type === 'machine') {

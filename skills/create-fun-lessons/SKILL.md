@@ -8,7 +8,7 @@ description: Build a self-contained HTML course with bite-sized lessons, interac
 Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install):
 
 - **Lesson & card contract** ([`references/lessons.md`](references/lessons.md)): folder schema, causal explanation flow and **ordered derivation**, forward-free card/quiz/hint/distractor rules, flashcards, playgrounds, glossary completeness, and i18n parity.
-- **Visuals & interactive diagrams** ([`references/visuals.md`](references/visuals.md)): **directed flow layout** (`LR`/`TB`) and node clearance, CSS-wrapping **`.viz-cards`** for un-wired cards and cells, declarative `viz` modes, `param` control rows and bindings with **live input mirroring** and **neutral resting state**, `data-anim` presets, 320–440-unit SVG templates, and quiz visuals.
+- **Visuals & interactive diagrams** ([`references/visuals.md`](references/visuals.md)): **directed flow layout** (`LR`/`TB`) and node clearance, CSS-wrapping **`.viz-cards`** for un-wired cards and cells, declarative `viz` modes, `param` control rows, **guided `"tour"` autoplay**, and bindings with **live input mirroring** and **neutral resting state**, `data-anim` presets, 320–440-unit SVG templates, and quiz visuals.
 
 ## Steps
 
