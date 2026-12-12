@@ -341,6 +341,26 @@ const svgNum = (tag, name) => {
   return Number.isFinite(n) ? n : null
 }
 
+const FLOW_DIRS = new Set(['', 'true', '1', 'lr', 'tb'])
+function checkDataFlow(tag, err) {
+  const attrs = tag.replace(/^<\s*[a-z][\w-]*/i, '').replace(/\/?\s*>$/, '')
+  for (const m of attrs.matchAll(/([^\s=/>"']+)(?:(\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>"']*)))?/g)) {
+    if (m[1].toLowerCase() !== 'data-flow') continue
+    if (!m[2]) continue
+    const quoted = m[3] ?? m[4]
+    if (quoted !== undefined) {
+      if (!FLOW_DIRS.has(quoted.trim().toLowerCase())) {
+        err(`invalid data-flow="${quoted}"; use data-flow, data-flow="lr", or data-flow="tb"`)
+      }
+      continue
+    }
+    const raw = m[5] ?? ''
+    if (!raw || !FLOW_DIRS.has(raw.trim().toLowerCase())) {
+      err(`invalid data-flow="${raw}"; use data-flow, data-flow="lr", or data-flow="tb"`)
+    }
+  }
+}
+
 // Visuals are inline SVG inside <figure class="viz"> that scale to a phone and carry a text alternative.
 function checkSvg(html, err) {
   if (typeof html !== 'string' || !/<svg\b/i.test(html)) return
@@ -354,6 +374,7 @@ function checkSvg(html, err) {
     }
     const openM = /^<([a-z][\w-]*)\b/i.exec(tag)
     if (!openM) continue
+    checkDataFlow(tag, err)
     const name = openM[1].toLowerCase()
     if (name === 'figure') {
       if (!/\/\s*>$/.test(tag)) {

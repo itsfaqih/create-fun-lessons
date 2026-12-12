@@ -273,8 +273,15 @@
 .cfl .fb svg { width: 22px; height: 22px; }
 
 /* Interactive visuals & diagram tiles, mirroring template.html */
-.cfl .viz { margin: 0 0 12px; }
+@keyframes viz-flow {
+  from { stroke-dashoffset: 17; }
+  to { stroke-dashoffset: 0; }
+}
+.cfl .viz { margin: 0 0 12px; position: relative; }
 .cfl .viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cfl .viz svg.is-draggable { cursor: grab; touch-action: pan-y pinch-zoom; }
+.cfl .viz [data-viz-node] { cursor: grab; touch-action: none; }
+.cfl .viz svg.is-dragging, .cfl .viz svg.is-dragging * { cursor: grabbing !important; user-select: none; }
 .cfl .viz text { fill: var(--foreground); font: 500 12px InterVariable, Inter, system-ui, sans-serif; }
 .cfl .viz text.sub { fill: var(--muted-foreground); font-weight: 400; font-size: 11px; }
 .cfl .viz text.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; }
@@ -283,7 +290,10 @@
 .cfl .viz .box.hi, .cfl .viz .hi .box, .cfl .viz .is-hi .box, .cfl .viz .box.is-hi { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
 .cfl .viz .is-dim { opacity: 0.58; }
 .cfl .viz .edge { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; }
-.cfl .viz .edge.is-hi { stroke: var(--uc); stroke-width: 2; }
+.cfl .viz .edge.back { stroke-dasharray: 5 4; }
+.cfl .viz .edge.is-hi, .cfl .viz .is-hi .edge { stroke: var(--uc); stroke-width: 2; }
+.cfl .viz .edge.is-rel, .cfl .viz .is-rel .edge { stroke: var(--foreground); stroke-width: 1.75; }
+.cfl .viz .edge.flow, .cfl .viz [data-flow] .edge:not(.back), .cfl .viz svg[data-flow] .edge:not(.back), .cfl .viz[data-flow] .edge:not(.back), .cfl .viz .edge.is-hi, .cfl .viz .is-hi .edge, .cfl .viz .edge.is-rel, .cfl .viz .is-rel .edge { stroke-dasharray: 5 3.5; animation: viz-flow 0.78s linear infinite; }
 .cfl .viz .is-sel .box, .cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
 .cfl .viz .is-sel text:not(.sub):not(.on) { font-weight: 600; }
 .cfl .viz .is-right .box, .cfl .viz .box.is-right { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
@@ -298,7 +308,10 @@
 .cfl .viz-replay { flex: none; height: 26px; padding: 0 9px; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); border-radius: 7px; }
 .cfl .viz-replay svg { width: 13px; height: 13px; flex: none; }
 .cfl .viz-ix { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
-.cfl .viz-stage { padding: 10px 10px 8px; }
+.cfl .viz-stage { padding: 10px 10px 8px; position: relative; }
+.cfl .btn.viz-reset { position: absolute; top: 6px; right: 6px; z-index: 2; height: 24px; min-height: 24px; padding: 0 8px; gap: 4px; font-size: 11px; font-weight: 500; border-radius: 6px; background: color-mix(in oklab, var(--card) 90%, transparent); backdrop-filter: blur(4px); color: var(--muted-foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+.cfl .btn.viz-reset:hover { color: var(--foreground); background: var(--card); }
+.cfl .btn.viz-reset svg { width: 12px; height: 12px; flex: none; }
 .cfl .viz-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: color-mix(in oklab, var(--muted) 45%, var(--card)); border-bottom: 1px solid var(--border); }
 .cfl .viz-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; font-size: 12px; font-weight: 500; text-align: center; color: var(--muted-foreground); }
 .cfl .viz-tab.is-on { background: var(--card); color: var(--foreground); border-color: var(--border); margin-bottom: -1px; padding-bottom: 6px; }
@@ -330,6 +343,8 @@
   .cfl *, .cfl *::before, .cfl *::after { transition: none !important; animation: none !important; }
   .cfl .viz-replay { display: none !important; }
   .cfl .viz-animbar figcaption { text-align: center; }
+  .cfl .viz .edge:not(.back) { stroke-dasharray: none !important; }
+  .cfl .viz .edge.back { stroke-dasharray: 5 4 !important; }
 }
 
 /* A reset or poster jumps straight to its state */
@@ -419,5 +434,6 @@
 
 @media (pointer: coarse), (max-width: 480px) {
   .cfl .btn[data-size='sm'] { min-height: 36px; height: 36px; }
+  .cfl .btn.viz-reset { min-height: 32px; height: 32px; padding: 0 10px; }
   .cfl .fb-close { width: 36px; height: 36px; min-width: 36px; }
 }

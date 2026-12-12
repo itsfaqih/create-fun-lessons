@@ -691,7 +691,7 @@ describe('visual components and animations', () => {
       `  <path class="edge back" data-id="e-back" d="M296 62H176"/>`,
       `</svg></figure>`,
       `<figure class="viz" id="fig-flow" data-flow><svg viewBox="0 0 320 36" role="img" aria-label="Figure flow"><path class="edge" data-id="e-figflow" d="M16 18H296"/></svg></figure>`,
-      `<figure class="viz" id="fig-svgflow"><svg data-flow="lr" viewBox="0 0 320 36" role="img" aria-label="SVG flow"><path class="edge" data-id="e-svgflow" d="M16 18H296"/></svg></figure>`,
+      `<figure class="viz" id="fig-svgflow"><svg data-flow="lr" viewBox="0 0 320 44" role="img" aria-label="SVG flow"><path class="edge" data-id="e-svgflow" d="M16 14H296"/><path class="edge back" data-id="e-svgback" d="M296 32H16"/></svg></figure>`,
     ].join('\n')
 
     const live = await mountViz(flowHtml, { reducedMotion: false })
@@ -715,6 +715,8 @@ describe('visual components and animations', () => {
 
     expect(styleOf('[data-id="e-back"]').animationName).toBe('none')
     expect(styleOf('[data-id="e-back"]').strokeDasharray).not.toBe('none')
+    expect(styleOf('[data-id="e-svgback"]').animationName).toBe('none')
+    expect(styleOf('[data-id="e-svgback"]').strokeDasharray).not.toBe('none')
 
     const flowEdge = live.q('[data-id="e-flow"]')
     const [anim] = flowEdge.getAnimations()
@@ -747,7 +749,7 @@ describe('visual components and animations', () => {
     const gateSpec = {
       type: 'param',
       kind: 'custom',
-      svg: `<svg data-flow="lr" viewBox="0 0 320 76" role="img" aria-label="Two-input AND gate">
+      svg: `<svg viewBox="0 0 320 76" role="img" aria-label="Two-input AND gate">
   <g data-id="pin-a"><rect class="box" x="8" y="8" width="56" height="26" rx="6"/><text data-id="txt-a" class="mono" x="36" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
   <g data-id="pin-b"><rect class="box" x="8" y="42" width="56" height="26" rx="6"/><text data-id="txt-b" class="mono" x="36" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
   <path class="edge" data-id="w-a" d="M64 21H106"/>
@@ -776,6 +778,8 @@ describe('visual components and animations', () => {
     }
 
     const pulseViz = await mountViz(gateSpec, { reducedMotion: false })
+    expect(pulseViz.win.getComputedStyle(pulseViz.q('[data-id="w-a"]')).animationName).not.toBe('none')
+    expect(pulseViz.win.getComputedStyle(pulseViz.q('[data-id="w-b"]')).animationName).toBe('none')
     expect(pulseViz.qa('.viz-fx-edge, .viz-fx-dot')).toHaveLength(0)
     pulseViz.click('[data-ctrl-id="B"]')
     expect(pulseViz.qa('.viz-fx-edge').length).toBeGreaterThanOrEqual(3)
@@ -1045,20 +1049,53 @@ describe('visual components and animations', () => {
 
     const hotspotCard = await mountCard({
       t: 'hotspot',
-      q: 'Select the active stage.',
-      svg: `<svg viewBox="0 0 320 68" role="img" aria-label="Hotspot diagram">
+      q: `<p>Select the active stage.</p><figure class="viz"><svg viewBox="0 0 320 68" role="img" aria-label="Hotspot diagram">
   <g data-id="a"><rect class="box" x="16" y="16" width="110" height="36" rx="8"/><text x="71" y="34" dy=".35em" text-anchor="middle">Stage A</text></g>
   <path class="edge" d="M126 34H188"/>
   <g data-id="b"><rect class="box" x="190" y="16" width="110" height="36" rx="8"/><text x="245" y="34" dy=".35em" text-anchor="middle">Stage B</text></g>
-</svg>`,
-      targets: ['a', 'b'],
-      answer: ['b'],
+</svg></figure>`,
+      targets: ['a: Stage A', 'b: Stage B'],
+      a: [1],
       why: 'Stage B is active.',
     })
     const hsTarget = hotspotCard.q('[data-id="b"]')
     expect(hsTarget.hasAttribute('data-viz-node')).toBe(false)
     dragBy(hotspotCard.win, hsTarget, 24, 16, { emitClick: true })
     expect(hsTarget.getAttribute('transform') || '').toBe('')
+    expect(hsTarget.classList.contains('is-sel')).toBe(true)
     await hotspotCard.unmount()
+
+    const uturnViz = await mountViz(`<figure class="viz"><svg viewBox="0 0 320 120" role="img" aria-label="U-turn loop">
+  <g data-id="src"><rect class="box" x="110" y="8" width="100" height="30" rx="8"/><text x="160" y="23" dy=".35em" text-anchor="middle">Source</text></g>
+  <path class="edge" d="M160 38V68"/>
+  <g data-id="sink"><rect class="box" x="110" y="70" width="100" height="30" rx="8"/><text x="160" y="85" dy=".35em" text-anchor="middle">Sink</text></g>
+  <path class="edge back" id="uturn-edge" d="M110 85H72V23H108"/>
+</svg></figure>`)
+    dragBy(uturnViz.win, uturnViz.q('[data-id="sink"]'), 0, 12)
+    const uturnD = uturnViz.q('#uturn-edge').getAttribute('d')
+    expect(uturnD).toMatch(/^M110 [\d.]+H72V23H108$/)
+    await uturnViz.unmount()
+
+    const arithPan = await mountViz({
+      type: 'arithmetic',
+      op: '+',
+      carries: '1 ',
+      operands: ['27', '15'],
+      result: '42',
+      steps: [
+        { col: 0, note: 'Ones column.' },
+        { col: 1, note: 'Tens column.' },
+      ],
+    })
+    const arithOrigVb = arithPan.svg.getAttribute('viewBox')
+    dragBy(arithPan.win, arithPan.svg, 24, 14)
+    const arithPannedVb = arithPan.svg.getAttribute('viewBox')
+    expect(arithPannedVb).not.toBe(arithOrigVb)
+    arithPan.click('[data-act="next"]')
+    expect(arithPan.svg.getAttribute('viewBox')).toBe(arithPannedVb)
+    expect(arithPan.q('.viz-reset').hidden).toBe(false)
+    arithPan.click('.viz-reset')
+    expect(arithPan.svg.getAttribute('viewBox')).toBe(arithOrigVb)
+    await arithPan.unmount()
   })
 })

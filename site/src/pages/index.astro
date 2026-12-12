@@ -1742,4 +1742,289 @@ import P from '../components/ProductIcon.astro'
       else if (e.key === '2') { e.preventDefault(); wb.querySelector<HTMLButtonElement>('[data-fc-rate="good"]')?.click() }
     })
   }
+
+  type BoxRect = { x: number; y: number; width: number; height: number }
+  type Pt = { x: number; y: number }
+  type Side = 'L' | 'R' | 'T' | 'B'
+  type VizNode = { b: BoxRect; targets: Element[]; origTf: string[]; dx: number; dy: number }
+  type VizLink = {
+    el: SVGGeometryElement
+    origD: string
+    src: VizNode | null
+    dst: VizNode | null
+    ends: { start: Pt; end: Pt } | null
+    startOff: { x: number; y: number; side: Side } | null
+    endOff: { x: number; y: number; side: Side } | null
+    loopPad: number
+  }
+
+  const RESET_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
+  const fmtSvg = (n: number) => Math.round(n * 10) / 10
+  const safeBox = (el: Element): BoxRect | null => {
+    try {
+      const b = (el as SVGGraphicsElement).getBBox?.()
+      return b && Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y, width: b.width, height: b.height } : null
+    } catch { return null }
+  }
+  const ptInBox = (pt: Pt, b: BoxRect, pad = 8) => pt.x >= b.x - pad && pt.x <= b.x + b.width + pad && pt.y >= b.y - pad && pt.y <= b.y + b.height + pad
+  const boxCenter = (b: BoxRect): Pt => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
+  const boxDist = (pt: Pt, b: BoxRect) => Math.hypot(Math.max(0, b.x - pt.x, pt.x - (b.x + b.width)), Math.max(0, b.y - pt.y, pt.y - (b.y + b.height)))
+  const sideOf = (pt: Pt, b: BoxRect): Side => {
+    const dl = Math.abs(pt.x - b.x), dr = Math.abs(pt.x - (b.x + b.width))
+    const dt = Math.abs(pt.y - b.y), db = Math.abs(pt.y - (b.y + b.height))
+    const m = Math.min(dl, dr, dt, db)
+    return m === dr ? 'R' : m === dl ? 'L' : m === db ? 'B' : 'T'
+  }
+
+  const wireSiteVizDrag = (host: HTMLElement) => {
+    const svg = [...host.querySelectorAll('svg')].find((s) => !s.closest('button'))
+    if (!svg) return
+    const isHotspot = host.classList.contains('pg-viz-play') || Boolean(host.closest('.pg-viz-play'))
+    svg.classList.add('is-draggable')
+    const resetBtn = document.createElement('button')
+    resetBtn.type = 'button'
+    resetBtn.className = 'btn viz-reset'
+    resetBtn.dataset.variant = 'outline'
+    resetBtn.hidden = true
+    resetBtn.setAttribute('aria-label', 'Reset view')
+    resetBtn.innerHTML = `${RESET_ICON}<span>Reset view</span>`
+    svg.after(resetBtn)
+
+    const parseVb = (): [number, number, number, number] => {
+      const nums = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
+      return nums.length === 4 && nums.every(Number.isFinite) && nums[2] > 0 && nums[3] > 0
+        ? [nums[0], nums[1], nums[2], nums[3]]
+        : [0, 0, 320, 120]
+    }
+    const singleGroup = (bx: Element) => {
+      const p = bx.parentElement as Element | null
+      return p && p.tagName.toLowerCase() === 'g' && p.querySelectorAll('.box').length === 1 && !p.querySelector('.edge') ? p : null
+    }
+
+    let origVb = parseVb(), panX = 0, panY = 0, ready = false
+    let rObs: ResizeObserver | null = null
+    let nodes: VizNode[] = [], links: VizLink[] = []
+    const nodeByEl = new Map<Element, VizNode>()
+
+    const indexGraph = () => {
+      nodes = []; links = []; nodeByEl.clear()
+      origVb = parseVb(); panX = 0; panY = 0
+      svg.querySelectorAll('[data-viz-node]').forEach((el) => el.removeAttribute('data-viz-node'))
+      const noNodes = isHotspot || Boolean(svg.querySelector('.life'))
+      const rawBoxes = [...svg.querySelectorAll('.box')]
+      const rawEdges = [...svg.querySelectorAll<SVGGeometryElement>('path.edge')]
+      if (!noNodes && rawBoxes.length && rawEdges.length) {
+        rawBoxes.forEach((bx, i) => (singleGroup(bx) || bx).setAttribute('data-viz-node', String(i)))
+      }
+      if (svg.getBoundingClientRect().width <= 0) { ready = false; return }
+      ready = true
+      rObs?.disconnect()
+      if (noNodes || !rawBoxes.length || !rawEdges.length) return
+      svg.querySelectorAll('[data-viz-node]').forEach((el) => el.removeAttribute('data-viz-node'))
+      const boxes = rawBoxes.map((el) => ({ el, b: safeBox(el), texts: [] as Element[] })).filter((x): x is { el: Element; b: BoxRect; texts: Element[] } => Boolean(x.b && x.b.width > 0 && x.b.height > 0))
+      const texts = [...svg.querySelectorAll('text')].map((el) => ({ el, b: safeBox(el) })).filter((x): x is { el: SVGTextElement; b: BoxRect } => Boolean(x.b))
+      for (const tx of texts) {
+        const c = boxCenter(tx.b)
+        let best: (typeof boxes)[number] | null = null, bestArea = Infinity
+        for (const bx of boxes) {
+          if (ptInBox(c, bx.b, 2)) {
+            const area = bx.b.width * bx.b.height
+            if (area < bestArea) { best = bx; bestArea = area }
+          }
+        }
+        if (best) best.texts.push(tx.el)
+      }
+      const leafBoxes = boxes.filter((bx) => boxes.filter((o) => o !== bx && ptInBox(boxCenter(o.b), bx.b, 0)).length < 2)
+      if (!leafBoxes.length) return
+      nodes = leafBoxes.map((bx, idx) => {
+        const g = singleGroup(bx.el)
+        const targets = g ? [g, ...bx.texts.filter((t) => !g.contains(t))] : [bx.el, ...bx.texts]
+        const n: VizNode = { b: bx.b, targets, origTf: targets.map((el) => el.getAttribute('transform') || ''), dx: 0, dy: 0 }
+        targets.forEach((el) => { el.setAttribute('data-viz-node', String(idx)); nodeByEl.set(el, n) })
+        return n
+      })
+      const findAt = (pt: Pt) => {
+        let best: VizNode | null = null, bestD = Infinity
+        for (const n of nodes) {
+          if (!ptInBox(pt, n.b, 16)) continue
+          const d = boxDist(pt, n.b)
+          if (d < bestD) { bestD = d; best = n }
+        }
+        return best
+      }
+      links = rawEdges.map((ed) => {
+        const origD = ed.getAttribute('d') || ''
+        let ends: { start: Pt; end: Pt } | null = null
+        try {
+          const len = ed.getTotalLength()
+          if (len >= 1) ends = { start: ed.getPointAtLength(0), end: ed.getPointAtLength(len) }
+        } catch {}
+        const src = ends ? findAt(ends.start) : null
+        const dst = ends ? findAt(ends.end) : null
+        const startOff = src && ends ? { x: ends.start.x - src.b.x, y: ends.start.y - src.b.y, side: sideOf(ends.start, src.b) } : null
+        const endOff = dst && ends ? { x: ends.end.x - dst.b.x, y: ends.end.y - dst.b.y, side: sideOf(ends.end, dst.b) } : null
+        let loopPad = 24
+        if (ends && startOff && endOff && startOff.side === endOff.side) {
+          const eb = safeBox(ed)
+          if (eb) {
+            const s = startOff.side
+            loopPad = Math.max(20, s === 'L' ? Math.min(ends.start.x, ends.end.x) - eb.x : s === 'R' ? (eb.x + eb.width) - Math.max(ends.start.x, ends.end.x) : s === 'T' ? Math.min(ends.start.y, ends.end.y) - eb.y : (eb.y + eb.height) - Math.max(ends.start.y, ends.end.y))
+          }
+        }
+        return { el: ed, origD, src, dst, ends, startOff, endOff, loopPad }
+      })
+    }
+
+    const applyTf = (el: Element, base: string, dx: number, dy: number) => {
+      const moved = Math.abs(dx) >= 0.05 || Math.abs(dy) >= 0.05
+      const tf = moved ? `translate(${fmtSvg(dx)} ${fmtSvg(dy)})${base ? ` ${base}` : ''}` : base
+      if (tf) el.setAttribute('transform', tf)
+      else el.removeAttribute('transform')
+    }
+
+    const routeLink = (lk: VizLink) => {
+      if (!lk.ends || (!lk.src && !lk.dst)) return
+      const sdx = lk.src ? lk.src.dx : 0, sdy = lk.src ? lk.src.dy : 0
+      const ddx = lk.dst ? lk.dst.dx : 0, ddy = lk.dst ? lk.dst.dy : 0
+      if (Math.abs(sdx) < 0.05 && Math.abs(sdy) < 0.05 && Math.abs(ddx) < 0.05 && Math.abs(ddy) < 0.05) {
+        if (lk.origD) lk.el.setAttribute('d', lk.origD)
+        return
+      }
+      const sb = lk.src ? { x: lk.src.b.x + sdx, y: lk.src.b.y + sdy, width: lk.src.b.width, height: lk.src.b.height } : null
+      const db = lk.dst ? { x: lk.dst.b.x + ddx, y: lk.dst.b.y + ddy, width: lk.dst.b.width, height: lk.dst.b.height } : null
+      let p1 = sb && lk.startOff ? { x: sb.x + lk.startOff.x, y: sb.y + lk.startOff.y } : lk.ends.start
+      let p2 = db && lk.endOff ? { x: db.x + lk.endOff.x, y: db.y + lk.endOff.y } : lk.ends.end
+      let sSide: Side = lk.startOff ? lk.startOff.side : 'R'
+      let eSide: Side = lk.endOff ? lk.endOff.side : 'L'
+      let d: string
+      if (sSide === eSide) {
+        const pad = lk.loopPad || 24
+        if (sSide === 'L') { const rx = Math.min(p1.x, p2.x) - pad; d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}H${fmtSvg(rx)}V${fmtSvg(p2.y)}H${fmtSvg(p2.x)}` }
+        else if (sSide === 'R') { const rx = Math.max(p1.x, p2.x) + pad; d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}H${fmtSvg(rx)}V${fmtSvg(p2.y)}H${fmtSvg(p2.x)}` }
+        else if (sSide === 'T') { const ry = Math.min(p1.y, p2.y) - pad; d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}V${fmtSvg(ry)}H${fmtSvg(p2.x)}V${fmtSvg(p2.y)}` }
+        else { const ry = Math.max(p1.y, p2.y) + pad; d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}V${fmtSvg(ry)}H${fmtSvg(p2.x)}V${fmtSvg(p2.y)}` }
+      } else {
+        const outOk = (sSide === 'R' && p2.x >= p1.x + 2) || (sSide === 'L' && p2.x <= p1.x - 2) || (sSide === 'B' && p2.y >= p1.y + 2) || (sSide === 'T' && p2.y <= p1.y - 2)
+        const inOk = (eSide === 'L' && p2.x >= p1.x + 2) || (eSide === 'R' && p2.x <= p1.x - 2) || (eSide === 'T' && p2.y >= p1.y + 2) || (eSide === 'B' && p2.y <= p1.y - 2)
+        if (!(outOk && inOk) && sb && db) {
+          const sc = boxCenter(sb), dc = boxCenter(db), vx = dc.x - sc.x, vy = dc.y - sc.y
+          if (Math.abs(vx) >= Math.abs(vy)) {
+            if (vx >= 0) { sSide = 'R'; eSide = 'L'; p1 = { x: sb.x + sb.width, y: sc.y }; p2 = { x: db.x - 2, y: dc.y } }
+            else { sSide = 'L'; eSide = 'R'; p1 = { x: sb.x, y: sc.y }; p2 = { x: db.x + db.width + 2, y: dc.y } }
+          } else {
+            if (vy >= 0) { sSide = 'B'; eSide = 'T'; p1 = { x: sc.x, y: sb.y + sb.height }; p2 = { x: dc.x, y: db.y - 2 } }
+            else { sSide = 'T'; eSide = 'B'; p1 = { x: sc.x, y: sb.y }; p2 = { x: dc.x, y: db.y + db.height + 2 } }
+          }
+        }
+        const sh = sSide === 'L' || sSide === 'R', eh = eSide === 'L' || eSide === 'R'
+        if (sh && eh) d = Math.abs(p1.y - p2.y) < 0.5 ? `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}H${fmtSvg(p2.x)}` : `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}H${fmtSvg((p1.x + p2.x) / 2)}V${fmtSvg(p2.y)}H${fmtSvg(p2.x)}`
+        else if (!sh && !eh) d = Math.abs(p1.x - p2.x) < 0.5 ? `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}V${fmtSvg(p2.y)}` : `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}V${fmtSvg((p1.y + p2.y) / 2)}H${fmtSvg(p2.x)}V${fmtSvg(p2.y)}`
+        else if (sh && !eh) d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}H${fmtSvg(p2.x)}V${fmtSvg(p2.y)}`
+        else d = `M${fmtSvg(p1.x)} ${fmtSvg(p1.y)}V${fmtSvg(p2.y)}H${fmtSvg(p2.x)}`
+      }
+      lk.el.setAttribute('d', d)
+    }
+
+    const resetAll = () => {
+      panX = 0; panY = 0
+      svg.setAttribute('viewBox', `${fmtSvg(origVb[0])} ${fmtSvg(origVb[1])} ${origVb[2]} ${origVb[3]}`)
+      nodes.forEach((n) => {
+        n.dx = 0; n.dy = 0
+        n.targets.forEach((el, i) => applyTf(el, n.origTf[i], 0, 0))
+      })
+      links.forEach((lk) => { if (lk.origD) lk.el.setAttribute('d', lk.origD) })
+      resetBtn.hidden = true
+    }
+    resetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetAll() })
+    indexGraph()
+    if (!ready && typeof ResizeObserver === 'function') {
+      rObs = new ResizeObserver(() => { if (!ready && svg.getBoundingClientRect().width > 0) indexGraph() })
+      rObs.observe(svg)
+    }
+
+    const findHitNode = (t: EventTarget | null) => {
+      for (let cur = t as Element | null; cur && cur !== svg && cur.nodeType === 1; cur = cur.parentElement) {
+        const found = nodeByEl.get(cur)
+        if (found) return found
+      }
+      return null
+    }
+
+    let drag: { id: number; touch: boolean; x0: number; y0: number; sx: number; sy: number; node: VizNode | null; ndx0: number; ndy0: number; px0: number; py0: number; active: boolean } | null = null
+    let blockClick = false, clickTimer = 0
+    svg.addEventListener('click', (e) => {
+      if (!blockClick) return
+      blockClick = false
+      window.clearTimeout(clickTimer)
+      e.stopPropagation()
+      e.preventDefault()
+    }, true)
+    svg.addEventListener('pointerenter', () => { if (!ready && svg.getBoundingClientRect().width > 0) indexGraph() })
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || drag) return
+      if (!ready && svg.getBoundingClientRect().width > 0) indexGraph()
+      const el = e.target as Element | null
+      if (isHotspot && el?.closest?.('[data-cell]')) return
+      const node = !isHotspot ? findHitNode(e.target) : null
+      const r = svg.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      const vb = parseVb()
+      drag = {
+        id: e.pointerId,
+        touch: e.pointerType === 'touch',
+        x0: e.clientX,
+        y0: e.clientY,
+        sx: vb[2] / r.width,
+        sy: vb[3] / r.height,
+        node,
+        ndx0: node ? node.dx : 0,
+        ndy0: node ? node.dy : 0,
+        px0: panX,
+        py0: panY,
+        active: false,
+      }
+    })
+    window.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const dxPx = e.clientX - drag.x0, dyPx = e.clientY - drag.y0
+      if (!drag.active) {
+        if (Math.hypot(dxPx, dyPx) < 4) return
+        if (drag.touch && !drag.node && Math.abs(dyPx) > Math.abs(dxPx)) { drag = null; return }
+        drag.active = true
+        svg.classList.add('is-dragging')
+        try { svg.setPointerCapture(drag.id) } catch {}
+      }
+      e.preventDefault()
+      const dx = dxPx * drag.sx, dy = dyPx * drag.sy
+      if (drag.node) {
+        const n = drag.node
+        n.dx = drag.ndx0 + dx; n.dy = drag.ndy0 + dy
+        n.targets.forEach((el, i) => applyTf(el, n.origTf[i], n.dx, n.dy))
+        links.forEach((lk) => { if (lk.src === n || lk.dst === n) routeLink(lk) })
+      } else {
+        panX = drag.px0 - dx; panY = drag.py0 - dy
+        svg.setAttribute('viewBox', `${fmtSvg(origVb[0] + panX)} ${fmtSvg(origVb[1] + panY)} ${origVb[2]} ${origVb[3]}`)
+      }
+      resetBtn.hidden = !(Math.abs(panX) > 0.2 || Math.abs(panY) > 0.2 || nodes.some((n) => Math.abs(n.dx) > 0.2 || Math.abs(n.dy) > 0.2))
+    })
+    const endDrag = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const wasActive = drag.active
+      drag = null
+      svg.classList.remove('is-dragging')
+      if (wasActive) {
+        blockClick = true
+        window.clearTimeout(clickTimer)
+        clickTimer = window.setTimeout(() => { blockClick = false }, 80)
+      }
+    }
+    window.addEventListener('pointerup', endDrag)
+    window.addEventListener('pointercancel', endDrag)
+    svg.addEventListener('dblclick', (e) => {
+      if (resetBtn.hidden || findHitNode(e.target) || (e.target as Element | null)?.closest?.('[data-cell],[data-pg-lg-pin],button')) return
+      resetAll()
+    })
+  }
+
+  document.querySelectorAll<HTMLElement>('.cfl .viz-stage, .cfl .viz:not(:has(.viz-stage))').forEach(wireSiteVizDrag)
 </script>

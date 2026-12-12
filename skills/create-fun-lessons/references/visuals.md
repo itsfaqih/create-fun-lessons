@@ -38,14 +38,14 @@ A visual earns its card when the learner would otherwise hold the picture in the
 |---|---|---|
 | `box` | `rect`, `path` | a node: card fill, border stroke; add `hi` for the one that matters, `soft` for a muted store or external service |
 | `zone` | `rect` | a dashed boundary around a group, such as a service or a package |
-| `edge` | `path` | an arrow; add `back` for a reply or return (dashed), `hi` for the path that matters |
+| `edge` | `path` | an arrow; add `flow` for steady directional motion, `back` for a reply or return (dashed), `hi` for the path that matters |
 | `life` | `path` | a sequence diagram lifeline |
 | `axis`, `grid` | `path` | chart axes and gridlines |
 | `fill` | `rect` | a bar in the accent; add `alt` for a muted comparison bar |
 | `series`, `area`, `dot` | `path`, `circle` | a chart line, the tint under it, a marked point |
 | `sub`, `mono`, `on` | `text` | muted text, code text, white text on a `fill` |
 
-- **Arrows.** An `edge` gets its arrowhead from the page. End the path 2 units before the target's edge so the tip touches it. Route with `H` and `V` segments; right angles read as a diagram, diagonals as a sketch.
+- **Directed flow layout.** Arrange every multi-node causal, circuit, pipeline, or signal-flow diagram along one primary axis. Left-to-right (`LR`) places inputs and sources on the left, intermediate gates or stages in the middle, and outputs on the right; top-to-bottom (`TB`) places sources at the top, intermediate stages in the middle, and outputs at the bottom. Connect every stage to its neighbours with orthogonal `.edge` paths (`H` and `V` segments ending 2 units before the target border so the arrowhead touches it) drawn from source `M` to destination `marker-end`, and reserve `.edge.back` for feedback or return loops. Interactive `viz` modes animate active `.is-hi` and `.is-rel` edges and hold inactive `0` wires still; add `data-flow="lr"` or `data-flow="tb"` on static `<svg>` (or `data-flow` on static `<figure class="viz">`, or `class="edge flow"` on individual always-on paths) for steady forward motion.
 
 ### Replayable animations
 

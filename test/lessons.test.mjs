@@ -7291,15 +7291,15 @@ test('directed flow attributes (data-flow and edge flow) validate in schema, rou
       'why: Left-to-right flow places inputs on the left and routes arrows forward to outputs on the right.',
       '',
       '## type',
-      'q: Which arrow class marks a feedback loop returning to an earlier [[pipeline stage]]?',
-      'expect: Two class tokens or the feedback modifier token.',
+      'q: Which arrow class marks a return loop leading to an earlier [[pipeline stage]]?',
+      'expect: One or two class tokens.',
       'accept:',
       '- back',
       '- edge back',
       'hint:',
       '- Forward flow uses solid or marching directional `.edge` paths.',
       '- Return paths add a four-letter modifier class.',
-      'why: Reserve `edge back` for feedback or return loops.',
+      'why: Reserve `edge back` for return loops.',
       '',
     ].join('\n'))
   }
@@ -7309,7 +7309,12 @@ test('directed flow attributes (data-flow and edge flow) validate in schema, rou
   assert.notEqual(badBuild.code, 0)
   assert.match(badBuild.out, /data-flow/i)
 
-  writeFlowLesson('data-flow="tb"')
+  writeFlowLesson('data-flow=')
+  const emptyUnquoted = lessons(root, 'build', 'directed-flow')
+  assert.notEqual(emptyUnquoted.code, 0)
+  assert.match(emptyUnquoted.out, /data-flow/i)
+
+  writeFlowLesson('data-flow="tb" aria-note="mentions data-flow=diagonal in quoted text"')
   const okBuild = lessons(root, 'build', 'directed-flow')
   assert.equal(okBuild.code, 0, okBuild.out)
 
