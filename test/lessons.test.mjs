@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
-import { ANIM_PRESETS, CODE_COLUMNS, validateCourse, validateLesson } from '../skills/create-fun-lessons/scripts/schema.mjs'
+import { ANIM_PRESETS, CODE_COLUMNS, validateCourse, validateLesson, validateLessonParity } from '../skills/create-fun-lessons/scripts/schema.mjs'
 import { UI_EN, UI_ID, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
@@ -7468,6 +7468,19 @@ test('viz-cards HTML stages compile, round-trip through init --from, validate sc
     ],
   })
   assert.match(badAnimOnCards.map(p => p.msg).join('\n'), /requires an inline <svg>/)
+
+  const parityProblems = validateLessonParity(
+    {
+      id: 'l1',
+      cards: [{ t: 'learn', h: 'A', body: '<figure class="viz viz-ix" data-viz="switch" data-spec="{&quot;views&quot;:[{&quot;label&quot;:&quot;One&quot;,&quot;note&quot;:&quot;1&quot;,&quot;hi&quot;:[&quot;c1&quot;]},{&quot;label&quot;:&quot;Two&quot;,&quot;note&quot;:&quot;2&quot;,&quot;hi&quot;:[&quot;c2&quot;]}]}"><div class="viz-cards"><div class="viz-card" data-id="c1">1</div><div class="viz-card" data-id="c2">2</div></div></figure>' }],
+    },
+    {
+      id: 'l1',
+      cards: [{ t: 'learn', h: 'A', body: '<figure class="viz viz-ix" data-viz="switch" data-spec="{&quot;views&quot;:[{&quot;label&quot;:&quot;Satu&quot;,&quot;note&quot;:&quot;1&quot;,&quot;hi&quot;:[&quot;c1&quot;]},{&quot;label&quot;:&quot;Dua&quot;,&quot;note&quot;:&quot;2&quot;,&quot;hi&quot;:[&quot;c2&quot;]}]}"><svg viewBox="0 0 320 60" role="img" aria-label="Dua"><g data-id="c1"><rect class="box" x="10" y="10" width="80" height="32"/></g><g data-id="c2"><rect class="box" x="120" y="10" width="80" height="32"/></g></svg></figure>' }],
+    },
+    'id',
+  )
+  assert.match(parityProblems.map(p => p.msg).join('\n'), /structure does not match default locale/)
 
   const root = tmp(), dir = join(root, 'cards-course')
   mkdirSync(join(dir, 'lessons'), { recursive: true })

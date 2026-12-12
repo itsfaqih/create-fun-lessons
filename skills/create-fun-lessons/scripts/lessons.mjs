@@ -75,7 +75,7 @@ function compileViz(b, err) {
     else sections.at(-1).lines.push(l)
   })
   if (sections.length > 3) {
-    err(sections[3].startLine - 1, 'a ```viz block takes at most three sections (JSON, optional <svg>, and optional widget script) separated by ---')
+    err(sections[3].startLine - 1, 'a ```viz block takes at most three sections (JSON, optional <svg> or .viz-cards stage, and optional widget script) separated by ---')
     return ''
   }
   let spec
@@ -94,14 +94,15 @@ function compileViz(b, err) {
     err(sections[0].startLine, 'viz "caption" must be a string')
     return ''
   }
-  const svg = sections[1]?.lines.join('\n').trim() ?? ''
+  const rawStage = sections[1]?.lines.join('\n').trim() ?? ''
   const script = sections[2]?.lines.join('\n').trim() ?? ''
   const allowScript = type === 'widget' || (type === 'playground' && rest.kind === 'custom')
   if (sections[2] && !allowScript) {
     err(sections[2].startLine - 1, 'only a "widget" or custom "playground" visual takes a third script section')
     return ''
   }
-  if (allowScript && sections.length === 2 && svg && !/^<svg\b/i.test(svg)) {
+  const isStageMarkup = /^<svg\b/i.test(rawStage) || /^<div\b[^>]*\bclass\s*=\s*(?:"[^"]*\bviz-cards\b[^"]*"|'[^']*\bviz-cards\b[^']*')/i.test(rawStage)
+  if (allowScript && sections.length === 2 && rawStage && !isStageMarkup) {
     err(sections[1].startLine, 'for a scripted visual with no initial <svg>, leave the middle section empty between two --- lines and put the script in the third section')
     return ''
   }
@@ -115,9 +116,10 @@ function compileViz(b, err) {
     return out
   }
   mapVizHtml(type, rest, s => compileSnippet(s, true))
+  const stageHtml = rawStage ? (/^<svg\b/i.test(rawStage) ? rawStage : compileSnippet(rawStage, true)) : ''
   const captionHtml = caption ? compileSnippet(caption, false) : ''
   const wAttr = width ? ` style="--w:${width}px"` : ''
-  return `<figure class="viz viz-ix"${wAttr} data-viz="${esc(type)}" data-spec="${encodeSpec(rest)}">${svg ? `\n${svg}\n` : ''}${captionHtml ? `<figcaption>${captionHtml}</figcaption>` : ''}</figure>`
+  return `<figure class="viz viz-ix"${wAttr} data-viz="${esc(type)}" data-spec="${encodeSpec(rest)}">${stageHtml ? `\n${stageHtml}\n` : ''}${captionHtml ? `<figcaption>${captionHtml}</figcaption>` : ''}</figure>`
 }
 
 // HTML source -> HTML: a ``` fence becomes <pre><code>, escaped, with «…»
@@ -492,8 +494,12 @@ function prettyHtml(v) {
     if (!isPlainObj(spec)) return m
     const vizType = vizM[1] ?? vizM[2]
     const widthM = /\bstyle=(?:"[^"]*--w\s*:\s*(\d+)px[^"]*"|'[^']*--w\s*:\s*(\d+)px[^']*')/i.exec(attrs)
-    const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]?.trim() ?? ''
     const capM = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i.exec(inner)
+    const stageInner = inner.replace(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/gi, '').trim()
+    const svgM = stageInner.match(/<svg\b[\s\S]*?<\/svg>/i)
+    const stage = svgM
+      ? svgM[0].trim()
+      : (/<div\b[^>]*\bclass\s*=\s*(?:"[^"]*\bviz-cards\b[^"]*"|'[^']*\bviz-cards\b[^']*')/i.test(stageInner) ? prettyInline(stageInner) : '')
     const keepScript = vizType === 'widget' || (vizType === 'playground' && spec.kind === 'custom')
     const { script, ...specRest } = keepScript ? spec : { ...spec, script: undefined }
     mapVizHtml(vizType, specRest, s => prettyInline(s))
@@ -502,7 +508,7 @@ function prettyHtml(v) {
     if (capM) outObj.caption = prettyInline(capM[1])
     Object.assign(outObj, specRest)
     const parts = [JSON.stringify(outObj, null, 2)]
-    if (svg || script) parts.push(svg)
+    if (stage || script) parts.push(stage)
     if (script) parts.push(script)
     const bodyLines = parts.join('\n---\n').split('\n')
     const ticks = fenceTicks(bodyLines)

@@ -95,6 +95,14 @@ const DESKTOP_AUDIT = `(async () => {
     if (typeof auditText === 'function') {
       for (const m of auditText(root)) issues.push(lbl + ': ' + m)
     }
+    root.querySelectorAll('.viz-card').forEach(card => {
+      if (card.hidden || card.classList.contains('is-hidden')) return
+      const st = getComputedStyle(card)
+      if (st.display === 'none' || st.visibility === 'hidden') return
+      const r = card.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      if (r.left < -1 || r.right > vw + 1) issues.push(lbl + ': .viz-card overflows viewport horizontally')
+    })
     root.querySelectorAll('svg').forEach(svg => {
       if (svg.closest('.viz') || svg.getAttribute('role') === 'img' || (svg.getAttribute('width') === '0' && svg.getAttribute('height') === '0')) return
       const st = getComputedStyle(svg)

@@ -1,12 +1,13 @@
 # Visuals
 
-Static 320–440-unit inline SVGs and interactive `viz` blocks styled with `.viz` theme classes. Sample lesson `u1l2` in [`template.html`](../template.html) shows static and animated visuals, and `u1l3` shows interactive modes.
+CSS-wrapping `.viz-cards` HTML stages, static 320–440-unit inline SVGs, and interactive `viz` blocks styled with `.viz` theme classes. Sample lesson `u1l2` in [`template.html`](../template.html) shows static and animated visuals, and `u1l3` shows interactive modes.
 
 ## Picking a pattern
 
 | The concept is | Draw |
 |---|---|
 | a pipeline with no branches | the `.flow` HTML helper (see [`lessons.md`](lessons.md)) |
+| un-wired bit or place-weight rows, side-by-side comparison cards, or summary and inspector card decks | [Card grids (`.viz-cards`)](#card-grids-viz-cards) (static, `param`, `inspect`, `switch`, `step`, or `hotspot`) |
 | walking through a multi-part diagram, circuit, flow, sequence, architecture, or code synced with a diagram (default over static + prose) | [Interactive: Step](#step) |
 | parts of a system with details on tap | [Interactive: Inspect](#inspect) |
 | two branches or a before/after tradeoff | [Interactive: Switch](#switch) |
@@ -29,7 +30,7 @@ A visual earns its card when the learner would otherwise hold the picture in the
 </svg><figcaption>One line saying what to notice.</figcaption></figure>
 ```
 
-- **Canvas.** Wrap every static and `hotspot` `<svg>` inside `<figure class="viz">…</figure>` (`build` rejects bare `<svg>` outside `.viz` or ```` ```viz ````). Set `viewBox` width `W` to `320` for 1–2 columns, `360–440` for 3-column `LR` circuits or 4-leaf trees, and switch 4+ sequential stages to `TB` layout. The SVG fills the card up to `520px` wide; `style="--w:360px"` on `figure` caps a compact picture lower. Pick `H` to fit the shapes plus `8` units of margin.
+- **Canvas.** Wrap every static and `hotspot` visual inside `<figure class="viz">…</figure>` (`build` rejects bare `<svg>` or `.viz-cards` outside `.viz` or ```` ```viz ````). Choose `<div class="viz-cards">` for un-wired card or cell collections so CSS Flexbox wraps items cleanly across phone and desktop widths; reserve `<svg>` for connected diagrams with `.edge` wires, charts, and 2D geometric shapes. On `<svg>`, set `viewBox` width `W` to `320` for 1–2 columns, `360–440` for 3-column `LR` circuits or 4-leaf trees, and switch 4+ sequential stages to `TB` layout. Both `.viz-cards` and `<svg>` fill the card up to `520px` wide; `style="--w:360px"` on `figure` caps a compact visual lower. Pick `H` to fit SVG shapes plus `8` units of margin.
 - **Text alternative.** `aria-label` says what a reader would take from the picture, with the numbers for a chart. The checker requires `viewBox`, `role="img"`, and `aria-label` on every svg, and rejects a fixed `width`.
 - **Labels.** Text renders at 12 units (11 for `sub` and `mono`), about 6.6 units per character, so a 112-wide box holds 15 characters. Centre text with `text-anchor="middle"` and `dy=".35em"` on the box's centre point. Keep every label inside its enclosing `.box`, inside the `viewBox`, and clear of other labels (`selfcheck` audits bounding boxes across all cards and states). Write `<` in a label as `&lt;`.
 - **Colour** comes from these classes, which read the theme's tokens; the accent is the unit's `color`.
@@ -46,6 +47,20 @@ A visual earns its card when the learner would otherwise hold the picture in the
 | `sub`, `mono`, `on` | `text` | muted text, code text, white text on a `fill` |
 
 - **Directed flow layout.** Arrange every multi-node causal, circuit, pipeline, or signal-flow diagram along one primary axis. Left-to-right (`LR`) places inputs and sources on the left, intermediate gates or stages in the middle, and outputs on the right; top-to-bottom (`TB`) places sources at the top, intermediate stages in the middle, and outputs at the bottom. Leave `>= 24` units vertical gap between rows, `>= 32` units horizontal gap between connected columns, `>= 16` units between parallel orthogonal wire trunks, and `>= 18` units of straight arrow entry before `marker-end` (`selfcheck` fails with `box-too-close` when connected `.box` shapes sit closer than `16` units). Connect every stage to its neighbours with orthogonal `.edge` paths (`H` and `V` segments ending 2 units before the target border so the arrowhead touches it) drawn from source `M` to destination `marker-end`, and reserve `.edge.back` for feedback or return loops. Interactive `viz` modes animate active `.is-hi` and `.is-rel` edges and hold inactive `0` wires still; add `data-flow="lr"` or `data-flow="tb"` on static `<svg>` (or `data-flow` on static `<figure class="viz">`, or `class="edge flow"` on individual always-on paths) for steady forward motion.
+- **Panning and node dragging.** Node dragging (with live orthogonal `.edge` re-routing, stage `viewBox` panning, and a `Reset view` control) activates automatically on connected node-and-edge `<svg>` graphs (`>= 2` visible `.box` shapes and `>= 1` `.edge` paths, excluding `hotspot`, `sequence`, `cells`, `arithmetic`, `logic` pin-wiring playgrounds, and `.axis`/`.series` charts). Set `data-draggable="true"` on `<figure>` or `<svg>` to opt another `<svg>` in, or `data-draggable="false"` to keep a connected graph fixed.
+
+### Card grids (`.viz-cards`)
+
+Use `<div class="viz-cards">` instead of `<svg>` whenever boxes carry no `.edge` wires between them (such as bit-weight rows, side-by-side comparison cards, and inspector or `hotspot` card decks). Each `.viz-card` grows and wraps cleanly (`flex: 1 1 var(--card-min, 104px); max-width: 260px`; set `style="--card-min:148px"` on `.viz-cards` for wider 2-column comparison cards). Put `.viz-card-k` on the muted header key, `<strong>` or `.viz-card-v` (add `.mono` for code/bit values) on the primary value, and `<small>` on a sub-label; add `.hi` for highlighted cards and `.soft` for muted cards.
+
+```html
+<figure class="viz"><div class="viz-cards">
+  <div class="viz-card hi" data-id="b3"><span class="viz-card-k">MSB (8)</span><span class="viz-card-v mono">1</span><small>2^3 = 8</small></div>
+  <div class="viz-card" data-id="b2"><span class="viz-card-k">Weight 4</span><span class="viz-card-v mono">0</span><small>2^2 = 4</small></div>
+  <div class="viz-card hi" data-id="b1"><span class="viz-card-k">Weight 2</span><span class="viz-card-v mono">1</span><small>2^1 = 2</small></div>
+  <div class="viz-card" data-id="b0"><span class="viz-card-k">LSB (1)</span><span class="viz-card-v mono">0</span><small>2^0 = 1</small></div>
+</div><figcaption>Active bit weights sum to <code>8 + 2 = 10</code>.</figcaption></figure>
+```
 
 ### Replayable animations
 
@@ -209,13 +224,13 @@ Author an interactive visual in a ```` ```viz ```` fence with sections separated
 ```viz
 { JSON spec }
 ---
-<svg viewBox="0 0 W H" role="img" aria-label="…">…</svg>   (optional for auto-rendered modes)
+<svg viewBox="0 0 W H" role="img" aria-label="…">…</svg>   (or <div class="viz-cards">…</div>; optional for auto-rendered modes)
 ---
 // JS widget body                                           (widget mode only)
 ```
 ````
 
-- **Target elements by `data-id`.** Wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi` (or `.hi` toggled on `<g>` in custom widgets and playgrounds), `.is-dim`, `.is-gone`, and feedback classes style both shape and text. Put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`.
+- **Target elements by `data-id`.** On `<svg>`, wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi` (or `.hi` toggled on `<g>` in custom widgets and playgrounds), `.is-dim`, `.is-gone`, and feedback classes style both shape and text; put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`. On `.viz-cards`, put `data-id` on each `.viz-card` (`inspect` and `hotspot` targets must be `.viz-card[data-id="..."]` elements) and on any nested `.viz-card-v`, `<strong>`, or `<small>` element updated via `text`.
 - **Neutral resting state.** Render `0`, off, unlit, or unselected elements as the crisp default `.box` at full opacity, and highlight `1`, active, or selected elements and wires with `hi` (`.is-hi`). Tint completed walkthrough stages with `done` (`.is-done`) and connected neighbours with `related` (`.is-rel`), and attach or detach optional wires with `show` and `hide` (`.is-hidden`). Reserve `dim` (`.is-dim`) for spotlighting one focal stage against secondary stages in `step`, `switch`, or `inspect` (`selfcheck` fails if any visible SVG `<text>` drops below `0.5` resting opacity).
 - **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
 - **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `playground` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, circuits, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
@@ -302,8 +317,8 @@ Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) 
 - `cells`: 2–6 array cells (`items`), `highlight` expression (vars: controls + `i`, `len`), optional `pointers` (`{ label, at, hi?, align? }`), optional `output` template (`{selected}`, `{count}`, `{ctrlId}`, `{expr}`).
 - `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`, `{expr}`).
 - `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`, `{expr}`).
-- `custom`: requires inline `<svg>` + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`), optional `output` (`{ctrlId}`, `{expr}`).
-  - **Live input mirroring.** Bind every `param` control (`toggle`, `stepper`, `range`) to a visible input node or live substituted value inside `<svg>` (such as `A = 1` pin boxes and `AND (1, 0)`), so changing any control updates `<svg>` even when downstream outputs stay unchanged (`selfcheck` fails when any enabled control leaves `<svg>` unchanged). Keep `0` and inactive nodes in their **neutral resting state**.
+- `custom`: requires an inline `<svg>` (for connected circuits, charts, or geometry) or `<div class="viz-cards">` stage (for un-wired bit, weight, or comparison cards) + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`), optional `output` (`{ctrlId}`, `{expr}`).
+  - **Live input mirroring.** Bind every `param` control (`toggle`, `stepper`, `range`) to a visible input node, card, or live substituted value inside `<svg>` or `.viz-cards` (such as `A = 1` pin boxes and `AND (1, 0)`), so changing any control updates the stage even when downstream outputs stay unchanged (`selfcheck` fails when any enabled control leaves `<svg>` or `.viz-cards` unchanged). Keep `0` and inactive nodes in their **neutral resting state**.
 
 `output` templates expand renderer summary keys first, then control IDs, then any pure `{expr}` (for example `"Binary: {b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}"`). For `toggle` controls:
 - Boolean `"value": true` or `false` renders localized `on`/`off` text on the button (and in challenge hints) and interpolates that localized label in `{id}`.

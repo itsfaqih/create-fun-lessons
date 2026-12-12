@@ -308,7 +308,7 @@ targets:
 why: Only `Handlers` has an outgoing arrow into `Redis`.
 ```
 
-`q` is HTML holding `<figure class="viz"><svg>` where each candidate wraps its shape and `<text>` label in `<g data-id="...">`. `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. Above the card or below the question the page states how many parts to tap (or `expect`).
+`q` is HTML holding `<figure class="viz">` with an `<svg>` diagram (wrapping each candidate shape and `<text>` label in `<g data-id="...">`) or a `.viz-cards` HTML stage (putting `data-id="..."` on each candidate `.viz-card`; see [`visuals.md`](visuals.md)). `targets` lists each selectable `id: label` (or bare `id`), marking one or more right targets `- [x]` and at least one wrong target `- [ ]`. Above the card or below the question the page states how many parts to tap (or `expect`).
 
 ### challenge
 

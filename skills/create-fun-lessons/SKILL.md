@@ -8,7 +8,7 @@ description: Build a self-contained HTML course with bite-sized lessons, interac
 Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install):
 
 - **Lesson & card contract** ([`references/lessons.md`](references/lessons.md)): folder schema, causal explanation flow, card/quiz/hint/distractor rules, flashcards, playgrounds, glossary completeness, and i18n parity.
-- **Visuals & interactive diagrams** ([`references/visuals.md`](references/visuals.md)): **directed flow layout** (`LR`/`TB`) and node clearance, declarative `viz` modes, `param` control rows and bindings with **live input mirroring** and **neutral resting state**, `data-anim` presets, 320–440-unit SVG templates, and quiz visuals.
+- **Visuals & interactive diagrams** ([`references/visuals.md`](references/visuals.md)): **directed flow layout** (`LR`/`TB`) and node clearance, CSS-wrapping **`.viz-cards`** for un-wired cards and cells, declarative `viz` modes, `param` control rows and bindings with **live input mirroring** and **neutral resting state**, `data-anim` presets, 320–440-unit SVG templates, and quiz visuals.
 
 ## Steps
 
@@ -50,7 +50,7 @@ Build a single self-contained HTML course from Markdown/JSON files in a course f
 
 6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume). `selfcheck` exercises every card, hint, flashcard, glossary visual, and playground across every configured locale. Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), and resolve every `WARN:` from `build` and `selfcheck` before rebuilding.
 
-   Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines (zero layout overflow, broken SVG geometry, or `box-too-close` node crowding, every visible SVG label `>= 0.5` resting opacity, every custom `param` control mutates `<svg>`, and zero leaked `{...}`, raw markdown, unlocalized or concatenated booleans, or `undefined`/`NaN`).
+   Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines (zero layout overflow, broken SVG geometry, or `box-too-close` node crowding, every visible SVG label `>= 0.5` resting opacity, every custom `param` control mutates `<svg>` or `.viz-cards`, and zero leaked `{...}`, raw markdown, unlocalized or concatenated booleans, or `undefined`/`NaN`).
 
 7. **Deliver.** Deliver the course at its permanent origin (`index.html` path on desktop; for phones, set `homeUrl` in `course.json`, rebuild, and serve detached on a fixed port and stable hostname/VPN address via `python3 -m http.server <port> --bind 0.0.0.0 --directory <course-dir>`). Share the home URL, restart command after reboot, a normal browser window (see Saved progress), and any `skip:` rows with reasons.
 

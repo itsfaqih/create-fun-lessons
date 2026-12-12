@@ -91,16 +91,20 @@ export const CARD_TYPES = {
       if (!str(c.q) || !Array.isArray(c.targets)) return
       if (/<figure\b[^>]*\bdata-anim\b/i.test(c.q)) err('hotspot visuals cannot use data-anim; targets must stay immediately clickable and neutral', 'q')
       const svg = c.q.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0]
-      if (!svg) return err('q must contain an <svg> diagram with data-id targets', 'q')
-      const ids = extractSvgIds(svg), seen = new Set()
+      const hasCards = !svg && VIZ_CARDS_RE.test(c.q)
+      if (!svg && !hasCards) return err('q must contain an <svg> diagram or .viz-cards stage with data-id targets', 'q')
+      const stageSrc = svg || c.q
+      const stageName = hasCards ? '.viz-cards' : '<svg>'
+      const ids = extractSvgIds(stageSrc), cardIds = hasCards ? extractVizCardIds(c.q) : null, seen = new Set()
       c.targets.forEach(raw => {
         const { id } = parseTarget(raw)
-        if (!id) return err('each target needs an SVG data-id', 'targets')
+        if (!id) return err('each target needs a data-id', 'targets')
         if (seen.has(id)) err(`duplicate target id "${id}"`, 'targets')
         else seen.add(id)
-        if (!ids.has(id)) err(`target "${id}" matches no data-id in q's <svg>`, 'targets')
+        if (!ids.has(id)) err(`target "${id}" matches no data-id in q's ${stageName}`, 'targets')
+        else if (cardIds && !cardIds.has(id)) err(`target "${id}" must be on a .viz-card[data-id="${id}"] element in q's .viz-cards`, 'targets')
       })
-      checkInteractiveSvgTargets(svg, seen, err, 'q')
+      if (svg) checkInteractiveSvgTargets(svg, seen, err, 'q')
       if (Array.isArray(c.a) && c.a.length >= c.targets.length) err('mark at least one wrong target [ ] so there is a choice', 'targets')
     },
   },
@@ -361,9 +365,24 @@ function checkDataFlow(tag, err) {
   }
 }
 
-// Visuals are inline SVG inside <figure class="viz"> that scale to a phone and carry a text alternative.
+const VIZ_CARDS_RE = /<div\b[^>]*\bclass\s*=\s*(?:"[^"]*\bviz-cards\b[^"]*"|'[^']*\bviz-cards\b[^']*')/i
+
+function extractVizCardIds(html) {
+  const ids = new Set()
+  if (typeof html !== 'string') return ids
+  for (const [tag] of html.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (tag.startsWith('</') || tag.startsWith('<!')) continue
+    const cls = (svgAttr(tag, 'class') ?? '').split(/\s+/).filter(Boolean)
+    if (!cls.includes('viz-card')) continue
+    const id = svgAttr(tag, 'data-id')
+    if (id) ids.add(id)
+  }
+  return ids
+}
+
+// Visuals are inline SVG or .viz-cards inside <figure class="viz"> that scale to a phone and carry a text alternative.
 function checkSvg(html, err) {
-  if (typeof html !== 'string' || !/<svg\b/i.test(html)) return
+  if (typeof html !== 'string' || (!/<svg\b/i.test(html) && !VIZ_CARDS_RE.test(html))) return
   const figureStack = []
   for (const [tag] of html.matchAll(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
     if (tag.startsWith('<!--') || tag.startsWith('<!')) continue
@@ -380,6 +399,13 @@ function checkSvg(html, err) {
       if (!/\/\s*>$/.test(tag)) {
         const classes = (svgAttr(tag, 'class') ?? '').split(/\s+/).filter(Boolean)
         figureStack.push({ isViz: classes.includes('viz'), hasAnim: /\bdata-anim\b/i.test(tag) })
+      }
+      continue
+    }
+    if (name === 'div') {
+      const classes = (svgAttr(tag, 'class') ?? '').split(/\s+/).filter(Boolean)
+      if (classes.includes('viz-cards') && !figureStack.some(f => f.isViz)) {
+        err('a .viz-cards stage must be wrapped in <figure class="viz">…</figure> (see references/visuals.md)')
       }
       continue
     }
@@ -543,14 +569,16 @@ export function extractVizFigures(html) {
     if (!vizM) continue
     const specM = /\bdata-spec=(?:"([^"]*)"|'([^']*)')/i.exec(attrs)
     const widthM = /\bstyle=(?:"[^"]*--w\s*:\s*(\d+)px[^"]*"|'[^']*--w\s*:\s*(\d+)px[^']*')/i.exec(attrs)
-    const svg = inner.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0] ?? null
     const capM = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i.exec(inner)
+    const stage = inner.replace(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/gi, '').trim()
+    const svg = stage.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0] ?? null
+    const hasCards = !svg && VIZ_CARDS_RE.test(stage)
     out.push({
-      full: m[0], index: m.index, attrs, inner,
+      full: m[0], index: m.index, attrs, inner, stage,
       type: vizM[1] ?? vizM[2],
       specAttr: specM ? (specM[1] ?? specM[2]) : null,
       width: widthM ? Number(widthM[1] ?? widthM[2]) : null,
-      svg, caption: capM ? capM[1] : null,
+      svg, hasCards, caption: capM ? capM[1] : null,
     })
   }
   return out
@@ -895,11 +923,14 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
       checkTermLinks(val, { glossary, forbidden: forbidTermLinks, err: (msg, find) => err(msg, find) })
       return val
     })
-    const svgIds = extractSvgIds(fig.svg)
+    const stageSrc = fig.svg || (fig.hasCards ? fig.stage : null)
+    const stageName = fig.hasCards ? '.viz-cards' : '<svg>'
+    const stageIds = extractSvgIds(stageSrc)
+    const cardIds = fig.hasCards ? extractVizCardIds(fig.stage) : null
     const needIds = (list, label) => {
       if (list === undefined) return
       if (!Array.isArray(list) || !list.every(s => typeof s === 'string')) return err(`${pfx}: ${label} must be a list of data-id strings`)
-      for (const id of list) if (!svgIds.has(id)) err(`${pfx}: ${label} references data-id "${id}" not found in <svg>`)
+      for (const id of list) if (!stageIds.has(id)) err(`${pfx}: ${label} references data-id "${id}" not found in ${stageName}`)
     }
     const checkVizLang = l => {
       if (l === undefined || ['text', 'code', 'shell'].includes(l)) return
@@ -907,7 +938,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
     }
 
     if (fig.type === 'step') {
-      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!stageSrc) { err(`${pfx} requires an <svg> diagram or .viz-cards stage`); continue }
       if (!Array.isArray(spec.steps) || spec.steps.length < 2) { err(`${pfx}: steps needs 2+ entries`); continue }
       let lines = 0
       if (spec.code !== undefined) {
@@ -927,7 +958,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         if (st.text !== undefined) {
           if (!isObj(st.text)) err(`${pfx}: step ${i + 1} text must be an object`)
           else for (const [k, v] of Object.entries(st.text)) {
-            if (!svgIds.has(k)) err(`${pfx}: step ${i + 1} text references data-id "${k}" not found in <svg>`)
+            if (!stageIds.has(k)) err(`${pfx}: step ${i + 1} text references data-id "${k}" not found in ${stageName}`)
             if (typeof v !== 'string' && typeof v !== 'number') err(`${pfx}: step ${i + 1} text.${k} must be a string or number`)
           }
         }
@@ -938,10 +969,11 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         }
       })
     } else if (fig.type === 'inspect') {
-      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!stageSrc) { err(`${pfx} requires an <svg> diagram or .viz-cards stage`); continue }
       if (!isObj(spec.items) || Object.keys(spec.items).length < 2) { err(`${pfx}: items needs 2+ data-id entries`); continue }
       for (const [id, item] of Object.entries(spec.items)) {
-        if (!svgIds.has(id)) err(`${pfx}: item "${id}" matches no data-id in <svg>`)
+        if (!stageIds.has(id)) err(`${pfx}: item "${id}" matches no data-id in ${stageName}`)
+        else if (cardIds && !cardIds.has(id)) err(`${pfx}: item "${id}" must match a .viz-card[data-id="${id}"] element in .viz-cards`)
         if (!isObj(item)) { err(`${pfx}: item "${id}" must be an object`); continue }
         if (!str(item.title)) err(`${pfx}: item "${id}" needs a title`)
         if (!str(item.detail)) err(`${pfx}: item "${id}" needs a detail`)
@@ -949,10 +981,10 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         needIds(item.edges, `item "${id}" edges`)
         needIds(item.related, `item "${id}" related`)
       }
-      checkInteractiveSvgTargets(fig.svg, new Set(Object.keys(spec.items)), msg => err(`${pfx}: ${msg}`))
+      if (fig.svg) checkInteractiveSvgTargets(fig.svg, new Set(Object.keys(spec.items)), msg => err(`${pfx}: ${msg}`))
       if (spec.initial !== undefined && !(spec.initial in spec.items)) err(`${pfx}: initial "${spec.initial}" is not in items`)
     } else if (fig.type === 'switch') {
-      if (!fig.svg) { err(`${pfx} requires an <svg> diagram`); continue }
+      if (!stageSrc) { err(`${pfx} requires an <svg> diagram or .viz-cards stage`); continue }
       if (!Array.isArray(spec.views) || spec.views.length < 2 || spec.views.length > 4) { err(`${pfx}: views needs 2–4 entries`); continue }
       spec.views.forEach((v, i) => {
         if (!isObj(v)) return err(`${pfx}: view ${i + 1} must be an object`)
@@ -965,14 +997,14 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         if (v.text !== undefined) {
           if (!isObj(v.text)) err(`${pfx}: view ${i + 1} text must be an object`)
           else for (const [k, tv] of Object.entries(v.text)) {
-            if (!svgIds.has(k)) err(`${pfx}: view ${i + 1} text references data-id "${k}" not found in <svg>`)
+            if (!stageIds.has(k)) err(`${pfx}: view ${i + 1} text references data-id "${k}" not found in ${stageName}`)
             if (typeof tv !== 'string' && typeof tv !== 'number') err(`${pfx}: view ${i + 1} text.${k} must be a string or number`)
           }
         }
         if (v.attrs !== undefined) {
           if (!isObj(v.attrs)) err(`${pfx}: view ${i + 1} attrs must be an object`)
           else for (const [k, av] of Object.entries(v.attrs)) {
-            if (!svgIds.has(k)) err(`${pfx}: view ${i + 1} attrs references data-id "${k}" not found in <svg>`)
+            if (!stageIds.has(k)) err(`${pfx}: view ${i + 1} attrs references data-id "${k}" not found in ${stageName}`)
             if (!isObj(av)) err(`${pfx}: view ${i + 1} attrs.${k} must be an object`)
           }
         }
@@ -1046,11 +1078,11 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         checkExprField(spec.yExpr, new Set([...ctrlVars, 'i', 'x', 'n']), 'yExpr')
         if (spec.mark !== undefined) checkExprField(spec.mark, new Set([...ctrlVars, 'n']), 'mark')
       } else if (spec.kind === 'custom') {
-        if (!fig.svg) err(`${pfx}: kind "custom" requires an <svg> diagram`)
+        if (!stageSrc) err(`${pfx}: kind "custom" requires an <svg> diagram or .viz-cards stage`)
         else if (!Array.isArray(spec.bindings) || !spec.bindings.length) err(`${pfx}: custom needs 1+ bindings`)
         else spec.bindings.forEach((b, i) => {
           if (!isObj(b) || !str(b.target)) return err(`${pfx}: binding ${i + 1} needs a target`)
-          if (!svgIds.has(b.target)) err(`${pfx}: binding target "${b.target}" matches no data-id in <svg>`)
+          if (!stageIds.has(b.target)) err(`${pfx}: binding target "${b.target}" matches no data-id in ${stageName}`)
           for (const k of ['hi', 'dim', 'show', 'text']) if (b[k] !== undefined) checkExprField(b[k], ctrlVars, `binding ${i + 1} ${k}`)
           if (b.attrs !== undefined) {
             if (!isObj(b.attrs)) err(`${pfx}: binding ${i + 1} attrs must be an object`)
@@ -1058,7 +1090,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
           }
         })
       }
-      if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+      if (!stageSrc && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
     } else if (fig.type === 'machine') {
       if (!Array.isArray(spec.states) || spec.states.length < 2 || spec.states.length > 5) { err(`${pfx}: states needs 2–5 entries`); continue }
       if (!Array.isArray(spec.events) || spec.events.length < 1 || spec.events.length > 4) { err(`${pfx}: events needs 1–4 entries`); continue }
@@ -1085,10 +1117,10 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
           const key = `${t.from}:${t.event}`
           if (pairs.has(key)) err(`${pfx}: duplicate transition for "${key}"`)
           else pairs.add(key)
-          if (t.edge !== undefined && fig.svg && !svgIds.has(t.edge)) err(`${pfx}: transition ${i + 1} edge "${t.edge}" matches no data-id in <svg>`)
+          if (t.edge !== undefined && fig.svg && !stageIds.has(t.edge)) err(`${pfx}: transition ${i + 1} edge "${t.edge}" matches no data-id in <svg>`)
         })
       }
-      if (fig.svg) for (const id of stateIds) if (!svgIds.has(id)) err(`${pfx}: state "${id}" matches no data-id in <svg>`)
+      if (fig.svg) for (const id of stateIds) if (!stageIds.has(id)) err(`${pfx}: state "${id}" matches no data-id in <svg>`)
       if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
       if (spec.blocked !== undefined) {
         if (!isObj(spec.blocked)) err(`${pfx}: blocked must be an object`)
@@ -1099,7 +1131,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
         }
       }
     } else if (fig.type === 'arithmetic') {
-      if (fig.svg) { err(`${pfx}: builds its own <svg>; remove the inline <svg> section`); continue }
+      if (fig.svg || fig.hasCards) { err(`${pfx}: builds its own <svg>; remove the inline <svg> section`); continue }
       if (!str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
       let rawPanels
       if (spec.panels !== undefined) {
@@ -1249,7 +1281,7 @@ function checkViz(html, err, languages, glossary, { forbidTermLinks } = {}) {
     } else if (fig.type === 'widget') {
       if (!str(spec.script)) err(`${pfx}: requires a non-empty script`)
       else try { new Function('ctx', spec.script) } catch (e) { err(`${pfx}: script syntax error: ${e.message}`) }
-      if (!fig.svg && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
+      if (!stageSrc && !str(fig.caption) && !str(spec.ariaLabel)) err(`${pfx} without inline <svg> needs a caption or ariaLabel`)
     } else if (fig.type === 'playground') {
       validatePlaygroundSpec(spec, { svg: fig.svg, caption: fig.caption, glossary, forbidTermLinks, pfx, err })
     }
@@ -1857,7 +1889,12 @@ function extractSvgPlain(html) {
 
 function extractVizPlain(html) {
   const parts = []
+  for (const [, attrs, inner] of String(html ?? '').matchAll(/<figure\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/figure>/gi)) {
+    if (/\bdata-viz\s*=/i.test(attrs)) continue
+    if (VIZ_CARDS_RE.test(inner)) parts.push(plainHtml(inner))
+  }
   for (const fig of extractVizFigures(html)) {
+    if (fig.hasCards) parts.push(plainHtml(fig.stage))
     if (fig.caption) parts.push(plainHtml(fig.caption))
     if (!fig.specAttr) continue
     let spec
@@ -1882,6 +1919,8 @@ function hasLongProseStaticViz(body) {
     if (/\bdata-viz\s*=/i.test(attrs)) continue
     if (!/\bclass\s*=\s*(?:"[^"]*\bviz\b[^"]*"|'[^']*\bviz\b[^']*')/i.test(attrs)) continue
     const svgM = /<svg\b[\s\S]*?<\/svg>/i.exec(inner)
+    const cards = (inner.match(/\bviz-card\b/gi) ?? []).length
+    if (cards >= 3) { multiPartStatic = true; break }
     if (!svgM) continue
     const shapes = (svgM[0].match(/<(?:rect|circle|ellipse|polygon|path)\b/gi) ?? []).length
     const texts = (svgM[0].match(/<text\b/gi) ?? []).length
@@ -2307,12 +2346,15 @@ function vizStructure(fig) {
   let spec
   try { spec = decodeSpec(fig.specAttr) } catch { return null }
   if (!isObj(spec)) return null
-  if (fig.type === 'step') return { steps: Array.isArray(spec.steps) ? spec.steps.length : 0 }
+  const stage = fig.svg ? 'svg' : fig.hasCards ? 'cards' : 'auto'
+  const stageMeta = fig.hasCards ? { stage, ids: [...extractSvgIds(fig.stage)].sort() } : { stage }
+  if (fig.type === 'step') return { ...stageMeta, steps: Array.isArray(spec.steps) ? spec.steps.length : 0 }
   if (fig.type === 'arithmetic') return { steps: Array.isArray(spec.steps) ? spec.steps.length : 0 }
-  if (fig.type === 'switch') return { views: Array.isArray(spec.views) ? spec.views.length : 0 }
-  if (fig.type === 'inspect') return { items: isObj(spec.items) ? Object.keys(spec.items).sort() : [] }
+  if (fig.type === 'switch') return { ...stageMeta, views: Array.isArray(spec.views) ? spec.views.length : 0 }
+  if (fig.type === 'inspect') return { ...stageMeta, items: isObj(spec.items) ? Object.keys(spec.items).sort() : [] }
   if (fig.type === 'param') {
     return {
+      ...stageMeta,
       kind: spec.kind ?? null,
       controls: Array.isArray(spec.controls) ? spec.controls.map(c => `${c?.id ?? ''}:${c?.kind ?? ''}`) : [],
     }

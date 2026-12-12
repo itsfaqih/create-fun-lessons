@@ -1779,7 +1779,20 @@ import P from '../components/ProductIcon.astro'
   const wireSiteVizDrag = (host: HTMLElement) => {
     const svg = [...host.querySelectorAll('svg')].find((s) => !s.closest('button'))
     if (!svg) return
-    const isHotspot = host.classList.contains('pg-viz-play') || Boolean(host.closest('.pg-viz-play'))
+    const fig = host.closest<HTMLElement>('.viz') || host
+    if (fig.dataset.draggable === 'false' || host.dataset.draggable === 'false' || svg.dataset.draggable === 'false') return
+    const forceDrag = fig.dataset.draggable === 'true' || host.dataset.draggable === 'true' || svg.dataset.draggable === 'true'
+    const isHotspot = host.classList.contains('pg-viz-play') || Boolean(host.closest('.pg-viz-play')) || Boolean(svg.querySelector('[data-target-idx],[data-cell]'))
+    const isExcluded = isHotspot
+      || fig.dataset.anim === 'sequence'
+      || fig.dataset.anim === 'cells'
+      || fig.dataset.viz === 'arithmetic'
+      || Boolean(host.closest('[data-pg-demo="math"],[data-pg-demo="logic"],[data-pg-kind="arithmetic"],[data-pg-kind="logic"],[data-viz="arithmetic"]'))
+      || Boolean(svg.querySelector('.life,.axis,.series'))
+    const visBoxes = [...svg.querySelectorAll('.box')].filter((b) => !b.closest('.viz-fx') && !b.classList.contains('is-hidden'))
+    const graphEdges = [...svg.querySelectorAll<SVGGeometryElement>('path.edge')].filter((e) => !e.closest('.viz-fx'))
+    const isConnectedGraph = !isExcluded && visBoxes.length >= 2 && graphEdges.length >= 1
+    if (!forceDrag && !isConnectedGraph) return
     svg.classList.add('is-draggable')
     const resetBtn = document.createElement('button')
     resetBtn.type = 'button'
@@ -1810,16 +1823,16 @@ import P from '../components/ProductIcon.astro'
       nodes = []; links = []; nodeByEl.clear()
       origVb = parseVb(); panX = 0; panY = 0
       svg.querySelectorAll('[data-viz-node]').forEach((el) => el.removeAttribute('data-viz-node'))
-      const noNodes = isHotspot || Boolean(svg.querySelector('.life'))
-      const rawBoxes = [...svg.querySelectorAll('.box')]
-      const rawEdges = [...svg.querySelectorAll<SVGGeometryElement>('path.edge')]
-      if (!noNodes && rawBoxes.length && rawEdges.length) {
+      const noNodes = isExcluded
+      const rawBoxes = [...svg.querySelectorAll('.box')].filter((b) => !b.closest('.viz-fx') && !b.classList.contains('is-hidden'))
+      const rawEdges = [...svg.querySelectorAll<SVGGeometryElement>('path.edge')].filter((e) => !e.closest('.viz-fx'))
+      if (!noNodes && rawBoxes.length >= 2 && rawEdges.length) {
         rawBoxes.forEach((bx, i) => (singleGroup(bx) || bx).setAttribute('data-viz-node', String(i)))
       }
       if (svg.getBoundingClientRect().width <= 0) { ready = false; return }
       ready = true
       rObs?.disconnect()
-      if (noNodes || !rawBoxes.length || !rawEdges.length) return
+      if (noNodes || rawBoxes.length < 2 || !rawEdges.length) return
       svg.querySelectorAll('[data-viz-node]').forEach((el) => el.removeAttribute('data-viz-node'))
       const boxes = rawBoxes.map((el) => ({ el, b: safeBox(el), texts: [] as Element[] })).filter((x): x is { el: Element; b: BoxRect; texts: Element[] } => Boolean(x.b && x.b.width > 0 && x.b.height > 0))
       const texts = [...svg.querySelectorAll('text')].map((el) => ({ el, b: safeBox(el) })).filter((x): x is { el: SVGTextElement; b: BoxRect } => Boolean(x.b))
