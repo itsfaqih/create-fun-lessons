@@ -298,11 +298,16 @@ A 2–4 tab segmented switcher toggling `hi`, `dim`, `show`, `hide`, `text`, and
 
 ### Param
 
-Live parameter playground with 1–3 controls (`stepper`, `range`, or `toggle`) driving one of four renderers:
-- `cells`: 2–6 array cells (`items`), `highlight` expression (vars: controls + `i`, `len`), optional `pointers` (`{ label, at, hi?, align? }`), optional `output` template (`{selected}`, `{count}`, `{ctrlId}`).
-- `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`).
-- `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`).
-- `custom`: requires inline `<svg>` + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`).
+Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) driving one of four renderers:
+- `cells`: 2–6 array cells (`items`), `highlight` expression (vars: controls + `i`, `len`), optional `pointers` (`{ label, at, hi?, align? }`), optional `output` template (`{selected}`, `{count}`, `{ctrlId}`, `{expr}`).
+- `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`, `{expr}`).
+- `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`, `{expr}`).
+- `custom`: requires inline `<svg>` + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`), optional `output` (`{ctrlId}`, `{expr}`).
+
+`output` templates expand renderer summary keys first, then control IDs, then any pure `{expr}` (for example `"Binary: {b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}"`). For `toggle` controls:
+- Boolean `"value": true` or `false` renders localized `on`/`off` text on the button (and in challenge hints) and interpolates that localized label in `{id}`.
+- Numeric `"value": 1` or `0` (or `"format": "bit"`) renders `1 (<on>)` / `0 (<off>)` on the button and interpolates `'1'` / `'0'` in `{id}`, so concatenated bit switches like `{b3}{b2}{b1}{b0}` render `1010`.
+- Optional `"onLabel"` and `"offLabel"` override the button text and `{id}` label (unless `"format": "bit"` keeps `{id}` as `'1'` / `'0'`).
 
 Expressions are pure (no `eval`): `+ - * / % **`, comparisons `== != < <= > >=`, logic `&& || ! ?:`, string literals `'...'`, and functions `min max abs floor ceil round pow sqrt log2 clamp`.
 
@@ -473,7 +478,7 @@ Single-column quiz prompt with carry-in on column `0` (no trailing space in `"ca
 
 ### Playground
 
-Embeds an interactive, programmatically verified sandbox (`kind`: `arithmetic`, `logic`, `formula`, or `custom`) directly inside a `learn` card (or author standalone course labs in `playgrounds.md`; see [`lessons.md`](lessons.md)).
+Embeds an interactive, programmatically verified sandbox (`kind`: `arithmetic`, `logic`, `formula`, or `custom`) directly inside a `learn` card (or author standalone course labs in `playgrounds.md`; see [`lessons.md`](lessons.md)). `formula` `question` templates compile inline `` `code` `` and `[[Term]]` links and expand both `{id}` and `{expr}` placeholders (such as `` `MOD-{2 ** n}` ``); `logic` `goals[*].prompt` also compiles inline `` `code` `` and `[[Term]]` links.
 
 ````md
 ```viz

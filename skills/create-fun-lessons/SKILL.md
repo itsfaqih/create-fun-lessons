@@ -47,7 +47,7 @@ Tailor every course to the learner's level, scope, depth, and languages, proving
 
    Done when every unit checks `OK` with every card, visual, and glossary rule satisfied.
 
-6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume). Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), resolving every `WARN:` from `build` and `selfcheck` before rebuilding.
+6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume); `selfcheck` exercises every card, hint, flashcard, glossary visual, and playground across every configured locale and fails on layout overflow, broken SVG geometry, or leaked raw text (`{...}`, unlocalized or concatenated booleans, uncompiled markdown, `undefined`/`NaN`). Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), resolving every `WARN:` from `build` and `selfcheck` before rebuilding.
 
    Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines.
 
