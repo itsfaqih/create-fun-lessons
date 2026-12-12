@@ -1477,4 +1477,168 @@ describe('visual components and animations', () => {
     expect(hsCards.errors).toEqual([])
     await hsCards.unmount()
   })
+
+  test('param tour autoplays annotated frames, yields immediately on control or node drag takeover, supports dots and play/pause, honors reduced-motion hero frame, and localizes in Indonesian', async () => {
+    const andTourSvg = `<svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">
+  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 0</text></g>
+  <g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" data-id="w-a" d="M76 22H98V38H122"/>
+  <path class="edge" data-id="w-b" d="M76 74H98V58H122"/>
+  <g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (0, 0)</text></g>
+  <path class="edge" data-id="w-y" d="M236 48H282"/>
+  <g data-id="out-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g>
+</svg>`
+
+    const tourSpec = {
+      type: 'param',
+      kind: 'custom',
+      svg: andTourSvg,
+      autoplay: 1200,
+      hero: 2,
+      manualNote: 'Live: <code>A = {A}</code>, <code>B = {B}</code> -> <code>Y = {A && B ? 1 : 0}</code>.',
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 0 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'pin-a', hi: 'A' }, { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" }, { target: 'w-a', hi: 'A' },
+        { target: 'pin-b', hi: 'B' }, { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" }, { target: 'w-b', hi: 'B' },
+        { target: 'gate', hi: 'A && B' },
+        { target: 'txt-gate', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+        { target: 'w-y', hi: 'A && B' }, { target: 'out-y', hi: 'A && B' },
+        { target: 'txt-y', text: "A && B ? 'Y = 1' : 'Y = 0'" },
+      ],
+      tour: [
+        {
+          set: { A: 0, B: 0 },
+          title: 'Idle inputs',
+          note: 'Both inputs hold <code>0</code> so output stays low.',
+          focus: ['pin-a', 'pin-b'],
+        },
+        {
+          set: { A: 1, B: 0 },
+          title: 'Half armed',
+          note: '<code>A = 1</code> alone leaves <code>Y = 0</code>.',
+          focus: ['pin-a', 'gate'],
+        },
+        {
+          set: { A: 1, B: 1 },
+          title: 'Gate active',
+          note: 'Both inputs high drive <code>Y = 1</code>.',
+          focus: ['gate', 'out-y'],
+        },
+      ],
+      output: 'A = {A}, B = {B} -> Y = {A && B ? 1 : 0}',
+    }
+
+    const v = await mountViz(tourSpec, { viewport: VIEWPORTS.mobile, reducedMotion: false })
+    const tourEl = v.q('.viz-note.viz-tour')
+    expect(tourEl).not.toBeNull()
+    expect(tourEl.nextElementSibling).toBe(v.q('.viz-ctrls'))
+    expect(tourEl.dataset.tourMode).toBe('playing')
+    expect(v.q('.viz-tour-status').textContent).toBe('Auto · 1 / 3')
+    expect(v.q('.viz-tour-title').textContent).toBe('Idle inputs')
+    expect(v.q('.viz-tour-title').tagName.toLowerCase()).toBe('span')
+    expect(v.q('.viz-tour-body').textContent).toContain('Both inputs hold 0')
+    expect(v.q('[data-id="pin-a"]').classList.contains('is-focus')).toBe(true)
+    expect(v.q('[data-id="pin-b"]').classList.contains('is-focus')).toBe(true)
+    expect(v.q('.viz-sdot[data-step="0"]').getAttribute('aria-current')).toBe('step')
+
+    const playBtn = v.q('[data-act="tour-play"]')
+    expect(playBtn.getAttribute('aria-label')).toBe('Pause guided tour')
+    const playRect = playBtn.getBoundingClientRect()
+    expect(Math.round(playRect.width)).toBeGreaterThanOrEqual(36)
+    expect(Math.round(playRect.height)).toBeGreaterThanOrEqual(36)
+    expect(v.auditLayout()).toEqual([])
+
+    await new Promise(r => setTimeout(r, 1320))
+    expect(tourEl.dataset.tourMode).toBe('playing')
+    expect(v.q('.viz-tour-status').textContent).toBe('Auto · 2 / 3')
+    expect(v.q('.viz-tour-title').textContent).toBe('Half armed')
+    expect(v.q('[data-id="txt-a"]').textContent).toBe('A = 1')
+    expect(v.q('[data-id="pin-a"]').classList.contains('is-focus')).toBe(true)
+    expect(v.q('[data-id="gate"]').classList.contains('is-focus')).toBe(true)
+    expect(v.q('[data-id="pin-b"]').classList.contains('is-focus')).toBe(false)
+
+    v.click('.viz-sdot[data-step="2"]')
+    expect(tourEl.dataset.tourMode).toBe('paused')
+    expect(v.q('.viz-tour-status').textContent).toBe('Paused · 3 / 3')
+    expect(v.q('[data-id="txt-y"]').textContent).toBe('Y = 1')
+    expect(v.q('[data-id="out-y"]').classList.contains('is-focus')).toBe(true)
+    expect(playBtn.getAttribute('aria-label')).toBe('Play guided tour')
+
+    v.click('[data-ctrl-id="A"]')
+    expect(tourEl.dataset.tourMode).toBe('manual')
+    expect(v.q('.viz-tour-status').textContent).toBe('Your controls')
+    expect(v.qa('.is-focus')).toHaveLength(0)
+    expect(v.q('.viz-sdot[aria-current]')).toBeNull()
+    expect(v.q('.viz-tour-title').hidden).toBe(true)
+    expect(v.q('.viz-tour-body').textContent).toContain('Live: A = 0, B = 1 -> Y = 0.')
+
+    v.click('[data-ctrl-id="B"]')
+    expect(tourEl.dataset.tourMode).toBe('manual')
+    expect(v.q('.viz-tour-status').textContent).toBe('Your controls')
+    expect(v.q('.viz-tour-title').hidden).toBe(false)
+    expect(v.q('.viz-tour-title').textContent).toBe('Idle inputs')
+    expect(v.q('.viz-tour-body').textContent).toContain('Both inputs hold 0')
+
+    v.click('[data-act="tour-play"]')
+    expect(tourEl.dataset.tourMode).toBe('playing')
+    expect(v.q('.viz-tour-status').textContent).toMatch(/^Auto · [123] \/ 3$/)
+
+    const gateNode = v.q('g[data-id="gate"]')
+    const gr = gateNode.getBoundingClientRect()
+    gateNode.dispatchEvent(new v.win.PointerEvent('pointerdown', {
+      pointerId: 31,
+      button: 0,
+      buttons: 1,
+      clientX: gr.left + gr.width / 2,
+      clientY: gr.top + gr.height / 2,
+      pointerType: 'mouse',
+      bubbles: true,
+      cancelable: true,
+    }))
+    v.win.dispatchEvent(new v.win.PointerEvent('pointerup', {
+      pointerId: 31,
+      button: 0,
+      buttons: 0,
+      clientX: gr.left + gr.width / 2,
+      clientY: gr.top + gr.height / 2,
+      pointerType: 'mouse',
+      bubbles: true,
+      cancelable: true,
+    }))
+    expect(tourEl.dataset.tourMode).toBe('manual')
+    expect(v.qa('.is-focus')).toHaveLength(0)
+    await v.unmount()
+
+    const i18nId = {
+      defaultLocale: 'id',
+      locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
+      ui: { id: UI_ID },
+    }
+    const reducedId = await mountViz(
+      { ...tourSpec, manualNote: undefined },
+      { viewport: VIEWPORTS.desktop, reducedMotion: true, i18n: i18nId, locale: 'id' }
+    )
+    const rTour = reducedId.q('.viz-note.viz-tour')
+    expect(rTour.dataset.tourMode).toBe('paused')
+    expect(reducedId.q('.viz-tour-status').textContent).toBe('Dijeda · 3 / 3')
+    expect(reducedId.q('[data-id="txt-y"]').textContent).toBe('Y = 1')
+    const deskPlayRect = reducedId.q('[data-act="tour-play"]').getBoundingClientRect()
+    expect(Math.round(deskPlayRect.width)).toBe(32)
+    expect(Math.round(deskPlayRect.height)).toBe(32)
+
+    reducedId.click('[data-act="tour-play"]')
+    expect(rTour.dataset.tourMode).toBe('paused')
+    expect(reducedId.q('.viz-tour-status').textContent).toBe('Dijeda · 1 / 3')
+    expect(reducedId.q('[data-id="txt-y"]').textContent).toBe('Y = 0')
+
+    reducedId.click('[data-ctrl-id="B"]')
+    expect(rTour.dataset.tourMode).toBe('manual')
+    expect(reducedId.q('.viz-tour-status').textContent).toBe('Kontrolmu')
+    expect(reducedId.q('.viz-tour-body').textContent).toBe('Ubah kontrol di bawah sesukamu, atau ketuk tombol putar untuk melihat tur otomatis.')
+    expect(reducedId.auditLayout()).toEqual([])
+    await reducedId.unmount()
+  })
 })

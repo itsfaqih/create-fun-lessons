@@ -7739,3 +7739,283 @@ test('lesson-order glossary audit catches forward [[Term]] links, future-unit qu
   assert.equal(checked.code, 0, checked.out)
   assert.doesNotMatch(checked.out, /WARN:/, checked.out)
 })
+
+test('param guided tour validates schema, compiles inline markdown/glossary links, enforces i18n parity, forbids challenge tours, round-trips init --from, and passes selfcheck', { skip: !CHROME && 'no Chrome found; set CHROME_PATH' }, async t => {
+  assert.equal(UI_EN['viz.tourAuto'], 'Auto · {n} / {total}')
+  assert.equal(UI_EN['viz.tourPaused'], 'Paused · {n} / {total}')
+  assert.equal(UI_EN['viz.tourManual'], 'Your controls')
+  assert.equal(UI_EN['viz.tourPlay'], 'Play guided tour')
+  assert.equal(UI_EN['viz.tourPause'], 'Pause guided tour')
+  assert.ok(typeof UI_EN['viz.tourManualNote'] === 'string' && UI_EN['viz.tourManualNote'].length > 10)
+  assert.equal(UI_ID['viz.tourAuto'], 'Otomatis · {n} / {total}')
+  assert.equal(UI_ID['viz.tourPaused'], 'Dijeda · {n} / {total}')
+  assert.equal(UI_ID['viz.tourManual'], 'Kontrolmu')
+  assert.equal(UI_ID['viz.tourPlay'], 'Putar tur otomatis')
+  assert.equal(UI_ID['viz.tourPause'], 'Jeda tur otomatis')
+  assert.equal(UI_ID['viz.tourManualNote'], 'Ubah kontrol di bawah sesukamu, atau ketuk tombol putar untuk melihat tur otomatis.')
+
+  const andSvg = [
+    '<svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">',
+    '  <g data-id="pin-a"><rect class="box" x="10" y="8" width="66" height="28" rx="6"/><text data-id="txt-a" class="mono" x="43" y="22" dy=".35em" text-anchor="middle">A = 0</text></g>',
+    '  <g data-id="pin-b"><rect class="box" x="10" y="60" width="66" height="28" rx="6"/><text data-id="txt-b" class="mono" x="43" y="74" dy=".35em" text-anchor="middle">B = 0</text></g>',
+    '  <path class="edge" data-id="w-a" d="M76 22H98V38H122"/>',
+    '  <path class="edge" data-id="w-b" d="M76 74H98V58H122"/>',
+    '  <g data-id="gate"><rect class="box" x="124" y="28" width="112" height="40" rx="8"/><text data-id="txt-gate" class="mono" x="180" y="48" dy=".35em" text-anchor="middle">AND (0, 0)</text></g>',
+    '  <path class="edge" data-id="w-y" d="M236 48H282"/>',
+    '  <g data-id="out-y"><rect class="box" x="284" y="34" width="84" height="28" rx="6"/><text data-id="txt-y" class="mono" x="326" y="48" dy=".35em" text-anchor="middle">Y = 0</text></g>',
+    '</svg>',
+  ].join('\n')
+
+  const encodeAttr = obj => JSON.stringify(obj).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const baseParam = {
+    kind: 'custom',
+    controls: [
+      { id: 'A', label: 'A', kind: 'toggle', value: 0 },
+      { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+      { id: 'n', label: 'n', kind: 'stepper', min: 1, max: 4, value: 1 },
+    ],
+    bindings: [
+      { target: 'pin-a', hi: 'A' }, { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" },
+      { target: 'pin-b', hi: 'B' }, { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" },
+      { target: 'gate', hi: 'A && B' }, { target: 'txt-gate', text: "n > 0 ? 'AND' : 'OFF'" },
+    ],
+  }
+
+  const badSpecs = [
+    { ...baseParam, autoplay: 2000 },
+    { ...baseParam, tour: [{ set: { A: 1 }, note: 'Only one.' }] },
+    {
+      ...baseParam,
+      autoplay: 500,
+      hero: 5,
+      manualNote: 'Bad {unknownVar}',
+      tour: [
+        { set: {}, title: '', note: '' },
+        { set: { Z: 1, A: 2, n: 9 }, note: 'Out of range.', focus: ['missing-id'] },
+      ],
+    },
+    {
+      kind: 'bars',
+      max: 10,
+      bars: [{ label: 'b1', expr: 'n' }, { label: 'b2', expr: 'n * 2' }],
+      controls: [{ id: 'n', label: 'n', kind: 'stepper', min: 1, max: 4, value: 1 }],
+      tour: [
+        { set: { n: 1 }, note: 'One.', focus: ['b1'] },
+        { set: { n: 2 }, note: 'Two.' },
+      ],
+    },
+  ]
+  const badLessonProblems = validateLesson({
+    id: 'u1l1',
+    title: 'Bad tours',
+    recap: 'Recap.',
+    cards: [
+      {
+        t: 'learn',
+        h: 'Tour checks',
+        body: badSpecs.map((sp, idx) => `<figure class="viz viz-ix" data-viz="param" data-spec="${encodeAttr(sp)}">${idx < 3 ? andSvg : ''}<figcaption>Cap</figcaption></figure>`).join('\n'),
+      },
+      {
+        t: 'challenge',
+        q: `<p>Drive Y high.</p><figure class="viz viz-ix" data-viz="param" data-spec="${encodeAttr({
+          ...baseParam,
+          tour: [
+            { set: { A: 0, B: 0 }, note: 'Off.' },
+            { set: { A: 1, B: 1 }, note: 'On.' },
+          ],
+        })}">${andSvg}</figure>`,
+        goal: 'A == 1 && B == 1',
+        solution: 'A=1, B=1',
+        why: 'Both inputs high.',
+      },
+      {
+        t: 'mcq',
+        q: 'Pick the right choice.',
+        o: ['First choice', 'Second choice'],
+        a: 0,
+        hint: 'First.',
+        why: 'First.',
+      },
+    ],
+  })
+  const badMsgs = badLessonProblems.map(p => p.msg).join('\n')
+  assert.match(badMsgs, /autoplay requires tour/)
+  assert.match(badMsgs, /tour needs 2–8 entries/)
+  assert.match(badMsgs, /autoplay must be a boolean or duration 1200–6000 ms/)
+  assert.match(badMsgs, /hero must be an integer 0–1/)
+  assert.match(badMsgs, /manualNote placeholder "\{unknownVar\}".*unknown variable "unknownVar"/)
+  assert.match(badMsgs, /tour 1 needs a non-empty set object/)
+  assert.match(badMsgs, /tour 1 title must be a non-empty string/)
+  assert.match(badMsgs, /tour 1 needs a note/)
+  assert.match(badMsgs, /tour 2 set references unknown control "Z"/)
+  assert.match(badMsgs, /tour 2 toggle "A" value must be boolean or 0\/1/)
+  assert.match(badMsgs, /tour 2 control "n" value must be between 1 and 4/)
+  assert.match(badMsgs, /tour 2 focus references data-id "missing-id"/)
+  assert.match(badMsgs, /focus is only valid when kind is "custom"/)
+  assert.match(badMsgs, /tour and autoplay are only valid on learn cards and glossary entries, not challenge/)
+
+  const makeLearnCardWithTour = count => ({
+    t: 'learn',
+    h: 'Parity check',
+    body: `<figure class="viz viz-ix" data-viz="param" data-spec="${encodeAttr({
+      ...baseParam,
+      tour: Array.from({ length: count }, (_, k) => ({ set: { A: k % 2 }, note: `Step ${k + 1}.` })),
+    })}">${andSvg}</figure>`,
+  })
+  const parityProblems = validateLessonParity(
+    { id: 'u1l1', title: 'EN', recap: 'R', cards: [makeLearnCardWithTour(3)] },
+    { id: 'u1l1', title: 'ID', recap: 'R', cards: [makeLearnCardWithTour(2)] },
+    'id'
+  )
+  assert.match(parityProblems.map(p => p.msg).join('\n'), /interactive visual #1 \(param\) in body structure does not match default locale/)
+
+  const root = tmp(), dir = join(root, 'tour-course')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  mkdirSync(join(dir, 'locales/id/lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Guided Gates',
+    logoHtml: 'Guided <span>Gates</span>',
+    heading: 'Autoplay learn tours',
+    subtitle: 'Guided switch tours with instant manual takeover.',
+    storageKey: 'guided-gates-tour-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    i18n: {
+      defaultLocale: 'en',
+      locales: [
+        { code: 'en', label: 'English', short: 'EN' },
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+      ],
+    },
+    units: [{ id: 'u1', title: 'Gates', blurb: 'AND switches.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'locales/id/course.json'), JSON.stringify({
+    title: 'Gerbang Terpandu',
+    logoHtml: 'Gerbang <span>Terpandu</span>',
+    heading: 'Tur otomatis diagram',
+    subtitle: 'Tur sakelar terpandu dengan kendali langsung.',
+    units: { u1: { title: 'Gerbang', blurb: 'Sakelar AND.' } },
+  }, null, 2) + '\n')
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| AND gate | `and-spec` | |\n')
+
+  const makeUnitMd = isId => [
+    isId ? '# Gerbang AND' : '# The AND gate',
+    'id: u1l1',
+    isId ? 'recap: [[Gerbang]] `AND` menghasilkan `1` hanya saat kedua input bernilai `1`.' : 'recap: An `AND` [[Gate]] outputs `1` only when both inputs hold `1`.',
+    ...(isId ? [] : ['covers: AND gate']),
+    'terms:',
+    isId
+      ? '- Gerbang: Rangkaian kombinasi yang menghitung satu bit output dari input saat ini.'
+      : '- Gate: Combinational circuit computing one output bit from current inputs.',
+    '',
+    isId ? '## learn: Menelusuri [[Gerbang]] `AND`' : '## learn: Exploring the `AND` [[Gate]]',
+    isId
+      ? '<p>Amati tur [[Gerbang]] `AND` di bawah, atau ubah sakelar `A` dan `B` kapan saja.</p>'
+      : '<p>Watch the `AND` [[Gate]] tour below, or flip `A` and `B` at any moment.</p>',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      caption: isId ? 'Sakelar `A` dan `B` menggerakkan `Y`.' : 'Switches `A` and `B` drive `Y`.',
+      autoplay: 1800,
+      hero: 2,
+      manualNote: isId
+        ? 'Input `A = {A}`, `B = {B}` menghasilkan `Y = {A && B ? 1 : 0}` pada [[Gerbang]].'
+        : 'Inputs `A = {A}`, `B = {B}` produce `Y = {A && B ? 1 : 0}` on the [[Gate]].',
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 0 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'pin-a', hi: 'A' }, { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" }, { target: 'w-a', hi: 'A' },
+        { target: 'pin-b', hi: 'B' }, { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" }, { target: 'w-b', hi: 'B' },
+        { target: 'gate', hi: 'A && B' },
+        { target: 'txt-gate', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+        { target: 'w-y', hi: 'A && B' }, { target: 'out-y', hi: 'A && B' },
+        { target: 'txt-y', text: "A && B ? 'Y = 1' : 'Y = 0'" },
+      ],
+      tour: [
+        {
+          set: { A: 0, B: 0 },
+          title: isId ? 'Kedua input `0`' : 'Both inputs `0`',
+          note: isId ? 'Saat `A = 0` dan `B = 0`, [[Gerbang]] tetap menghasilkan `Y = 0`.' : 'With `A = 0` and `B = 0`, the [[Gate]] holds `Y = 0`.',
+          focus: ['pin-a', 'pin-b'],
+        },
+        {
+          set: { A: 1, B: 0 },
+          title: isId ? 'Satu input aktif' : 'One input high',
+          note: isId ? 'Mengubah `A = 1` saja belum cukup karena `B = 0` menahan [[Gerbang]].' : 'Setting `A = 1` alone keeps `Y = 0` because `B = 0` blocks the [[Gate]].',
+          focus: ['pin-a', 'gate'],
+        },
+        {
+          set: { A: 1, B: 1 },
+          title: isId ? 'Output aktif' : 'Output high',
+          note: isId ? 'Kedua input `1` menyalakan [[Gerbang]] sehingga `Y = 1`.' : 'Both inputs at `1` satisfy the [[Gate]] and drive `Y = 1`.',
+          focus: ['gate', 'out-y'],
+        },
+      ],
+      output: 'A = {A}, B = {B} -> Y = {A && B ? 1 : 0}',
+    }, null, 2),
+    '---',
+    andSvg,
+    '```',
+    '',
+    '## mcq',
+    isId ? 'q: Kapan [[Gerbang]] `AND` menghasilkan `Y = 1`?' : 'q: When does an `AND` [[Gate]] output `Y = 1`?',
+    'o:',
+    isId ? '- [x] Hanya saat `A = 1` dan `B = 1` bersamaan' : '- [x] Only when both `A = 1` and `B = 1` hold high',
+    isId ? '- [ ] Setiap kali salah satu input bernilai `1`' : '- [ ] Whenever at least one input wire holds `1`',
+    isId ? 'hint: Periksa kombinasi terakhir pada tur.' : 'hint: Check the third tour combination.',
+    isId ? 'why: [[Gerbang]] `AND` mewajibkan semua input bernilai `1`.' : 'why: An `AND` [[Gate]] requires every input to be `1`.',
+    '',
+    '## challenge',
+    isId ? 'q: Nyalakan output `Y = 1` pada [[Gerbang]] `AND`.' : 'q: Drive `Y = 1` on the `AND` [[Gate]].',
+    '```viz',
+    JSON.stringify({
+      type: 'param',
+      kind: 'custom',
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 0 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'pin-a', hi: 'A' }, { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" }, { target: 'w-a', hi: 'A' },
+        { target: 'pin-b', hi: 'B' }, { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" }, { target: 'w-b', hi: 'B' },
+        { target: 'gate', hi: 'A && B' },
+        { target: 'txt-gate', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+        { target: 'w-y', hi: 'A && B' }, { target: 'out-y', hi: 'A && B' },
+        { target: 'txt-y', text: "A && B ? 'Y = 1' : 'Y = 0'" },
+      ],
+      output: 'Y = {A && B ? 1 : 0}',
+    }, null, 2),
+    '---',
+    andSvg,
+    '```',
+    'goal: A == 1 && B == 1',
+    'solution: A=1, B=1',
+    isId ? 'why: Kedua input `1` mengaktifkan [[Gerbang]].' : 'why: Both inputs at `1` activate the [[Gate]].',
+    '',
+  ].join('\n')
+
+  writeFileSync(join(dir, 'lessons/u1.md'), makeUnitMd(false))
+  writeFileSync(join(dir, 'locales/id/lessons/u1.md'), makeUnitMd(true))
+
+  const built = lessons(root, 'build', 'tour-course')
+  assert.equal(built.code, 0, built.out)
+  assert.doesNotMatch(built.out, /WARN:/, built.out)
+
+  const sc = await selfcheck(join(dir, 'index.html'))
+  if (sc.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(sc.report, /^Self-check PASS\b/, sc.report)
+  assert.deepEqual(sc.desktop, [])
+
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const imported = lessons(root, 'init', 'tour-reimported', '--from', join(dir, 'index.html'))
+  assert.equal(imported.code, 0, imported.out)
+  const reMd = read(root, 'tour-reimported/lessons/u1.md')
+  assert.match(reMd, /"tour": \[/)
+  assert.match(reMd, /\[\[Gate\]\]/)
+  const rebuilt = lessons(root, 'build', 'tour-reimported')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
+})
