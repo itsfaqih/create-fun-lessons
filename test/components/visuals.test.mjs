@@ -678,4 +678,387 @@ describe('visual components and animations', () => {
     expect(edgeParam.cfl.auditSvgs(edgeParam.app).some(m => /opacity/i.test(m))).toBe(true)
     await edgeParam.unmount()
   })
+
+  test('animates directional flow along active and data-flow edges, pulses active custom param wires, and restores solid reduced-motion strokes', async () => {
+    const flowHtml = [
+      `<figure class="viz" id="fig-classes"><svg viewBox="0 0 320 96" role="img" aria-label="Edge directional states">`,
+      `  <path class="edge" data-id="e-plain" d="M16 14H136"/>`,
+      `  <path class="edge flow" data-id="e-flow" d="M16 30H136"/>`,
+      `  <path class="edge is-hi" data-id="e-hi" d="M16 46H136"/>`,
+      `  <g class="is-hi"><path class="edge" data-id="e-ghi" d="M16 62H136"/></g>`,
+      `  <path class="edge is-rel" data-id="e-rel" d="M176 14H296"/>`,
+      `  <g class="is-rel"><path class="edge" data-id="e-grel" d="M176 30H296"/></g>`,
+      `  <path class="edge back" data-id="e-back" d="M296 62H176"/>`,
+      `</svg></figure>`,
+      `<figure class="viz" id="fig-flow" data-flow><svg viewBox="0 0 320 36" role="img" aria-label="Figure flow"><path class="edge" data-id="e-figflow" d="M16 18H296"/></svg></figure>`,
+      `<figure class="viz" id="fig-svgflow"><svg data-flow="lr" viewBox="0 0 320 36" role="img" aria-label="SVG flow"><path class="edge" data-id="e-svgflow" d="M16 18H296"/></svg></figure>`,
+    ].join('\n')
+
+    const live = await mountViz(flowHtml, { reducedMotion: false })
+    const styleOf = sel => live.win.getComputedStyle(live.q(sel))
+    expect(styleOf('[data-id="e-plain"]').animationName).toBe('none')
+    expect(styleOf('[data-id="e-plain"]').strokeDasharray).toBe('none')
+
+    for (const sel of [
+      '[data-id="e-flow"]',
+      '[data-id="e-hi"]',
+      '[data-id="e-ghi"]',
+      '[data-id="e-rel"]',
+      '[data-id="e-grel"]',
+      '[data-id="e-figflow"]',
+      '[data-id="e-svgflow"]',
+    ]) {
+      const st = styleOf(sel)
+      expect(st.animationName).not.toBe('none')
+      expect(st.strokeDasharray).not.toBe('none')
+    }
+
+    expect(styleOf('[data-id="e-back"]').animationName).toBe('none')
+    expect(styleOf('[data-id="e-back"]').strokeDasharray).not.toBe('none')
+
+    const flowEdge = live.q('[data-id="e-flow"]')
+    const [anim] = flowEdge.getAnimations()
+    expect(anim).toBeDefined()
+    anim.pause()
+    anim.currentTime = 100
+    const offEarly = parseFloat(live.win.getComputedStyle(flowEdge).strokeDashoffset)
+    anim.currentTime = 450
+    const offLater = parseFloat(live.win.getComputedStyle(flowEdge).strokeDashoffset)
+    expect(offLater).toBeLessThan(offEarly)
+
+    live.q('#fig-classes').classList.add('viz-audit-rest')
+    expect(styleOf('[data-id="e-flow"]').animationName).toBe('none')
+    expect(styleOf('[data-id="e-flow"]').strokeDasharray).toBe('none')
+    expect(styleOf('[data-id="e-hi"]').strokeDasharray).toBe('none')
+    expect(styleOf('[data-id="e-back"]').strokeDasharray).not.toBe('none')
+    await live.unmount()
+
+    const reduced = await mountViz(flowHtml, { reducedMotion: true })
+    const rStyle = sel => reduced.win.getComputedStyle(reduced.q(sel))
+    for (const sel of ['[data-id="e-flow"]', '[data-id="e-hi"]', '[data-id="e-ghi"]', '[data-id="e-figflow"]', '[data-id="e-svgflow"]']) {
+      expect(rStyle(sel).animationName).toBe('none')
+      expect(rStyle(sel).strokeDasharray).toBe('none')
+    }
+    expect(rStyle('[data-id="e-back"]').animationName).toBe('none')
+    expect(rStyle('[data-id="e-back"]').strokeDasharray).not.toBe('none')
+    expect(rStyle('[data-id="e-back"]').markerEnd).not.toBe('none')
+    await reduced.unmount()
+
+    const gateSpec = {
+      type: 'param',
+      kind: 'custom',
+      svg: `<svg data-flow="lr" viewBox="0 0 320 76" role="img" aria-label="Two-input AND gate">
+  <g data-id="pin-a"><rect class="box" x="8" y="8" width="56" height="26" rx="6"/><text data-id="txt-a" class="mono" x="36" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="8" y="42" width="56" height="26" rx="6"/><text data-id="txt-b" class="mono" x="36" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" data-id="w-a" d="M64 21H106"/>
+  <path class="edge" data-id="w-b" d="M64 55H106"/>
+  <g data-id="g-and"><rect class="box" x="108" y="20" width="96" height="36" rx="8"/><text data-id="txt-and" class="mono" x="156" y="38" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <path class="edge" data-id="w-y" d="M204 38H246"/>
+  <g data-id="g-y"><rect class="box" x="248" y="20" width="64" height="36" rx="8"/><text data-id="txt-y" class="mono" x="280" y="38" dy=".35em" text-anchor="middle">Y = 0</text></g>
+</svg>`,
+      controls: [
+        { id: 'A', label: 'A', kind: 'toggle', value: 1 },
+        { id: 'B', label: 'B', kind: 'toggle', value: 0 },
+      ],
+      bindings: [
+        { target: 'pin-a', hi: 'A' },
+        { target: 'txt-a', text: "A ? 'A = 1' : 'A = 0'" },
+        { target: 'w-a', hi: 'A' },
+        { target: 'pin-b', hi: 'B' },
+        { target: 'txt-b', text: "B ? 'B = 1' : 'B = 0'" },
+        { target: 'w-b', hi: 'B' },
+        { target: 'g-and', hi: 'A && B' },
+        { target: 'txt-and', text: "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+        { target: 'w-y', hi: 'A && B' },
+        { target: 'g-y', hi: 'A && B' },
+        { target: 'txt-y', text: "A && B ? 'Y = 1' : 'Y = 0'" },
+      ],
+    }
+
+    const pulseViz = await mountViz(gateSpec, { reducedMotion: false })
+    expect(pulseViz.qa('.viz-fx-edge, .viz-fx-dot')).toHaveLength(0)
+    pulseViz.click('[data-ctrl-id="B"]')
+    expect(pulseViz.qa('.viz-fx-edge').length).toBeGreaterThanOrEqual(3)
+    expect(pulseViz.qa('.viz-fx-dot').length).toBeGreaterThanOrEqual(3)
+    await pulseViz.unmount()
+
+    const quietViz = await mountViz(gateSpec, { reducedMotion: true })
+    quietViz.click('[data-ctrl-id="B"]')
+    expect(quietViz.qa('.viz-fx-edge, .viz-fx-dot')).toHaveLength(0)
+    await quietViz.unmount()
+  })
+
+  test('drags diagram nodes with live orthogonal edge re-routing, preserves inspect taps vs drags, pans canvas viewBox, and resets view', async () => {
+    const dragBy = (win, target, dx, dy, { pointerId = 11, steps = 4, emitClick = false } = {}) => {
+      const anchor = target.querySelector?.('.box') || target
+      const r = anchor.getBoundingClientRect()
+      const sx = r.left + r.width / 2
+      const sy = r.top + r.height / 2
+      anchor.dispatchEvent(new win.PointerEvent('pointerdown', {
+        pointerId,
+        button: 0,
+        buttons: 1,
+        clientX: sx,
+        clientY: sy,
+        pointerType: 'mouse',
+        bubbles: true,
+        cancelable: true,
+      }))
+      for (let i = 1; i <= steps; i++) {
+        win.dispatchEvent(new win.PointerEvent('pointermove', {
+          pointerId,
+          buttons: 1,
+          clientX: sx + (dx * i) / steps,
+          clientY: sy + (dy * i) / steps,
+          pointerType: 'mouse',
+          bubbles: true,
+          cancelable: true,
+        }))
+      }
+      const ex = sx + dx
+      const ey = sy + dy
+      win.dispatchEvent(new win.PointerEvent('pointerup', {
+        pointerId,
+        button: 0,
+        buttons: 0,
+        clientX: ex,
+        clientY: ey,
+        pointerType: 'mouse',
+        bubbles: true,
+        cancelable: true,
+      }))
+      if (emitClick) {
+        anchor.dispatchEvent(new win.MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          clientX: ex,
+          clientY: ey,
+        }))
+      }
+    }
+
+    const i18nId = {
+      defaultLocale: 'id',
+      locales: [
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
+        { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
+      ],
+      ui: { id: UI_ID, en: UI_EN },
+      content: {
+        en: {
+          course: { title: 'Flow', logoHtml: '<span>Flow</span>', heading: 'Flow', subtitle: 'Nodes' },
+          glossary: [],
+          playgrounds: [],
+          units: [{
+            id: 'u1',
+            title: 'Unit 1',
+            blurb: 'Flow',
+            color: '#1f9d6b',
+            dark: '#157a52',
+            lessons: [{
+              id: 'u1l1',
+              title: 'Lesson 1',
+              recap: 'Recap.',
+              cards: [{ t: 'learn', h: 'Visual', body: '<p>Visual.</p>' }],
+            }],
+          }],
+        },
+      },
+    }
+
+    const circuit = await mountViz(
+      {
+        type: 'param',
+        kind: 'custom',
+        svg: `<svg data-flow="lr" viewBox="0 0 320 84" role="img" aria-label="Source through gate to output">
+  <g data-id="g-src"><rect class="box" x="10" y="24" width="76" height="36" rx="8"/><text data-id="t-src" class="mono" x="48" y="42" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <path class="edge" data-id="e-1" d="M86 42H122"/>
+  <g data-id="g-mid"><rect class="box" x="124" y="24" width="84" height="36" rx="8"/><text data-id="t-mid" class="mono" x="166" y="42" dy=".35em" text-anchor="middle">BUF (1)</text></g>
+  <path class="edge" data-id="e-2" d="M208 42H242"/>
+  <rect class="box" id="raw-out" x="244" y="24" width="66" height="36" rx="8"/>
+  <text id="raw-out-t" class="mono" x="277" y="42" dy=".35em" text-anchor="middle">OUT</text>
+</svg>`,
+        controls: [{ id: 'A', label: 'A', kind: 'toggle', value: 1 }],
+        bindings: [
+          { target: 'g-src', hi: 'A' },
+          { target: 't-src', text: "A ? 'A = 1' : 'A = 0'" },
+          { target: 'e-1', hi: 'A' },
+          { target: 'g-mid', hi: 'A' },
+          { target: 't-mid', text: "A ? 'BUF (1)' : 'BUF (0)'" },
+          { target: 'e-2', hi: 'A' },
+        ],
+      },
+      { reducedMotion: true }
+    )
+
+    const svgStyle = circuit.win.getComputedStyle(circuit.svg)
+    expect(svgStyle.cursor).toBe('grab')
+    expect(svgStyle.touchAction).toContain('pan-y')
+    expect(svgStyle.touchAction).toContain('pinch-zoom')
+    const mid = circuit.q('g[data-id="g-mid"]')
+    expect(circuit.win.getComputedStyle(mid).cursor).toBe('grab')
+    expect(circuit.win.getComputedStyle(mid).touchAction).toBe('none')
+    expect(circuit.q('.viz-reset')?.hidden ?? true).toBe(true)
+
+    const origE1 = circuit.q('[data-id="e-1"]').getAttribute('d')
+    const origE2 = circuit.q('[data-id="e-2"]').getAttribute('d')
+    const origVb = circuit.svg.getAttribute('viewBox')
+    const midBefore = mid.getBoundingClientRect()
+
+    dragBy(circuit.win, mid, 24, 22)
+    const midAfter = mid.getBoundingClientRect()
+    expect(midAfter.left - midBefore.left).toBeGreaterThan(14)
+    expect(midAfter.top - midBefore.top).toBeGreaterThan(12)
+    const movedTransform = mid.getAttribute('transform')
+    expect(movedTransform).toMatch(/translate\(/)
+
+    const nextE1 = circuit.q('[data-id="e-1"]').getAttribute('d')
+    const nextE2 = circuit.q('[data-id="e-2"]').getAttribute('d')
+    expect(nextE1).not.toBe(origE1)
+    expect(nextE2).not.toBe(origE2)
+    expect(nextE1).toMatch(/^M[\d.\s-]+(?:[HV][\d.\s-]+)+$/)
+    expect(nextE2).toMatch(/^M[\d.\s-]+(?:[HV][\d.\s-]+)+$/)
+
+    const e1Len = circuit.q('[data-id="e-1"]').getTotalLength()
+    const e1End = circuit.q('[data-id="e-1"]').getPointAtLength(e1Len)
+    const e2Start = circuit.q('[data-id="e-2"]').getPointAtLength(0)
+    expect(Math.abs(e1End.y - e2Start.y)).toBeLessThan(6)
+    expect(e1End.y).toBeGreaterThan(50)
+
+    circuit.click('[data-ctrl-id="A"]')
+    expect(mid.getAttribute('transform')).toBe(movedTransform)
+    expect(circuit.q('[data-id="t-mid"]').textContent).toBe('BUF (0)')
+
+    const rawOut = circuit.q('#raw-out')
+    const rawTxt = circuit.q('#raw-out-t')
+    dragBy(circuit.win, rawOut, -14, -18)
+    expect(rawOut.getAttribute('transform')).toMatch(/translate\(/)
+    expect(rawTxt.getAttribute('transform')).toBe(rawOut.getAttribute('transform'))
+
+    const resetBtn = circuit.q('.viz-reset')
+    expect(resetBtn).not.toBeNull()
+    expect(resetBtn.hidden).toBe(false)
+    expect(resetBtn.getAttribute('aria-label') || resetBtn.textContent).toContain('Reset view')
+    expect(circuit.cfl.auditSvgs(circuit.app)).toEqual([])
+
+    circuit.click(resetBtn)
+    expect(resetBtn.hidden).toBe(true)
+    expect(mid.getAttribute('transform') || '').toBe('')
+    expect(rawOut.getAttribute('transform') || '').toBe('')
+    expect(rawTxt.getAttribute('transform') || '').toBe('')
+    expect(circuit.q('[data-id="e-1"]').getAttribute('d')).toBe(origE1)
+    expect(circuit.q('[data-id="e-2"]').getAttribute('d')).toBe(origE2)
+    expect(circuit.svg.getAttribute('viewBox')).toBe(origVb)
+
+    const svgRect = circuit.svg.getBoundingClientRect()
+    circuit.svg.dispatchEvent(new circuit.win.PointerEvent('pointerdown', {
+      pointerId: 19,
+      button: 0,
+      buttons: 1,
+      clientX: svgRect.left + 4,
+      clientY: svgRect.top + 4,
+      pointerType: 'mouse',
+      bubbles: true,
+      cancelable: true,
+    }))
+    circuit.win.dispatchEvent(new circuit.win.PointerEvent('pointermove', {
+      pointerId: 19,
+      buttons: 1,
+      clientX: svgRect.left + 36,
+      clientY: svgRect.top + 20,
+      pointerType: 'mouse',
+      bubbles: true,
+      cancelable: true,
+    }))
+    circuit.win.dispatchEvent(new circuit.win.PointerEvent('pointerup', {
+      pointerId: 19,
+      button: 0,
+      buttons: 0,
+      clientX: svgRect.left + 36,
+      clientY: svgRect.top + 20,
+      pointerType: 'mouse',
+      bubbles: true,
+      cancelable: true,
+    }))
+    expect(circuit.svg.getAttribute('viewBox')).not.toBe(origVb)
+    expect(resetBtn.hidden).toBe(false)
+
+    circuit.svg.dispatchEvent(new circuit.win.MouseEvent('dblclick', {
+      bubbles: true,
+      cancelable: true,
+      clientX: svgRect.left + 4,
+      clientY: svgRect.top + 4,
+    }))
+    expect(circuit.svg.getAttribute('viewBox')).toBe(origVb)
+    expect(resetBtn.hidden).toBe(true)
+    await circuit.unmount()
+
+    const inspectViz = await mountViz({
+      type: 'inspect',
+      svg: `<svg viewBox="0 0 320 68" role="img" aria-label="Browser to Server">
+  <g data-id="browser"><rect class="box" x="12" y="14" width="110" height="36" rx="8"/><text x="67" y="32" dy=".35em" text-anchor="middle">Browser</text></g>
+  <path class="edge" data-id="req" d="M122 32H194"/>
+  <g data-id="server"><rect class="box" x="196" y="14" width="110" height="36" rx="8"/><text x="251" y="32" dy=".35em" text-anchor="middle">Server</text></g>
+</svg>`,
+      items: {
+        browser: { title: 'Browser', detail: 'Sends HTTP requests.' },
+        server: { title: 'Server', edges: ['req'], detail: 'Handles incoming calls.' },
+      },
+      initial: 'browser',
+    })
+    const srv = inspectViz.q('g[data-id="server"]')
+    const brw = inspectViz.q('g[data-id="browser"]')
+    dragBy(inspectViz.win, srv, 2, 1, { emitClick: true })
+    expect(srv.classList.contains('is-hi')).toBe(true)
+    expect(inspectViz.q('.viz-reset')?.hidden ?? true).toBe(true)
+
+    dragBy(inspectViz.win, brw, 26, 16, { emitClick: true })
+    expect(brw.getAttribute('transform')).toMatch(/translate\(/)
+    expect(srv.classList.contains('is-hi')).toBe(true)
+    expect(brw.classList.contains('is-hi')).toBe(false)
+    expect(inspectViz.q('.viz-reset').hidden).toBe(false)
+    await inspectViz.unmount()
+
+    const barsPan = await mountViz(
+      {
+        type: 'param',
+        kind: 'bars',
+        max: 100,
+        unit: 'ms',
+        bars: [{ label: 'Latency', expr: 'x', hi: '1' }],
+        controls: [{ id: 'x', label: 'x', kind: 'stepper', min: 10, max: 40, step: 10, value: 20 }],
+      },
+      { i18n: i18nId }
+    )
+    const vb0 = barsPan.svg.getAttribute('viewBox')
+    dragBy(barsPan.win, barsPan.svg, 28, 12)
+    expect(barsPan.svg.getAttribute('viewBox')).not.toBe(vb0)
+    const idReset = barsPan.q('.viz-reset')
+    expect(idReset.getAttribute('aria-label') || idReset.textContent).toContain('Reset posisi')
+    barsPan.click(idReset)
+    expect(barsPan.svg.getAttribute('viewBox')).toBe(vb0)
+    barsPan.click('[data-ctrl-id="x"] [data-step="1"]')
+    const vb1 = barsPan.svg.getAttribute('viewBox')
+    dragBy(barsPan.win, barsPan.svg, -24, -10)
+    expect(barsPan.svg.getAttribute('viewBox')).not.toBe(vb1)
+    await barsPan.unmount()
+
+    const hotspotCard = await mountCard({
+      t: 'hotspot',
+      q: 'Select the active stage.',
+      svg: `<svg viewBox="0 0 320 68" role="img" aria-label="Hotspot diagram">
+  <g data-id="a"><rect class="box" x="16" y="16" width="110" height="36" rx="8"/><text x="71" y="34" dy=".35em" text-anchor="middle">Stage A</text></g>
+  <path class="edge" d="M126 34H188"/>
+  <g data-id="b"><rect class="box" x="190" y="16" width="110" height="36" rx="8"/><text x="245" y="34" dy=".35em" text-anchor="middle">Stage B</text></g>
+</svg>`,
+      targets: ['a', 'b'],
+      answer: ['b'],
+      why: 'Stage B is active.',
+    })
+    const hsTarget = hotspotCard.q('[data-id="b"]')
+    expect(hsTarget.hasAttribute('data-viz-node')).toBe(false)
+    dragBy(hotspotCard.win, hsTarget, 24, 16, { emitClick: true })
+    expect(hsTarget.getAttribute('transform') || '').toBe('')
+    await hotspotCard.unmount()
+  })
 })

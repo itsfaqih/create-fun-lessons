@@ -663,4 +663,42 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     )
     await tab.unmount()
   })
+
+  test('workbench visual animates directional edges, falls back to solid stroke under reduced motion, and drags/resets cleanly', async () => {
+    const live = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light', reducedMotion: false })
+    live.click('[data-wb-tab="visual"]')
+    const stageEl = live.q('.pg-wb-stage')
+    const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
+    const studyEdge = live.q('#wb-visual-panel [data-study-edge]')
+    expect(live.win.getComputedStyle(studyEdge).animationName).not.toBe('none')
+    expect(live.win.getComputedStyle(studyEdge).strokeDasharray).not.toBe('none')
+
+    const d7 = live.q('#wb-visual-panel [data-study-d7]')
+    const origD = studyEdge.getAttribute('d')
+    const r = d7.getBoundingClientRect()
+    const sx = r.left + r.width / 2
+    const sy = r.top + r.height / 2
+    d7.dispatchEvent(new live.win.PointerEvent('pointerdown', { pointerId: 21, button: 0, buttons: 1, clientX: sx, clientY: sy, pointerType: 'mouse', bubbles: true }))
+    live.win.dispatchEvent(new live.win.PointerEvent('pointermove', { pointerId: 21, buttons: 1, clientX: sx + 18, clientY: sy + 14, pointerType: 'mouse', bubbles: true }))
+    live.win.dispatchEvent(new live.win.PointerEvent('pointerup', { pointerId: 21, button: 0, buttons: 0, clientX: sx + 18, clientY: sy + 14, pointerType: 'mouse', bubbles: true }))
+
+    expect(d7.getAttribute('transform')).toMatch(/translate\(/)
+    expect(studyEdge.getAttribute('d')).not.toBe(origD)
+    const resetBtn = live.q('#wb-visual-panel .viz-reset')
+    expect(resetBtn).not.toBeNull()
+    expect(resetBtn.hidden).toBe(false)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+    live.click(resetBtn)
+    expect(resetBtn.hidden).toBe(true)
+    expect(d7.getAttribute('transform') || '').toBe('')
+    expect(studyEdge.getAttribute('d')).toBe(origD)
+    await live.unmount()
+
+    const reduced = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light', reducedMotion: true })
+    reduced.click('[data-wb-tab="visual"]')
+    const redEdge = reduced.q('#wb-visual-panel [data-study-edge]')
+    expect(reduced.win.getComputedStyle(redEdge).animationName).toBe('none')
+    expect(reduced.win.getComputedStyle(redEdge).strokeDasharray).toBe('none')
+    await reduced.unmount()
+  })
 })

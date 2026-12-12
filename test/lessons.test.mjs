@@ -7246,3 +7246,85 @@ test('selfcheck fails on low-resting-opacity SVG text and inert custom param con
   assert.match(cleanRes.report, /^Self-check PASS\b/, cleanRes.report)
   assert.deepEqual(cleanRes.desktop, [])
 })
+
+test('directed flow attributes (data-flow and edge flow) validate in schema, round-trip through init --from, pass selfcheck, and sync viz.resetView i18n', async t => {
+  assert.equal(UI_EN['viz.resetView'], 'Reset view')
+  assert.equal(UI_ID['viz.resetView'], 'Reset posisi')
+  assert.match(readFileSync(TEMPLATE, 'utf8'), /"viz\.resetView"\s*:\s*"Reset view"/)
+
+  const root = tmp()
+  const dir = join(root, 'directed-flow')
+  mkdirSync(join(dir, 'lessons'), { recursive: true })
+  writeFileSync(join(dir, 'course.json'), JSON.stringify({
+    title: 'Directed Flow',
+    logoHtml: 'Directed <span>Flow</span>',
+    heading: 'Signal pipelines',
+    subtitle: 'Left-to-right and top-to-bottom stages.',
+    storageKey: 'directed-flow-v1',
+    homeUrl: '',
+    lang: 'text',
+    repo: null,
+    units: [{ id: 'u1', title: 'Unit 1', blurb: 'Pipelines.', color: '#0d7f7a', dark: '#2eb5ae', lessons: ['u1l1'] }],
+  }, null, 2))
+  writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Signal pipelines | `src/pipe.ts` | u1l1 |\n')
+
+  const writeFlowLesson = flowAttr => {
+    writeFileSync(join(dir, 'lessons/u1.md'), [
+      '# Signal pipelines',
+      'id: u1l1',
+      'recap: Every [[pipeline stage]] forwards values from source to output.',
+      'covers: Signal pipelines',
+      'terms:',
+      '- Pipeline stage: One processing block connected in causal flow order.',
+      '',
+      '## learn: Left-to-right and top-to-bottom [[pipeline stage]] diagrams',
+      '<p>Follow each [[pipeline stage]] from input on the left to output on the right.</p>',
+      `<figure class="viz" data-flow><svg viewBox="0 0 320 60" role="img" aria-label="Left to right pipeline"><rect class="box" x="10" y="12" width="84" height="36" rx="8"/><text x="52" y="30" dy=".35em" text-anchor="middle">Input</text><path class="edge" d="M94 30H120"/><rect class="box hi" x="122" y="12" width="84" height="36" rx="8"/><text x="164" y="30" dy=".35em" text-anchor="middle">Stage</text><path class="edge flow" d="M206 30H232"/><rect class="box" x="234" y="12" width="76" height="36" rx="8"/><text x="272" y="30" dy=".35em" text-anchor="middle">Output</text></svg></figure>`,
+      `<figure class="viz"><svg ${flowAttr} viewBox="0 0 320 112" role="img" aria-label="Top to bottom pipeline"><rect class="box" x="110" y="8" width="100" height="30" rx="8"/><text x="160" y="23" dy=".35em" text-anchor="middle">Source</text><path class="edge" d="M160 38V68"/><rect class="box hi" x="110" y="70" width="100" height="30" rx="8"/><text x="160" y="85" dy=".35em" text-anchor="middle">Sink</text><path class="edge back" d="M110 85H72V23H108"/></svg></figure>`,
+      '',
+      '## mcq',
+      'q: Where do inputs sit in a left-to-right [[pipeline stage]] diagram?',
+      'o:',
+      '- [x] On the left side feeding intermediate stages',
+      '- [ ] On the right side after the output block',
+      '- [ ] Floating disconnected from every stage arrow',
+      'why: Left-to-right flow places inputs on the left and routes arrows forward to outputs on the right.',
+      '',
+      '## type',
+      'q: Which arrow class marks a feedback loop returning to an earlier [[pipeline stage]]?',
+      'expect: Two class tokens or the feedback modifier token.',
+      'accept:',
+      '- back',
+      '- edge back',
+      'hint:',
+      '- Forward flow uses solid or marching directional `.edge` paths.',
+      '- Return paths add a four-letter modifier class.',
+      'why: Reserve `edge back` for feedback or return loops.',
+      '',
+    ].join('\n'))
+  }
+
+  writeFlowLesson('data-flow="diagonal"')
+  const badBuild = lessons(root, 'build', 'directed-flow')
+  assert.notEqual(badBuild.code, 0)
+  assert.match(badBuild.out, /data-flow/i)
+
+  writeFlowLesson('data-flow="tb"')
+  const okBuild = lessons(root, 'build', 'directed-flow')
+  assert.equal(okBuild.code, 0, okBuild.out)
+
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const imported = lessons(root, 'init', 'roundtrip', '--from', 'page.html')
+  assert.equal(imported.code, 0, imported.out)
+  const importedMd = read(root, 'roundtrip/lessons/u1.md')
+  assert.match(importedMd, /data-flow/)
+  assert.match(importedMd, /class="edge flow"/)
+  assert.equal(lessons(root, 'build', 'roundtrip').code, 0)
+
+  if (!CHROME) return t.skip('no Chrome found; set CHROME_PATH')
+  const sc = await selfcheck(join(dir, 'index.html'))
+  if (sc.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
+  assert.match(sc.report, /^Self-check PASS\b/, sc.report)
+  assert.deepEqual(sc.desktop, [])
+})
