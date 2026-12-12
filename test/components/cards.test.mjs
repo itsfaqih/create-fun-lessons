@@ -517,7 +517,7 @@ describe('lesson card components', () => {
   })
 
   test('challenge useHint formats toggle values with localized, bit, and custom button labels across locales', async () => {
-    const svg = `<svg viewBox="0 0 320 50" role="img" aria-label="Bits"><g data-id="g2"><rect class="box" x="20" y="8" width="80" height="32" rx="6"/><text x="60" y="24" dy=".35em" text-anchor="middle">B2</text></g></svg>`
+    const svg = `<svg viewBox="0 0 320 50" role="img" aria-label="Bits"><g data-id="g-en"><rect class="box" x="16" y="8" width="84" height="32" rx="6"/><text x="58" y="24" dy=".35em" text-anchor="middle">EN</text></g><g data-id="g2"><rect class="box" x="118" y="8" width="84" height="32" rx="6"/><text x="160" y="24" dy=".35em" text-anchor="middle">B2</text></g><g data-id="g0"><rect class="box" x="220" y="8" width="84" height="32" rx="6"/><text x="262" y="24" dy=".35em" text-anchor="middle">B0</text></g></svg>`
     const makeChallengeCard = ({ bitLabel, enLabel }) => ({
       t: 'challenge',
       q: `<p>Configure bits.</p>${encodeVizFigure({
@@ -528,7 +528,7 @@ describe('lesson card components', () => {
           { id: 'b2', label: bitLabel, kind: 'toggle', value: 0 },
           { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
         ],
-        bindings: [{ target: 'g2', hi: 'b2' }],
+        bindings: [{ target: 'g-en', hi: 'en' }, { target: 'g2', hi: 'b2' }, { target: 'g0', hi: 'b0' }],
         output: '{en}: {b2}{b0}',
       }, { svg })}`,
       goal: 'en == 1 && b2 == 1 && b0 == 1',

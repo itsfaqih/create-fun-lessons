@@ -95,12 +95,17 @@ const DESKTOP_AUDIT = `(async () => {
     if (tr.left < 0 || tr.right > vw + 1) issues.push('home: #theme-toggle overflows horizontally')
   }
   checkState('home')
+  const runProbe = (r, lbl) => {
+    if (typeof probeVizRoot === 'function' && r) {
+      for (const m of probeVizRoot(r, lbl, l => checkState(l, r))) issues.push(m)
+    }
+  }
   if (VIEW.glossary.length) {
     gSidebar.style.transition = 'none'
     openSidebar()
     gSidebar.offsetWidth
     checkState('glossary', gSidebar)
-    if (typeof probeVizRoot === 'function') probeVizRoot(gSidebar, 'glossary', l => checkState(l, gSidebar))
+    runProbe(gSidebar, 'glossary')
     closeSidebar()
     gSidebar.style.transition = ''
   }
@@ -121,7 +126,7 @@ const DESKTOP_AUDIT = `(async () => {
       const cardLbl = lesson.id + ' card ' + (i + 1)
       checkState(cardLbl)
       const panel = document.querySelector('.panel')
-      if (typeof probeVizRoot === 'function' && panel) probeVizRoot(panel, cardLbl, l => checkState(l, panel))
+      runProbe(panel, cardLbl)
       if (!probedOnce && (c.t === 'mcq' || c.t === 'fill') && Array.isArray(c.o) && c.o.length >= 2) {
         const wrongBtn = document.querySelector('.opt:not([data-i="' + c.a + '"])')
         if (wrongBtn) {
@@ -153,12 +158,10 @@ const DESKTOP_AUDIT = `(async () => {
         F.pos = i; F.flipped = false; renderFlashcard()
         const fLbl = 'flashcard ' + sc + ' ' + (i + 1)
         checkState(fLbl + ' front')
-        const fFront = document.querySelector('.fc-front')
-        if (typeof probeVizRoot === 'function' && fFront) probeVizRoot(fFront, fLbl + ' front', l => checkState(l, fFront))
+        runProbe(document.querySelector('.fc-front'), fLbl + ' front')
         flipInstant()
         checkState(fLbl + ' back')
-        const fBack = document.querySelector('.fc-back')
-        if (typeof probeVizRoot === 'function' && fBack) probeVizRoot(fBack, fLbl + ' back', l => checkState(l, fBack))
+        runProbe(document.querySelector('.fc-back'), fLbl + ' back')
       }
     }
     F = null
@@ -198,8 +201,7 @@ const DESKTOP_AUDIT = `(async () => {
           L.pos = i; renderCard()
           const cardLbl = lesson.id + ' card ' + (i + 1) + ' [' + loc.code + ']'
           checkState(cardLbl)
-          const panel = document.querySelector('.panel')
-          if (typeof probeVizRoot === 'function' && panel) probeVizRoot(panel, cardLbl, l => checkState(l, panel))
+          runProbe(document.querySelector('.panel'), cardLbl)
         }
         L.pos = L.queue.length; renderCard(); checkState(lesson.id + ' complete [' + loc.code + ']')
         L = null

@@ -1,6 +1,6 @@
 # Visuals
 
-Patterns for drawing a concept inside a card: static diagrams, charts, and illustrations, plus interactive visuals where the learner steps, inspects, toggles, tweaks inputs, or drives a state machine. Each uses inline SVG coloured by the page's `.viz` classes, so it follows the light and dark themes, scales to the card, and needs nothing beyond the page itself. The template's sample lesson `u1l2` shows static visuals and `u1l3` shows interactive ones.
+Static 320-unit inline SVGs and interactive `viz` blocks styled with `.viz` theme classes. Sample lesson `u1l2` in [`template.html`](../template.html) shows static and animated visuals, and `u1l3` shows interactive modes.
 
 ## Picking a pattern
 
@@ -203,7 +203,7 @@ A picture of a concept's shape, built from the same parts: cells, stacked layers
 
 ## Interactive visuals
 
-Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, a quiz `q`, or an indented `terms:` glossary entry. Separate its parts with `---`:
+Author an interactive visual in a ```` ```viz ```` fence with sections separated by `---`:
 
 ````text
 ```viz
@@ -215,8 +215,8 @@ Author an interactive visual in a ```` ```viz ```` fence inside a `learn` body, 
 ```
 ````
 
-- **Target elements by `data-id`.** Wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi`, `.is-dim`, `.is-gone`, and feedback classes style both shape and text. Put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`.
-- **State classes.** The engine applies `.is-hi` (unit accent highlight), `.is-done` (soft tint for earlier steps), `.is-rel` (connected edges/nodes), `.is-dim` (muted), and `.is-hidden` (`display:none`).
+- **Target elements by `data-id`.** Wrap every labelled box or clickable target (shape and `<text>` together) in `<g data-id="name">` so clicks on the label register and `.is-hi` (or `.hi` toggled on `<g>` in custom widgets and playgrounds), `.is-dim`, `.is-gone`, and feedback classes style both shape and text. Put `data-id` directly on unlabelled shapes, `.edge` paths, or standalone `<text>` labels updated via `text`.
+- **Neutral resting state.** Render `0`, off, unlit, or unselected elements as the crisp default `.box` at full opacity, and highlight `1`, active, or selected elements and wires with `hi` (`.is-hi`). Tint completed walkthrough stages with `done` (`.is-done`) and connected neighbours with `related` (`.is-rel`), and attach or detach optional wires with `show` and `hide` (`.is-hidden`). Reserve `dim` (`.is-dim`) for spotlighting one focal stage against secondary stages in `step`, `switch`, or `inspect` (`selfcheck` fails if any visible SVG `<text>` drops below `0.5` resting opacity).
 - **JSON fields.** Optional `"caption"` becomes `<figcaption>` (inline `` `code` `` backticks and `[[Term]]` / `[[display|Term]]` glossary links work in `caption`, `note`, `title`, `detail`, and `blocked`); optional `"width"` sets `style="--w:<N>px"`. Auto-rendered `param` (`cells`, `bars`, `line`), `machine`, `arithmetic`, and `widget` visuals with no `<svg>` require either `"caption"` or `"ariaLabel"`.
 - **Prefer declarative modes first.** Use `step`, `inspect`, `switch`, `param`, `machine`, `arithmetic`, or `playground` whenever one fits so [`scripts/schema.mjs`](../scripts/schema.mjs) validates `data-id` references, expressions, code lines, columns, circuits, and transitions at build time. Reach for `widget` only when custom scripted drawing is required.
 
@@ -303,6 +303,7 @@ Live parameter playground with 1–4 controls (`stepper`, `range`, or `toggle`) 
 - `bars`: 2–8 horizontal bars (`{ label, expr, hi? }`), `max` (`"auto"` or number), optional `unit`, optional `output` (`{sum}`, `{min}`, `{max}`, `{ctrlId}`, `{expr}`).
 - `line`: `xLabels` (3–12 labels) or `points` (3–12), positive numeric `max`, `yExpr` (vars: controls + `i`, `x`, `n`), optional `mark` & `markLabel`, optional `output` (`{max}`, `{last}`, `{ctrlId}`, `{expr}`).
 - `custom`: requires inline `<svg>` + `bindings` (`{ target, hi?, dim?, show?, text?, attrs? }`), optional `output` (`{ctrlId}`, `{expr}`).
+  - **Live input mirroring.** Bind every `param` control (`toggle`, `stepper`, `range`) to a visible input node or live substituted value inside `<svg>` (such as `A = 1` pin boxes and `AND (1, 0)`), so changing any control updates `<svg>` even when downstream outputs stay unchanged (`selfcheck` fails when any enabled control leaves `<svg>` unchanged). Keep `0` and inactive nodes in their **neutral resting state**.
 
 `output` templates expand renderer summary keys first, then control IDs, then any pure `{expr}` (for example `"Binary: {b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}"`). For `toggle` controls:
 - Boolean `"value": true` or `false` renders localized `on`/`off` text on the button (and in challenge hints) and interpolates that localized label in `{id}`.
@@ -330,6 +331,46 @@ Expressions are pure (no `eval`): `+ - * / % **`, comparisons `== != < <= > >=`,
   ],
   "output": "slice({start}, {end}) -> [{selected}]"
 }
+```
+````
+
+Custom SVG `param` mirroring every input pin and live gate substitution at full resting contrast:
+
+````md
+```viz
+{
+  "type": "param",
+  "kind": "custom",
+  "caption": "Flip `A` and `B` to drive the `AND` gate.",
+  "controls": [
+    { "id": "A", "label": "A", "kind": "toggle", "value": 1 },
+    { "id": "B", "label": "B", "kind": "toggle", "value": 0 }
+  ],
+  "bindings": [
+    { "target": "pin-a", "hi": "A" },
+    { "target": "txt-a", "text": "A ? 'A = 1' : 'A = 0'" },
+    { "target": "w-a", "hi": "A" },
+    { "target": "pin-b", "hi": "B" },
+    { "target": "txt-b", "text": "B ? 'B = 1' : 'B = 0'" },
+    { "target": "w-b", "hi": "B" },
+    { "target": "gate", "hi": "A && B" },
+    { "target": "txt-gate", "text": "A ? (B ? 'AND (1, 1)' : 'AND (1, 0)') : (B ? 'AND (0, 1)' : 'AND (0, 0)')" },
+    { "target": "w-y", "hi": "A && B" },
+    { "target": "out-y", "hi": "A && B" },
+    { "target": "txt-y", "text": "A && B ? 'Y = 1' : 'Y = 0'" }
+  ],
+  "output": "A = {A}, B = {B} -> Y = {A && B ? 1 : 0}"
+}
+---
+<svg viewBox="0 0 320 76" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">
+  <g data-id="pin-a"><rect class="box" x="8" y="8" width="58" height="26" rx="6"/><text data-id="txt-a" class="mono" x="37" y="21" dy=".35em" text-anchor="middle">A = 1</text></g>
+  <g data-id="pin-b"><rect class="box" x="8" y="42" width="58" height="26" rx="6"/><text data-id="txt-b" class="mono" x="37" y="55" dy=".35em" text-anchor="middle">B = 0</text></g>
+  <path class="edge" data-id="w-a" d="M66 21H104"/>
+  <path class="edge" data-id="w-b" d="M66 55H104"/>
+  <g data-id="gate"><rect class="box" x="106" y="19" width="104" height="38" rx="8"/><text data-id="txt-gate" class="mono" x="158" y="38" dy=".35em" text-anchor="middle">AND (1, 0)</text></g>
+  <path class="edge" data-id="w-y" d="M210 38H248"/>
+  <g data-id="out-y"><rect class="box" x="250" y="25" width="62" height="26" rx="6"/><text data-id="txt-y" class="mono" x="281" y="38" dy=".35em" text-anchor="middle">Y = 0</text></g>
+</svg>
 ```
 ````
 

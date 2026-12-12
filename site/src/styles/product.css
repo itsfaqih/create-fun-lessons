@@ -279,8 +279,9 @@
 .cfl .viz text.sub { fill: var(--muted-foreground); font-weight: 400; font-size: 11px; }
 .cfl .viz text.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; }
 .cfl .viz .box { fill: var(--card); stroke: var(--border); stroke-width: 1; }
-.cfl .viz .box.hi, .cfl .viz .is-hi .box, .cfl .viz .box.is-hi { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
 .cfl .viz .box.soft { fill: var(--muted); stroke: none; }
+.cfl .viz .box.hi, .cfl .viz .hi .box, .cfl .viz .is-hi .box, .cfl .viz .box.is-hi { fill: color-mix(in oklab, var(--uc) 16%, var(--card)); stroke: var(--uc); stroke-width: 1.75; }
+.cfl .viz .is-dim { opacity: 0.58; }
 .cfl .viz .edge { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; }
 .cfl .viz .edge.is-hi { stroke: var(--uc); stroke-width: 2; }
 .cfl .viz .is-sel .box, .cfl .viz .box.is-sel { fill: color-mix(in oklab, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }

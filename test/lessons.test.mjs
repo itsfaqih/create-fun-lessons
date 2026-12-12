@@ -4773,7 +4773,7 @@ test('hotspot and inspect register real center label taps and style shape and te
         assert.equal(inspectAfter.title, 'Handlers')
         assert.equal(inspectAfter.hHi, true)
         assert.equal(inspectAfter.bDim, true)
-        assert.ok(inspectAfter.bOpacity < 0.5, `browser group should dim, got ${inspectAfter.bOpacity}`)
+        assert.ok(inspectAfter.bOpacity >= 0.5 && inspectAfter.bOpacity < 0.7, `browser group should dim legibly (~0.58), got ${inspectAfter.bOpacity}`)
 
         await evalJs('L.pos = 4; renderCard()')
         const hotCenters = await evalJs(`(() => {
@@ -5139,7 +5139,7 @@ test('every example in references/lessons.md and Step/Inspect templates in refer
   const lessonsBlocks = extractMd(read(SKILL, 'references/lessons.md'))
   const md = lessonsBlocks.filter(b => b.info === 'md').map(b => b.text)
   const visualsMdBlocks = extractMd(read(SKILL, 'references/visuals.md')).filter(b => b.info === 'md').map(b => b.text)
-  const stepAndInspect = ['"type": "step"', '"type": "inspect"'].map(t => {
+  const stepAndInspect = ['"type": "step"', '"type": "inspect"', '"kind": "custom"'].map(t => {
     const b = visualsMdBlocks.find(x => x.includes(t))
     assert.ok(b, `missing visuals.md example for ${t}`)
     return b
@@ -6728,7 +6728,12 @@ test('lessons.mjs and schema validate 4-bit param toggles, {expr} templates, tog
         { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 1 },
         { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 0 },
       ],
-      bindings: [{ target: 'g3', hi: 'b3' }, { target: 'g2', hi: 'b2' }],
+      bindings: [
+        { target: 'g3', hi: 'b3' }, { target: 't3', text: 'b3' },
+        { target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' },
+        { target: 'g1', hi: 'b1' }, { target: 't1', text: 'b1' },
+        { target: 'g0', hi: 'b0' }, { target: 't0', text: 'b0' },
+      ],
       output: '{b3}{b2}{b1}{b0} = {b3 * 8 + b2 * 4 + b1 * 2 + b0}',
     }, null, 2),
     '---',
@@ -6960,7 +6965,11 @@ test('selfcheck passes bilingual 4-bit toggle + cloze FLIP course at 400px and f
         { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 0 },
         { id: 'b0', label: 'LSB (1)', kind: 'toggle', value: 1 },
       ],
-      bindings: [{ target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' }],
+      bindings: [
+        { target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' },
+        { target: 'g1', hi: 'b1' }, { target: 't1', text: 'b1' },
+        { target: 'g0', hi: 'b0' }, { target: 't0', text: 'b0' },
+      ],
       output: isId
         ? 'Biner: {b2}{b1}{b0} = Desimal {b2 * 4 + b1 * 2 + b0}'
         : 'Binary: {b2}{b1}{b0} = Decimal {b2 * 4 + b1 * 2 + b0}',
@@ -6980,7 +6989,11 @@ test('selfcheck passes bilingual 4-bit toggle + cloze FLIP course at 400px and f
         { id: 'b1', label: 'Bit 1 (2)', kind: 'toggle', value: 0 },
         { id: 'en', label: isId ? 'Gerbang' : 'Gate', kind: 'toggle', value: false },
       ],
-      bindings: [{ target: 'g2', hi: 'b2' }],
+      bindings: [
+        { target: 'g3', hi: 'en' }, { target: 't3', text: 'en' },
+        { target: 'g2', hi: 'b2' }, { target: 't2', text: 'b2' },
+        { target: 'g1', hi: 'b1' }, { target: 't1', text: 'b1' },
+      ],
       output: '{en}: {b2 * 4 + b1 * 2}',
     }, null, 2),
     '---',

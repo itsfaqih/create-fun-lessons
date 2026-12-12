@@ -342,7 +342,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .box.is-anim-on,.viz .is-anim-on .box{stroke:var(--uc,var(--primary));stroke-width:1.75;fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card))}
 .viz .viz-fx-edge{fill:none;stroke:var(--uc,var(--primary));stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .viz .viz-fx-dot{fill:var(--uc,var(--primary));stroke:var(--card);stroke-width:1.5;pointer-events:none}
-.viz .is-hi .box,.viz .box.is-hi{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
+.viz .is-hi .box,.viz .box.is-hi,.viz .hi .box{fill:color-mix(in oklab,var(--uc,var(--primary)) 16%,var(--card));stroke:var(--uc,var(--primary));stroke-width:1.75}
 .viz .is-done .box,.viz .box.is-done{fill:color-mix(in oklab,var(--uc,var(--primary)) 7%,var(--card));stroke:color-mix(in oklab,var(--uc,var(--primary)) 45%,var(--border))}
 .viz .is-hi .edge,.viz .edge.is-hi{stroke:var(--uc,var(--primary));stroke-width:2;marker-end:url(#viz-arrow-uc)}
 .viz .is-rel .edge,.viz .edge.is-rel{stroke:var(--foreground);stroke-width:1.75;marker-end:url(#viz-arrow-hi)}
@@ -350,8 +350,9 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .is-hi .fill,.viz .fill.is-hi{fill:var(--uc,var(--primary));opacity:1}
 .viz .is-hi .dot,.viz .dot.is-hi{fill:var(--uc,var(--primary))}
 .viz text.is-hi{fill:var(--uc,var(--primary));font-weight:600}
-.viz .is-dim{opacity:.26}
+.viz .is-dim{opacity:.58}
 .viz .is-hidden{display:none}
+.viz-audit-rest,.viz-audit-rest *{transition:none !important;animation:none !important}
 .viz-hit{cursor:pointer;outline:none}
 .viz .viz-hit text{user-select:none}
 .viz-hit:hover .box,.viz-hit.box:hover{stroke:var(--foreground)}
@@ -435,9 +436,9 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .viz .arith-digit{font-family:"Geist Mono",ui-monospace,monospace;font-weight:500;font-size:var(--dfs,16px);fill:var(--foreground);font-variant-numeric:tabular-nums;transition:opacity .2s,fill .2s}
 .viz .arith-digit.is-res{font-weight:700}
 .viz .arith-digit.is-hi{font-weight:700}
-.viz .arith-digit.is-soft{opacity:.48}
-.viz .arith-digit.is-crossed{opacity:.42}
-.viz .arith-digit.is-pend{fill:var(--muted-foreground);opacity:.28}
+.viz .arith-digit.is-soft{opacity:.58}
+.viz .arith-digit.is-crossed{opacity:.55}
+.viz .arith-digit.is-pend{fill:var(--muted-foreground);opacity:.55}
 .viz .arith-digit.is-drop{fill:var(--muted-foreground);opacity:.72}
 .viz .arith-strike{stroke:var(--muted-foreground);stroke-width:1.35;stroke-linecap:round}
 .viz .arith-carry-bg{fill:var(--muted);stroke:var(--border);stroke-width:1;transition:fill .2s,stroke .2s}
@@ -6781,8 +6782,10 @@ function auditSvgs(root=app){
   const issues=[];
   const add=msg=>{ if(!issues.includes(msg)) issues.push(msg); };
   const isHidden=el=>{
+    const svgRoot=el.closest?.('svg');
     for(let p=el;p&&p.nodeType===1;p=p.parentElement){
-      if(p.hidden||p.getAttribute('aria-hidden')==='true') return true;
+      const outsideSvgInner=!svgRoot||p===svgRoot||!svgRoot.contains(p);
+      if(p.hidden||(outsideSvgInner&&p.getAttribute('aria-hidden')==='true')) return true;
       const st=getComputedStyle(p);
       if(st.display==='none'||st.visibility==='hidden') return true;
     }
@@ -6832,6 +6835,31 @@ function auditSvgs(root=app){
         }
       }
     }
+    const animPlaying=!!svg.closest('figure[data-anim][data-anim-state="playing"]');
+    svg.classList.add('viz-audit-rest');
+    try{
+      for(const t of texts){
+        if(t.el.closest('.is-gone,.opt.gone')) continue;
+        let op=1, inSvg=true;
+        for(let p=t.el;p&&p.nodeType===1;p=p.parentElement){
+          if(animPlaying&&p.classList.contains('is-anim-dim')){ if(p===svg) inSvg=false; continue; }
+          const st=getComputedStyle(p);
+          if(!inSvg&&st.animationName&&st.animationName!=='none'){
+            if(p===document.body) break;
+            continue;
+          }
+          const v=parseFloat(st.opacity);
+          if(Number.isFinite(v)) op*=v;
+          if(p===svg) inSvg=false;
+          if(p===document.body) break;
+        }
+        const fo=parseFloat(getComputedStyle(t.el).fillOpacity);
+        if(Number.isFinite(fo)) op*=fo;
+        if(op<0.5-1e-4) add(`SVG text "${t.txt.slice(0,24)}" has low resting opacity (${Math.round(op*100)/100} < 0.5)`);
+      }
+    }finally{
+      svg.classList.remove('viz-audit-rest');
+    }
     for(let i=0;i<texts.length;i++){
       for(let j=i+1;j<texts.length;j++){
         const a=texts[i].b, b=texts[j].b;
@@ -6873,8 +6901,39 @@ function auditSvgs(root=app){
   });
   return issues;
 }
-function probeVizRoot(root,at,onStep,skipFig=null){
-  if(!root) return;
+function svgStateSig(svg){
+  if(!svg) return '';
+  const isHid=el=>{
+    for(let p=el;p&&p!==svg&&p.nodeType===1;p=p.parentElement){
+      if(p.hidden||p.classList.contains('is-hidden')) return true;
+      const st=getComputedStyle(p);
+      if(st.display==='none'||st.visibility==='hidden') return true;
+    }
+    return false;
+  };
+  const out=[];
+  const walk=node=>{
+    if(node.nodeType===3){
+      const v=node.nodeValue.trim();
+      if(v) out.push(`#${v}`);
+      return;
+    }
+    if(node.nodeType!==1) return;
+    const tag=node.tagName.toLowerCase();
+    if(tag==='defs'||tag==='title'||tag==='desc'||node.classList.contains('viz-fx')||isHid(node)) return;
+    const cls=[...node.classList].filter(c=>c!=='viz-audit-rest').sort().join('.');
+    const attrs=[...node.attributes].filter(a=>a.name!=='class').sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`${a.name}=${a.value}`).join(',');
+    out.push(`<${tag}:${cls}:${attrs}>`);
+    for(let ch=node.firstChild;ch;ch=ch.nextSibling) walk(ch);
+    out.push(`</${tag}>`);
+  };
+  walk(svg);
+  return out.join('|');
+}
+function probeVizRoot(root,at,onStep,skipFig=null,onFail=null){
+  const issues=[];
+  if(!root) return issues;
+  const report=(lbl,msg)=>{ const full=lbl?`${lbl}: ${msg}`:msg; if(!issues.includes(full)) issues.push(full); onFail?.(lbl,msg); };
   const click=el=>el&&el.click();
   root.querySelectorAll('figure[data-viz]').forEach((fig,fi)=>{
     if(skipFig&&skipFig===fig) return;
@@ -6890,10 +6949,43 @@ function probeVizRoot(root,at,onStep,skipFig=null){
       tabs.forEach(b=>{ click(b); onStep(`${at} (switch ${fi+1})`); });
       if(tabs[0]) click(tabs[0]);
     } else if(t==='param'){
+      let spec=null;
+      try{ spec=JSON.parse(fig.getAttribute('data-spec')||'null'); }catch{}
+      const customSvg=spec?.kind==='custom'?fig.querySelector('.viz-stage svg, svg'):null;
+      const stepLbl=`${at} (param ${fi+1})`;
       fig.querySelectorAll('[data-ctrl-id]').forEach(el=>{
-        if(el.dataset.ctrlKind==='stepper'){ const p=el.querySelector('[data-step="1"]'), m=el.querySelector('[data-step="-1"]'); if(p&&!p.disabled){ click(p); onStep(`${at} (param ${fi+1})`); if(m&&!m.disabled) click(m); } else if(m&&!m.disabled){ click(m); onStep(`${at} (param ${fi+1})`); if(p&&!p.disabled) click(p); } }
-        else if(el.dataset.ctrlKind==='toggle'){ click(el); onStep(`${at} (param ${fi+1})`); click(el); }
-        else if(el.dataset.ctrlKind==='range'){ const old=el.value; el.value=el.value===el.max?el.min:el.max; el.dispatchEvent(new Event('input')); onStep(`${at} (param ${fi+1})`); el.value=old; el.dispatchEvent(new Event('input')); }
+        if(el.disabled||el.getAttribute('aria-disabled')==='true') return;
+        const cid=el.dataset.ctrlId||el.dataset.ctrlKind||'control';
+        const checkMut=before=>{ if(customSvg&&svgStateSig(customSvg)===before) report(stepLbl,`param control "${cid}" had no visible effect on <svg>`); };
+        if(el.dataset.ctrlKind==='stepper'){
+          const p=el.querySelector('[data-step="1"]'), m=el.querySelector('[data-step="-1"]');
+          const dirs=[p&&!p.disabled?p:null,m&&!m.disabled?m:null].filter(Boolean);
+          if(!dirs.length) return;
+          const snap=fig._vizSnap?.(), before=svgStateSig(customSvg);
+          click(dirs[0]);
+          if(dirs[1]&&customSvg&&svgStateSig(customSvg)===before){ if(snap) fig._vizRestore?.(snap); click(dirs[1]); }
+          checkMut(before); onStep(stepLbl);
+          if(snap) fig._vizRestore?.(snap);
+        } else if(el.dataset.ctrlKind==='toggle'){
+          if(el.closest('ui-toggle')?.disabled) return;
+          const before=svgStateSig(customSvg);
+          click(el); checkMut(before); onStep(stepLbl); click(el);
+        } else if(el.dataset.ctrlKind==='range'){
+          const old=el.value, before=svgStateSig(customSvg);
+          const cands=[old===el.max?el.min:el.max,el.min,String(Number(el.min)+Number(el.step||1))];
+          let tried=false;
+          for(const cand of cands){
+            if(cand===old) continue;
+            el.value=cand;
+            if(el.value===old) continue;
+            tried=true;
+            el.dispatchEvent(new Event('input'));
+            if(!customSvg||svgStateSig(customSvg)!==before) break;
+          }
+          if(!tried) return;
+          checkMut(before); onStep(stepLbl);
+          el.value=old; el.dispatchEvent(new Event('input'));
+        }
       });
     } else if(t==='machine'){
       fig.querySelectorAll('.viz-ev').forEach(b=>{ click(b); onStep(`${at} (machine ${fi+1})`); });
@@ -6908,6 +7000,7 @@ function probeVizRoot(root,at,onStep,skipFig=null){
       probePlayground(fig,`${at} (playground ${fi+1})`,onStep);
     }
   });
+  return issues;
 }
 function probePlayground(fig,at,onStep){
   const kind=fig.dataset.pgKind;
@@ -7072,8 +7165,15 @@ async function selfCheck(){
       if(![...code.querySelectorAll('[class^="hljs-"],[class*=" hljs-"]')].some(sp=>getComputedStyle(sp).color!==base)) fail(at,`code shows without colour: "${text.slice(0,40)}"`);
     });
   };
-  const probeViz=at=>{
-    probeVizRoot(app.querySelector('.panel'),at,lbl=>look(lbl),L?.challenge?.fig);
+  const probeBox=(r,lbl,lookRoot=app)=>probeVizRoot(r,lbl,s=>look(s,lookRoot),null,fail);
+  const probeViz=(at,card=null)=>{
+    const skip=card?._retry?L?.challenge?.fig:null;
+    probeVizRoot(app.querySelector('.panel'),at,lbl=>look(lbl),skip,fail);
+    if(!card?._retry&&L?.challenge){
+      L.challenge.dirty=false;
+      L.challenge.fig?.classList.remove('wrong');
+      const cb=cta(); if(cb){ cb.disabled=true; syncCtaLabel(card,cb); }
+    }
     app.querySelectorAll('.panel figure[data-anim]').forEach((fig,fi)=>{
       const rb=fig.querySelector('.viz-replay');
       if(!rb){ fail(`${at} (anim ${fi+1})`,'animated visual is missing its Replay button'); return; }
@@ -7161,7 +7261,7 @@ async function selfCheck(){
     if(L.mode==='lesson'&&bnav&&!bnav.hidden) fail(at,'bottom bar was visible inside an active lesson');
     if(!c._retry) tally.cards++;
     look(at);
-    probeViz(at);
+    probeViz(at,c);
     if(c.t==='learn'){ click(cta()); continue; }
     const hb=document.getElementById('hintbtn'), sk=document.getElementById('skipbtn');
     if(!sk) fail(at,'no Skip button');
@@ -7226,10 +7326,10 @@ async function selfCheck(){
         F.pos=i; F.flipped=false; renderFlashcard();
         const fLbl=`flashcard ${sc} ${i+1}`;
         look(`${fLbl} front`);
-        probeVizRoot(app.querySelector('.fc-front'),`${fLbl} front`,lbl=>look(lbl));
+        probeBox(app.querySelector('.fc-front'),`${fLbl} front`);
         flipInstant();
         look(`${fLbl} back`);
-        probeVizRoot(app.querySelector('.fc-back'),`${fLbl} back`,lbl=>look(lbl));
+        probeBox(app.querySelector('.fc-back'),`${fLbl} back`);
       }
     }
     F=null;
@@ -7239,7 +7339,7 @@ async function selfCheck(){
     openSidebar();
     gSidebar.offsetWidth;
     look('glossary sidebar',gSidebar);
-    probeVizRoot(gSidebar,'glossary sidebar',lbl=>look(lbl,gSidebar));
+    probeBox(gSidebar,'glossary sidebar',gSidebar);
     closeSidebar();
     gSidebar.style.transition='';
   }
@@ -7317,7 +7417,7 @@ async function selfCheck(){
           L.pos=ci; renderCard();
           const c=L.queue[L.pos], at=`${lesson.id} card ${ci+1} (${c.t}) [${loc.code}]`;
           look(at);
-          probeViz(at);
+          probeViz(at,c);
           if(c.t!=='learn'){
             const hb=document.getElementById('hintbtn');
             if(hb&&!hb.disabled){ click(hb); look(`${at}, after hint`); }
@@ -7346,12 +7446,12 @@ async function selfCheck(){
             F.pos=fi; F.flipped=false; renderFlashcard();
             const fLbl=`flashcard ${sc} ${fi+1} [${loc.code}]`;
             look(`${fLbl} front`);
-            probeVizRoot(app.querySelector('.fc-front'),`${fLbl} front`,lbl=>look(lbl));
+            probeBox(app.querySelector('.fc-front'),`${fLbl} front`);
             const inner2=document.querySelector('.fc-inner'); if(inner2){ inner2.style.transition='none'; inner2.offsetWidth; }
             click(document.getElementById('fc-flip'));
             document.querySelector('.fc-inner')?.offsetWidth;
             look(`${fLbl} back`);
-            probeVizRoot(app.querySelector('.fc-back'),`${fLbl} back`,lbl=>look(lbl));
+            probeBox(app.querySelector('.fc-back'),`${fLbl} back`);
           }
         }
         F=null;
@@ -7365,7 +7465,7 @@ async function selfCheck(){
         if(!SIDEBAR.open) fail(`i18n ${loc.code} glossary`,'locale switch closed open glossary sidebar');
         gSidebar.offsetWidth;
         look(`glossary sidebar [${loc.code}]`,gSidebar);
-        probeVizRoot(gSidebar,`glossary sidebar [${loc.code}]`,lbl=>look(lbl,gSidebar));
+        probeBox(gSidebar,`glossary sidebar [${loc.code}]`,gSidebar);
         closeSidebar();
         gSidebar.style.transition='';
       }

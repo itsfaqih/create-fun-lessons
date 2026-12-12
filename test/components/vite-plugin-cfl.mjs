@@ -48,7 +48,7 @@ window.__CFL__ = {
   computeArithWork, diagnoseArithAnswer, buildMachineSvg, wireTerms, renderHome, renderCard,
   showHome, openTab, syncBottomNav, leaveLesson, leaveFlashcards, leavePlayground, openSidebar, closeSidebar, closePop,
   openConfirm, openShortcuts, closeDialog, cycleTheme, themeMode, applyTheme,
-  startLesson, startReview, startFlashcards, startPlayground, flipCard, rateCard, auditSvgs, auditText,
+  startLesson, startReview, startFlashcards, startPlayground, flipCard, rateCard, auditSvgs, auditText, probeVizRoot, probePlayground,
 };
 `
 

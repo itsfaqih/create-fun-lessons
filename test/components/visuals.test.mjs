@@ -655,5 +655,27 @@ describe('visual components and animations', () => {
     expect(mirroredFailures).toEqual([])
     expect(mirroredCircuit.auditLayout()).toEqual([])
     await mirroredCircuit.unmount()
+
+    const edgeParam = await mountViz({
+      type: 'param',
+      kind: 'custom',
+      svg: `<svg viewBox="0 0 320 64" role="img" aria-label="Non-divisible stepper, symmetric range, and aria-hidden child group">
+  <g aria-hidden="true" data-id="g-step"><rect class="box" x="12" y="14" width="136" height="36" rx="8"/><text data-id="t-step" class="mono" x="80" y="32" dy=".35em" text-anchor="middle">s = 6</text></g>
+  <g aria-hidden="true" data-id="g-rng"><rect class="box" x="172" y="14" width="136" height="36" rx="8"/><text data-id="t-rng" class="mono" x="240" y="32" dy=".35em" text-anchor="middle">d = 0</text></g>
+</svg>`,
+      controls: [
+        { id: 's', label: 's', kind: 'stepper', min: 0, max: 7, step: 3, value: 6 },
+        { id: 'r', label: 'r', kind: 'range', min: 0, max: 2, step: 1, value: 1 },
+      ],
+      bindings: [
+        { target: 't-step', text: 's' },
+        { target: 't-rng', text: 'abs(r - 2) == 1 ? 0 : 1' },
+      ],
+    })
+    expect(edgeParam.cfl.probeVizRoot(edgeParam.panel, 'edge param', () => {})).toEqual([])
+    expect(edgeParam.cfl.auditSvgs(edgeParam.app)).toEqual([])
+    edgeParam.q('[data-id="g-step"]').style.opacity = '0.25'
+    expect(edgeParam.cfl.auditSvgs(edgeParam.app).some(m => /opacity/i.test(m))).toBe(true)
+    await edgeParam.unmount()
   })
 })

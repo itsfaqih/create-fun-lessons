@@ -5,11 +5,12 @@ description: Build a self-contained HTML course with bite-sized lessons, interac
 
 # Create fun lessons
 
-Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install). Consult [`references/lessons.md`](references/lessons.md) for the folder format, explanation flow, card/quiz/hint/distractor rules, flashcards, and glossary completeness, and [`references/visuals.md`](references/visuals.md) for interactive, replayable animated templates, static visuals, and quiz visuals.
+Build a single self-contained HTML course from Markdown/JSON files in a course folder using [`template.html`](template.html) and [`scripts/lessons.mjs`](scripts/lessons.mjs) (`node` 18+, zero install):
+
+- **Lesson & card contract** ([`references/lessons.md`](references/lessons.md)): folder schema, causal explanation flow, card/quiz/hint/distractor rules, flashcards, playgrounds, glossary completeness, and i18n parity.
+- **Visuals & interactive diagrams** ([`references/visuals.md`](references/visuals.md)): declarative `viz` modes, `param` bindings with **live input mirroring** and **neutral resting state**, `data-anim` presets, 320-unit SVG templates, and quiz visuals.
 
 ## Steps
-
-Tailor every course to the learner's level, scope, depth, and languages, proving full coverage in `syllabus.md`.
 
 1. **Level and scope.** Ask the user for any missing choice before inventorying:
    - **Knowledge level**: `Beginner` (teach terms, prerequisites, and basics from scratch), `Intermediate` (skip basics; focus on connections, tradeoffs, and usage), or `Master` (tight and skimmable; lead with architecture, invariants, edge cases, and gotchas).
@@ -47,9 +48,9 @@ Tailor every course to the learner's level, scope, depth, and languages, proving
 
    Done when every unit checks `OK` with every card, visual, and glossary rule satisfied.
 
-6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume); `selfcheck` exercises every card, hint, flashcard, glossary visual, and playground across every configured locale and fails on layout overflow, broken SVG geometry, or leaked raw text (`{...}`, unlocalized or concatenated booleans, uncompiled markdown, `undefined`/`NaN`). Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), resolving every `WARN:` from `build` and `selfcheck` before rebuilding.
+6. **Build and audit.** Run `node <skill-dir>/scripts/lessons.mjs build <course-dir>` and `node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>` (if exit `3`, open `index.html#selfcheck` at 400px wide, inspect `#selfcheck`, reload, and verify Resume). `selfcheck` exercises every card, hint, flashcard, glossary visual, and playground across every configured locale. Run the term completeness, learn/quiz visual, distractor quality, and mixed capstone audits in [`references/lessons.md`](references/lessons.md), and resolve every `WARN:` from `build` and `selfcheck` before rebuilding.
 
-   Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines.
+   Done when `build` exits `0` with zero `WARN:` lines and `selfcheck` prints `Self-check PASS` and `Resume OK.` with zero `WARN:` lines (zero layout overflow or broken SVG geometry, every visible SVG label `>= 0.5` resting opacity, every custom `param` control mutates `<svg>`, and zero leaked `{...}`, raw markdown, unlocalized or concatenated booleans, or `undefined`/`NaN`).
 
 7. **Deliver.** Deliver the course at its permanent origin (`index.html` path on desktop; for phones, set `homeUrl` in `course.json`, rebuild, and serve detached on a fixed port and stable hostname/VPN address via `python3 -m http.server <port> --bind 0.0.0.0 --directory <course-dir>`). Share the home URL, restart command after reboot, a normal browser window (see Saved progress), and any `skip:` rows with reasons.
 
