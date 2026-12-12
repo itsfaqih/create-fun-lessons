@@ -284,7 +284,7 @@ function validateCard(c, err, languages, glossary) {
 
 const loaded = (name, languages) => BUNDLED.includes(name) || languages.includes(name)
 
-const plainHtml = s => decode(s.replace(/<[^>]*>/g, '')).trim()
+const plainHtml = s => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
 
 function buildGlossaryIndex(GLOSSARY) {
   const set = new Set(), names = []
@@ -2073,7 +2073,36 @@ function extractCodeTerms(html) {
 
 // Audit glossary link usage and check whether concepts, acronyms, and code terms
 // appearing in quizzes were introduced in a prior learn card or defined in terms:.
-export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
+export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [], TERM_LESSONS = null }) {
+  const orderedLessons = (Array.isArray(UNITS) ? UNITS : [])
+    .flatMap(u => Array.isArray(u?.lessons) ? u.lessons : [])
+    .filter(l => isObj(l))
+  const lessonIndexById = new Map()
+  orderedLessons.forEach((l, idx) => {
+    if (typeof l.id === 'string' && l.id && !lessonIndexById.has(l.id)) lessonIndexById.set(l.id, idx)
+  })
+  const termOriginId = new Map()
+  if (TERM_LESSONS instanceof Map) {
+    for (const [k, id] of TERM_LESSONS.entries()) {
+      const low = plainHtml(String(k)).toLowerCase()
+      if (low && typeof id === 'string' && !termOriginId.has(low)) termOriginId.set(low, id)
+    }
+  } else if (isObj(TERM_LESSONS)) {
+    for (const [k, id] of Object.entries(TERM_LESSONS)) {
+      const low = plainHtml(String(k)).toLowerCase()
+      if (low && typeof id === 'string' && !termOriginId.has(low)) termOriginId.set(low, id)
+    }
+  }
+  for (const l of orderedLessons) {
+    if (!Array.isArray(l.terms) || typeof l.id !== 'string') continue
+    for (const t of l.terms) {
+      if (Array.isArray(t) && typeof t[0] === 'string') {
+        const low = plainHtml(t[0]).toLowerCase()
+        if (low && !termOriginId.has(low)) termOriginId.set(low, l.id)
+      }
+    }
+  }
+
   const entries = [], byLow = new Map()
   if (Array.isArray(GLOSSARY)) {
     for (const g of GLOSSARY) {
@@ -2083,18 +2112,60 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
       const defPlain = typeof g[1] === 'string'
         ? `${plainHtml(stripHtmlTags(g[1], ['svg']))} ${extractSvgPlain(g[1])} ${extractVizPlain(g[1])}`.trim()
         : ''
-      const entry = { term, low, defPlain, linkedCount: 0, linkedInLearn: 0, firstLearnPos: null, firstLearnWhere: null, firstQuizPos: null, firstQuizWhere: null }
+      const definedLessonId = termOriginId.get(low) ?? null
+      const definedLessonIdx = definedLessonId !== null && lessonIndexById.has(definedLessonId)
+        ? lessonIndexById.get(definedLessonId)
+        : null
+      const entry = {
+        term,
+        low,
+        defPlain,
+        definedLessonId,
+        definedLessonIdx,
+        linkedCount: 0,
+        linkedInLearn: 0,
+        firstLearnPos: null,
+        firstLearnWhere: null,
+        firstQuizPos: null,
+        firstQuizWhere: null,
+      }
       byLow.set(low, entry)
       entries.push(entry)
     }
   }
 
   const entriesByLen = [...entries].sort((a, b) => b.term.length - a.term.length)
-  const allGlossaryCorpus = entries.map(e => `${e.term} ${e.defPlain}`).join(' ').toLowerCase()
-  const allGlossaryAcronyms = new Set(entries.flatMap(e => [...extractAcronyms(e.term), ...extractAcronyms(e.defPlain)]))
-  const warnings = [], warnedAcronyms = new Set(), warnedCodeTerms = new Set()
-  const taughtAcronyms = new Set()
-  let taughtLearnCorpus = '', pos = 0, flashcards = 0, lessonCount = 0, unlinkedQuizMentions = 0
+  const warnings = [], warnedAcronyms = new Set(), warnedCodeTerms = new Set(), warnedForwardLinks = new Set()
+  const taughtAcronyms = new Set(), taughtGlossaryAcronyms = new Set(), activatedGlossaryTerms = new Set()
+  let taughtLearnCorpus = '', taughtGlossaryCorpus = '', pos = 0, flashcards = 0, lessonCount = 0, unlinkedQuizMentions = 0
+
+  const activateGlossaryEntry = entry => {
+    if (activatedGlossaryTerms.has(entry.low)) return
+    activatedGlossaryTerms.add(entry.low)
+    taughtGlossaryCorpus += ` ${entry.term.toLowerCase()} ${entry.defPlain.toLowerCase()}`
+    for (const acr of [...extractAcronyms(entry.term), ...extractAcronyms(entry.defPlain)]) {
+      taughtGlossaryAcronyms.add(acr)
+    }
+  }
+
+  const isForwardTerm = (entry, lessonIdx) => entry.definedLessonIdx !== null && lessonIdx < entry.definedLessonIdx
+
+  const recordForwardLink = ({ entry, lessonId, lessonIdx, card, t, field }) => {
+    if (!isForwardTerm(entry, lessonIdx)) return false
+    const key = `${lessonId}:${card ?? 'recap'}:${entry.low}`
+    if (!warnedForwardLinks.has(key)) {
+      warnedForwardLinks.add(key)
+      warnings.push({
+        lesson: lessonId,
+        ...(card !== undefined && { card, t }),
+        field,
+        find: entry.term,
+        kind: 'forward_term_link',
+        msg: `glossary term "${entry.term}" is used before lesson ${entry.definedLessonId} defines it; define and teach it here first or remove the forward reference`,
+      })
+    }
+    return true
+  }
 
   if (Array.isArray(GLOSSARY)) {
     for (const g of GLOSSARY) {
@@ -2119,12 +2190,12 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
     }
   }
 
-  const checkUnlinkedField = ({ lesson, card, t, field, htmlList }) => {
+  const checkUnlinkedField = ({ lesson, lessonIdx, card, t, field, htmlList }) => {
     if (!entriesByLen.length || !htmlList.length) return
     const linkedHere = new Set(htmlList.flatMap(extractTermLinks))
     let rem = htmlList.map(plainUnlinkedProse).join(' ')
     for (const e of entriesByLen) {
-      if (linkedHere.has(e.low)) continue
+      if (linkedHere.has(e.low) || isForwardTerm(e, lessonIdx)) continue
       const re = termPattern(e.term)
       if (!re) continue
       const m = re.exec(rem)
@@ -2144,7 +2215,11 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
 
   for (const u of Array.isArray(UNITS) ? UNITS : []) {
     for (const l of Array.isArray(u?.lessons) ? u.lessons : []) {
+      const lessonIdx = typeof l?.id === 'string' && lessonIndexById.has(l.id) ? lessonIndexById.get(l.id) : lessonCount
       lessonCount++
+      for (const e of entries) {
+        if (e.definedLessonIdx !== null && e.definedLessonIdx <= lessonIdx) activateGlossaryEntry(e)
+      }
       if (Array.isArray(l?.flashcards)) flashcards += l.flashcards.length
       for (const [ci, c] of (Array.isArray(l?.cards) ? l.cards : []).entries()) {
         if (!c || typeof c !== 'object') continue
@@ -2160,13 +2235,23 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
               entry.firstLearnWhere = `lesson ${l.id} learn card ${ci + 1}`
               taughtLearnCorpus += ` ${entry.term.toLowerCase()} ${entry.defPlain.toLowerCase()}`
               for (const acr of [...extractAcronyms(entry.term), ...extractAcronyms(entry.defPlain)]) taughtAcronyms.add(acr)
+              activateGlossaryEntry(entry)
             }
           }
-          for (const low of [...extractTermLinks(h), ...extractTermLinks(body)]) {
-            const e = byLow.get(low)
-            if (e) { e.linkedCount++; e.linkedInLearn++; markLearn(e) }
+          for (const [field, lowList] of [['h', extractTermLinks(h)], ['body', extractTermLinks(body)]]) {
+            for (const low of lowList) {
+              const e = byLow.get(low)
+              if (!e) continue
+              e.linkedCount++
+              if (!recordForwardLink({ entry: e, lessonId: l.id, lessonIdx, card: ci, t: c.t, field })) {
+                e.linkedInLearn++
+                markLearn(e)
+              }
+            }
           }
-          for (const e of entries) if (e.firstLearnPos === null && matchesTerm(learnPlain, e.term)) markLearn(e)
+          for (const e of entries) {
+            if (e.firstLearnPos === null && !isForwardTerm(e, lessonIdx) && matchesTerm(learnPlain, e.term)) markLearn(e)
+          }
           if (hasLongProseStaticViz(body)) {
             warnings.push({
               lesson: l.id,
@@ -2201,7 +2286,16 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
         const wrongVals = isObj(c.wrong) ? Object.values(c.wrong).filter(s => typeof s === 'string') : []
         const htmlFields = [c.q, c.why, c.expect, ...wrongVals, ...(Array.isArray(c.hint) ? c.hint : c.hint ? [c.hint] : [])].filter(s => typeof s === 'string')
         for (const f of htmlFields) countLinks(f)
-        if (c.t !== 'mcq' && Array.isArray(c.o)) for (const o of c.o) if (typeof o === 'string') countLinks(o)
+        if (c.t !== 'mcq' && Array.isArray(c.o)) {
+          for (const o of c.o) {
+            if (typeof o !== 'string') continue
+            countLinks(o)
+            for (const low of extractTermLinks(o)) {
+              const e = byLow.get(low)
+              if (e) recordForwardLink({ entry: e, lessonId: l.id, lessonIdx, card: ci, t: c.t, field: 'o' })
+            }
+          }
+        }
 
         const quizFields = [
           ['q', typeof c.q === 'string' ? [c.q] : []],
@@ -2213,14 +2307,19 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
         for (const [field, list] of quizFields) {
           if (!list.length) continue
           const fieldLinks = list.flatMap(extractTermLinks)
+          for (const low of fieldLinks) {
+            const e = byLow.get(low)
+            if (e) recordForwardLink({ entry: e, lessonId: l.id, lessonIdx, card: ci, t: c.t, field })
+          }
           const fieldProsePlain = list.map(plainUnlinkedProse).join(' ')
           for (const e of entries) {
-            if (e.firstLearnPos === null && e.firstQuizPos === null && (fieldLinks.includes(e.low) || matchesTerm(fieldProsePlain, e.term))) {
+            const linkedForward = fieldLinks.includes(e.low) && isForwardTerm(e, lessonIdx)
+            if (!linkedForward && e.firstLearnPos === null && e.firstQuizPos === null && (fieldLinks.includes(e.low) || matchesTerm(fieldProsePlain, e.term))) {
               e.firstQuizPos = pos
               e.firstQuizWhere = { lesson: l.id, card: ci, t: c.t, field }
             }
           }
-          checkUnlinkedField({ lesson: l.id, card: ci, t: c.t, field, htmlList: list })
+          checkUnlinkedField({ lesson: l.id, lessonIdx, card: ci, t: c.t, field, htmlList: list })
         }
 
         const qHtml = typeof c.q === 'string' ? c.q : ''
@@ -2236,7 +2335,7 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
           if (!list.length && !extra) continue
           const fieldPlain = list.map(s => plainHtml(stripHtmlTags(s, ['pre', 'code', 'svg']))).join(' ')
           for (const acr of extractAcronyms(`${fieldPlain} ${extra}`)) {
-            if (!taughtAcronyms.has(acr) && !allGlossaryAcronyms.has(acr) && !expandedInline(fieldPlain, acr) && !expandedInline(qProsePlain, acr) && !warnedAcronyms.has(acr)) {
+            if (!taughtAcronyms.has(acr) && !taughtGlossaryAcronyms.has(acr) && !expandedInline(fieldPlain, acr) && !expandedInline(qProsePlain, acr) && !warnedAcronyms.has(acr)) {
               warnedAcronyms.add(acr)
               warnings.push({ lesson: l.id, card: ci, t: c.t, field, find: acr, kind: 'unexplained_acronym', msg: `acronym "${acr}" appears in quiz without appearing in a prior learn card or terms:; explain it first or add it to terms:` })
             }
@@ -2248,7 +2347,7 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
         if (c.t === 'mcq' && Array.isArray(c.o) && Number.isInteger(c.a) && typeof c.o[c.a] === 'string') codeSources.push(c.o[c.a])
         for (const tok of codeSources.flatMap(extractCodeTerms)) {
           if (isAcronymToken(tok)) {
-            if (!taughtAcronyms.has(tok) && !allGlossaryAcronyms.has(tok) && !expandedInline(qProsePlain, tok) && !warnedAcronyms.has(tok)) {
+            if (!taughtAcronyms.has(tok) && !taughtGlossaryAcronyms.has(tok) && !expandedInline(qProsePlain, tok) && !warnedAcronyms.has(tok)) {
               warnedAcronyms.add(tok)
               warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'q', find: tok, kind: 'unexplained_acronym', msg: `acronym "${tok}" appears in quiz without appearing in a prior learn card or terms:; explain it first or add it to terms:` })
             }
@@ -2256,7 +2355,7 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
           }
           const lowTok = tok.toLowerCase()
           const segs = lowTok.split(/[^\w-]+/).filter(s => s.length >= 3)
-          const covered = s => taughtLearnCorpus.includes(s) || cardLocalCorpus.includes(s) || allGlossaryCorpus.includes(s)
+          const covered = s => taughtLearnCorpus.includes(s) || cardLocalCorpus.includes(s) || taughtGlossaryCorpus.includes(s)
           if (!covered(lowTok) && (!segs.length || !segs.every(covered)) && !warnedCodeTerms.has(lowTok)) {
             warnedCodeTerms.add(lowTok)
             warnings.push({ lesson: l.id, card: ci, t: c.t, field: 'q', find: tok, kind: 'unexplained_code_term', msg: `code term "${tok}" appears in quiz without appearing in a prior learn card or terms:; teach it first or add it to terms:` })
@@ -2265,7 +2364,11 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [] }) {
       }
       if (typeof l?.recap === 'string') {
         countLinks(l.recap)
-        checkUnlinkedField({ lesson: l.id, field: 'recap', htmlList: [l.recap] })
+        for (const low of extractTermLinks(l.recap)) {
+          const e = byLow.get(low)
+          if (e) recordForwardLink({ entry: e, lessonId: l.id, lessonIdx, field: 'recap' })
+        }
+        checkUnlinkedField({ lesson: l.id, lessonIdx, field: 'recap', htmlList: [l.recap] })
         const recapPlain = plainHtml(l.recap)
         taughtLearnCorpus += ` ${recapPlain.toLowerCase()}`
         for (const acr of extractAcronyms(recapPlain)) taughtAcronyms.add(acr)

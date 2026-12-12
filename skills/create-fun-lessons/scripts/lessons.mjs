@@ -972,10 +972,14 @@ function readSecondaryLocale(dir, code, { course, rootLessons, rootData, listed,
       lessons: u.lessons.filter(id => locLessons.has(id)).map(id => locLessons.get(id).lesson),
     }
   })
-  const locGlossary = new Map()
+  const locGlossary = new Map(), locTermLessons = new Map()
   for (const id of listed) {
     for (const [k, m] of locLessons.get(id)?.terms ?? []) {
-      if (!locGlossary.has(k.toLowerCase())) locGlossary.set(k.toLowerCase(), [k, m])
+      const low = k.toLowerCase()
+      if (!locGlossary.has(low)) {
+        locGlossary.set(low, [k, m])
+        locTermLessons.set(low, id)
+      }
     }
   }
 
@@ -1016,7 +1020,7 @@ function readSecondaryLocale(dir, code, { course, rootLessons, rootData, listed,
   for (const p of [...found, ...parity]) {
     if (!reported(p)) problems.push(locate(p, locCtx))
   }
-  const cov = only ? null : analyzeGlossaryCoverage(locBundle)
+  const cov = only ? null : analyzeGlossaryCoverage({ ...locBundle, TERM_LESSONS: locTermLessons })
   const warnings = cov ? cov.warnings.map(w => locate({ ...w, msg: `[locale ${code}] ${w.msg}` }, locCtx)) : []
   const cards = [...locLessons.values()].reduce((n, L) => n + L.lesson.cards.length, 0)
   return {
@@ -1076,8 +1080,16 @@ function checkFolder(dir, { only, repo, locale } = {}) {
   }
 
   const unitsData = course.units.map(u => ({ ...u, lessons: u.lessons.filter(id => lessons.has(id)).map(id => lessons.get(id).lesson) }))
-  const glossary = new Map()
-  for (const id of listed) for (const [k, m] of lessons.get(id)?.terms ?? []) if (!glossary.has(k.toLowerCase())) glossary.set(k.toLowerCase(), [k, m])
+  const glossary = new Map(), termLessons = new Map()
+  for (const id of listed) {
+    for (const [k, m] of lessons.get(id)?.terms ?? []) {
+      const low = k.toLowerCase()
+      if (!glossary.has(low)) {
+        glossary.set(low, [k, m])
+        termLessons.set(low, id)
+      }
+    }
+  }
   const pgFile = join(dir, 'playgrounds.md')
   const rootHasPg = existsSync(pgFile)
   const pgParsed = !only && rootHasPg ? parsePlaygroundsFile(readFileSync(pgFile, 'utf8')) : []
@@ -1129,7 +1141,7 @@ function checkFolder(dir, { only, repo, locale } = {}) {
   const allWarnings = []
   let coverage = null
   if (!only && checkRootOnly) {
-    const cov = analyzeGlossaryCoverage(data)
+    const cov = analyzeGlossaryCoverage({ ...data, TERM_LESSONS: termLessons })
     coverage = cov.stats
     allWarnings.push(...cov.warnings.map(w => locate(w, ctx)))
   }
