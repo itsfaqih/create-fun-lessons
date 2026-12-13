@@ -158,7 +158,19 @@ const navLinks = [
       if (!active) return
       tabs.forEach((t) => t.classList.toggle('is-on', t === active))
       currentPrompt = active.dataset.prompt ?? ''
-      if (promptEl) promptEl.textContent = currentPrompt
+      if (promptEl) {
+        promptEl.textContent = currentPrompt
+        if (
+          document.documentElement.dataset.input !== 'keyboard' &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          promptEl.getAnimations?.().forEach((a) => a.cancel())
+          promptEl.animate?.(
+            [{ opacity: 0.45, filter: 'blur(1.5px)', transform: 'translateY(2px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }],
+            { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          )
+        }
+      }
       panel?.setAttribute('aria-labelledby', active.id)
     })
   }

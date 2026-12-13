@@ -28,8 +28,10 @@ import Icon from './Icon.astro'
         </a>
         <ui-collapsible-trigger>
           <button type="button" class="menu-btn" data-menu-btn aria-expanded="false" aria-controls="mobile-nav" aria-label="Open section menu">
-            <span class="menu-ic-open"><Icon name="list" size={18} /></span>
-            <span class="menu-ic-close"><Icon name="x" size={18} /></span>
+            <span class="menu-ic-stack" aria-hidden="true">
+              <span class="menu-ic-open"><Icon name="list" size={18} /></span>
+              <span class="menu-ic-close"><Icon name="x" size={18} /></span>
+            </span>
           </button>
         </ui-collapsible-trigger>
       </div>
@@ -89,9 +91,18 @@ import Icon from './Icon.astro'
   :global(:root[data-theme='dark']) .th-dark { display: inline-flex; }
 
   .menu-btn { display: none; width: 36px; padding: 0; }
-  .menu-ic-close { display: none; }
-  .menu-btn[aria-expanded='true'] .menu-ic-open { display: none; }
-  .menu-btn[aria-expanded='true'] .menu-ic-close { display: inline-flex; }
+  .menu-ic-stack { display: grid; place-items: center; }
+  .menu-ic-open, .menu-ic-close {
+    grid-area: 1 / 1; display: inline-flex;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+  }
+  .menu-ic-close { opacity: 0; transform: scale(0.85) rotate(-45deg); filter: blur(1.5px); }
+  .menu-btn[aria-expanded='true'] .menu-ic-open { opacity: 0; transform: scale(0.85) rotate(45deg); filter: blur(1.5px); }
+  .menu-btn[aria-expanded='true'] .menu-ic-close { opacity: 1; transform: none; filter: blur(0px); }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-ic-open, .menu-ic-close { transition: opacity 120ms ease; }
+    .menu-ic-close, .menu-btn[aria-expanded='true'] .menu-ic-open { transform: none; filter: none; }
+  }
 
   .mob-nav {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
@@ -156,6 +167,13 @@ import Icon from './Icon.astro'
     siteColorScheme.set(mode)
     syncRootColorScheme(mode)
     syncThemeUI(mode)
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const activeIc = btn?.querySelector<HTMLElement>(mode === 'light' ? '.th-light' : mode === 'dark' ? '.th-dark' : '.th-auto')
+      activeIc?.animate?.(
+        [{ opacity: 0.35, transform: 'scale(0.85)', filter: 'blur(1.5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
+        { duration: 170, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+      )
+    }
     window.dispatchEvent(new CustomEvent('cfl-theme-change', { detail: { mode: mode === 'system' ? 'auto' : mode } }))
   }
 

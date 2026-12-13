@@ -155,9 +155,11 @@ const steps = [
                   <span class="ag-role">Agent</span>
                   <div class="ag-status" data-ag-status>
                     <span class="ag-dot"></span>
-                    <span class="ag-st-text" data-st-0>Running skill <code>create-fun-lessons</code>...</span>
-                    <span class="ag-st-text" data-st-1>Building and verifying course...</span>
-                    <span class="ag-st-text" data-st-2>Course ready to open</span>
+                    <span class="ag-st-stack">
+                      <span class="ag-st-text" data-st-0>Running skill <code>create-fun-lessons</code>...</span>
+                      <span class="ag-st-text" data-st-1>Building and verifying course...</span>
+                      <span class="ag-st-text" data-st-2>Course ready to open</span>
+                    </span>
                   </div>
 
                   <!-- Beat 2: Tool steps -->
@@ -308,7 +310,7 @@ const steps = [
     transition: border-color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease), color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
   .how-pill span { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
-  .how-pill:active { transform: scale(0.98); }
+  .how-pill:active { transform: scale(0.96); }
   .how-pill.is-on {
     border-color: color-mix(in oklab, var(--dot) 55%, var(--rule));
     background: color-mix(in oklab, var(--dot) 10%, var(--surface));
@@ -368,12 +370,22 @@ const steps = [
   }
   .ag-scope-chip b { color: var(--ink); font-weight: 500; }
 
+  @keyframes ag-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.84); }
+  }
   .ag-status {
     display: inline-flex; align-items: center; gap: 8px;
     font-size: 13px; font-weight: 500; color: var(--ink-2);
   }
   .ag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
-  .ag-st-text { display: none; }
+  .how-track:is([data-step='0'], [data-step='1']) .ag-dot { animation: ag-dot-pulse 1.8s ease-in-out infinite; }
+  .ag-st-stack { display: grid; align-items: center; }
+  .ag-st-text {
+    grid-area: 1 / 1; opacity: 0; transform: translateY(3px); filter: blur(1.5px);
+    pointer-events: none; visibility: hidden;
+    transition: opacity 110ms var(--ease-out), transform 110ms var(--ease-out), filter 110ms var(--ease-out), visibility 0s linear 110ms;
+  }
   .ag-st-text code { font-size: 0.88em; background: var(--well); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; }
 
   .ag-tools {
@@ -454,10 +466,13 @@ const steps = [
   .how-browser-layer .badge.start { background: var(--ud); border-color: var(--ud); color: #fff; }
 
   /* Step-driven scene states */
-  .how-track[data-step='0'] [data-st-0] { display: inline; }
-  .how-track[data-step='1'] [data-st-1] { display: inline; }
+  .how-track[data-step='0'] [data-st-0],
+  .how-track[data-step='1'] [data-st-1],
   .how-track[data-step='2'] [data-st-2],
-  .how-track[data-step='3'] [data-st-2] { display: inline; }
+  .how-track[data-step='3'] [data-st-2] {
+    opacity: 1; transform: none; filter: blur(0px); pointer-events: auto; visibility: visible;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), filter 180ms var(--ease-out), visibility 0s linear 0s;
+  }
 
   .how-track[data-step='1'] .ag-tools,
   .how-track[data-step='2'] .ag-tools,
@@ -519,7 +534,8 @@ const steps = [
     .how-pill { font-size: 11.5px; padding: 6px 4px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .how-layer, .ag-tools, .ag-tools li, .ag-deliver { transition: opacity 150ms ease !important; transform: none !important; }
+    .how-layer, .ag-tools, .ag-tools li, .ag-deliver, .ag-st-text { transition: opacity 150ms ease !important; transform: none !important; filter: none !important; }
+    .ag-dot { animation: none !important; }
   }
 </style>
 
@@ -557,6 +573,13 @@ const steps = [
       if (mobileTitle) mobileTitle.textContent = srcTitle
       if (mobileBody) mobileBody.innerHTML = srcBody
       if (userTriggered) {
+        if (window.innerWidth <= 960 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const mobCard = track.querySelector<HTMLElement>('[data-how-mobile-card]')
+          mobCard?.animate?.(
+            [{ opacity: 0.65, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          )
+        }
         const msg = `Step ${idx + 1}: ${srcTitle}`
         if (announce) announce.textContent = msg
         say(msg)
@@ -616,7 +639,15 @@ const steps = [
         if (!pack) return
         langBtn.dataset.locale = howLocale
         langBtn.setAttribute('aria-label', pack.langSwitchAria)
-        if (langCodeEl) langCodeEl.textContent = pack.code
+        if (langCodeEl) {
+          langCodeEl.textContent = pack.code
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            langCodeEl.animate?.(
+              [{ opacity: 0.35, filter: 'blur(1.5px)' }, { opacity: 1, filter: 'blur(0px)' }],
+              { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+            )
+          }
+        }
         track.querySelectorAll<HTMLElement>('[data-how-i18n]').forEach((el) => {
           const key = el.dataset.howI18n
           if (key && key in pack) el.textContent = pack[key]

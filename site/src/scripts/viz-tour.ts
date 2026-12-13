@@ -117,6 +117,20 @@ export function mountVizTour<TState>(config: VizTourConfig<TState>): VizTourHand
     }
   }
 
+  let prevTitle = ''
+  let prevBody = ''
+  let prevPlaying: boolean | null = null
+  let mounted = false
+
+  const animateCopy = (el: HTMLElement) => {
+    if (!mounted || isReduced() || !el.animate) return
+    el.getAnimations().forEach((a) => a.cancel())
+    el.animate(
+      [{ opacity: 0.35, filter: 'blur(1.5px)', transform: 'translateY(3px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }],
+      { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    )
+  }
+
   const syncUi = () => {
     tourEl.dataset.tourMode = state.mode
     if (statusEl) {
@@ -140,8 +154,14 @@ export function mountVizTour<TState>(config: VizTourConfig<TState>): VizTourHand
     if (titleEl) {
       titleEl.hidden = !title
       titleEl.textContent = title
+      if (title && title !== prevTitle) animateCopy(titleEl)
     }
-    if (bodyEl) bodyEl.textContent = body
+    if (bodyEl) {
+      bodyEl.textContent = body
+      if (body && body !== prevBody) animateCopy(bodyEl)
+    }
+    prevTitle = title
+    prevBody = body
 
     dots.forEach((dot, idx) => {
       if (state.mode !== 'manual' && idx === state.index) dot.setAttribute('aria-current', 'step')
@@ -151,10 +171,18 @@ export function mountVizTour<TState>(config: VizTourConfig<TState>): VizTourHand
     if (playBtn) {
       const playing = state.mode === 'playing'
       playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON
+      if (mounted && prevPlaying !== null && playing !== prevPlaying && !isReduced() && playBtn.firstElementChild?.animate) {
+        playBtn.firstElementChild.animate(
+          [{ opacity: 0.35, transform: 'scale(0.86)', filter: 'blur(1.5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
+          { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        )
+      }
+      prevPlaying = playing
       const label = playing ? 'Pause guided tour' : 'Play guided tour'
       playBtn.setAttribute('aria-label', label)
       playBtn.setAttribute('title', label)
     }
+    mounted = true
   }
 
   const applyCurrentStep = () => {

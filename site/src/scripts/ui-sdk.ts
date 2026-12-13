@@ -203,7 +203,7 @@ const cflOrderPrimitive = definePrimitive({
       },
       wasJustDragged: () => {
         const root = context.element('root')
-        return Boolean(root && Date.now() - (dragEndedAt.get(root) ?? 0) < 250)
+        return Boolean(root && Date.now() - (dragEndedAt.get(root) ?? 0) < 120)
       },
       reorder,
       roving,
@@ -226,6 +226,17 @@ const cflOrderPrimitive = definePrimitive({
         const syncLiveOrder = () => {
           const order = api.reorder.order(store.get())
           const items = [...el.querySelectorAll<HTMLElement>('cfl-order-item')]
+          const animateFlip =
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            document.documentElement.dataset.input !== 'keyboard'
+          const beforeTop = new Map<HTMLElement, number>()
+          if (animateFlip) {
+            items.forEach((item) => {
+              if (!item.hasAttribute('data-dragging')) {
+                beforeTop.set(item, item.getBoundingClientRect().top)
+              }
+            })
+          }
           items.forEach((item) => {
             const key = item.getAttribute('value') ?? ''
             const idx = order.indexOf(key)
@@ -235,6 +246,20 @@ const cflOrderPrimitive = definePrimitive({
               if (badge) badge.textContent = String(idx + 1)
             }
           })
+          if (animateFlip && beforeTop.size) {
+            items.forEach((item) => {
+              const prev = beforeTop.get(item)
+              if (prev === undefined || !item.animate) return
+              const dy = prev - item.getBoundingClientRect().top
+              if (Math.abs(dy) > 1) {
+                item.getAnimations().forEach((a) => a.cancel())
+                item.animate(
+                  [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+                  { duration: 190, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+                )
+              }
+            })
+          }
         }
         const unsub = store.subscribe(syncLiveOrder)
         const observer = new MutationObserver(syncLiveOrder)
