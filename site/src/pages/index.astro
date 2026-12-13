@@ -8,6 +8,9 @@ import Progress from '../components/Progress.astro'
 import Closing from '../components/Closing.astro'
 import Icon from '../components/Icon.astro'
 import P from '../components/ProductIcon.astro'
+import { HERO_LOCALES } from '../scripts/hero-locales'
+
+const heroEn = HERO_LOCALES.en
 ---
 <Base
   title="Turn any topic into a course | create-fun-lessons"
@@ -22,10 +25,10 @@ import P from '../components/ProductIcon.astro'
         <div class="pg-hero-copy">
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
-            Give your AI agent a book, a PDF, a codebase, or a topic. It writes one offline HTML file with quizzes, interactive diagrams, playgrounds, and a build check that blocks missing chapters.
+            Give your AI agent a book, a PDF, a codebase, or a topic. It builds one offline HTML file with quizzes, guided diagrams, playgrounds, multi-language support, and a check that blocks missing chapters.
           </p>
           <p class="pg-meta pg-in" style="--i:1">
-            <span>1 HTML file</span><span>Works offline</span><span>No account</span><span>Open source</span>
+            <span>1 HTML file</span><span>Works offline</span><span>Multi-language</span><span>No account</span><span>Open source</span>
           </p>
           <div class="pg-get pg-in" style="--i:2">
             <Install copyLabel="Copy hero install command" />
@@ -54,86 +57,95 @@ import P from '../components/ProductIcon.astro'
 
           <div class="cfl pg-player" id="pg-hero-player">
             <div class="pg-lesson-top">
-              <span class="pg-step-label" data-step-label>Card 1 of 3</span>
-              <ui-progress value="33" max="100" class="progress pg-prog" aria-label="Mini lesson progress" data-hero-prog>
+              <span class="pg-step-label" data-step-label>{heroEn.stepLabel(1)}</span>
+              <ui-progress value="33" max="100" class="progress pg-prog" aria-label={heroEn.progressAria} data-hero-prog>
                 <ui-progress-track style="display:contents">
                   <ui-progress-indicator as-child>
                     <span data-prog-fill style="--p: 0.333"></span>
                   </ui-progress-indicator>
                 </ui-progress-track>
               </ui-progress>
+              <button
+                type="button"
+                class="btn lang-btn pg-hero-lang"
+                data-variant="outline"
+                data-size="sm"
+                data-hero-lang
+                data-locale="en"
+                aria-label={heroEn.langSwitchAria}
+              >
+                <span class="lang-ico"><P name="globe" size={13} /></span>
+                <span class="lang-code" data-hero-lang-code>{heroEn.code}</span>
+              </button>
               <ui-tooltip>
                 <ui-tooltip-trigger>
-                  <button type="button" class="pg-reset-mini" data-reset-lesson aria-label="Restart mini lesson">Reset</button>
+                  <button type="button" class="pg-reset-mini" data-reset-lesson aria-label={heroEn.resetAria}>{heroEn.reset}</button>
                 </ui-tooltip-trigger>
-                <ui-tooltip-content>Restart mini lesson</ui-tooltip-content>
+                <ui-tooltip-content data-hero-reset-tip>{heroEn.resetAria}</ui-tooltip-content>
               </ui-tooltip>
             </div>
 
             <div class="pg-panel-body" data-panel-body>
               <!-- Card 1: Fill the blank (real p.cloze + .blank.slot) -->
               <div class="pg-slide is-active" data-slide="0">
-                <div class="kicker">Fill the blank</div>
-                <div class="q">Complete the core rule behind spaced repetition</div>
+                <div class="kicker" data-h1-kicker>{heroEn.c1.kicker}</div>
+                <div class="q" data-h1-q>{heroEn.c1.question}</div>
                 <p class="cloze">
-                  Review an idea right before you <span class="pg-cloze-tail"><span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span>&nbsp;it.</span>
+                  <span data-h1-cloze-before>{heroEn.c1.clozeBefore}</span><span class="pg-cloze-tail"><span class="blank slot is-next" data-h1-blank><span data-h1-blank-text>&nbsp;</span></span>&nbsp;<span data-h1-cloze-after>{heroEn.c1.clozeAfter}</span></span>
                 </p>
-                <ui-radio-group class="options" data-h1-opts aria-label="Answer choices">
-                  <ui-radio as-child value="forget"><button type="button" class="opt pg-opt-btn" data-val="forget" data-right="1"><span class="key">1</span><span class="label">forget</span></button></ui-radio>
-                  <ui-radio as-child value="highlight"><button type="button" class="opt pg-opt-btn" data-val="highlight"><span class="key">2</span><span class="label">highlight</span></button></ui-radio>
-                  <ui-radio as-child value="re-read"><button type="button" class="opt pg-opt-btn" data-val="re-read"><span class="key">3</span><span class="label">re-read</span></button></ui-radio>
+                <ui-radio-group class="options" data-h1-opts aria-label={heroEn.c1.choicesAria}>
+                  <ui-radio as-child value="forget"><button type="button" class="opt pg-opt-btn" data-val="forget" data-right="1"><span class="key">1</span><span class="label" data-h1-label="forget">{heroEn.c1.choices.forget}</span></button></ui-radio>
+                  <ui-radio as-child value="highlight"><button type="button" class="opt pg-opt-btn" data-val="highlight"><span class="key">2</span><span class="label" data-h1-label="highlight">{heroEn.c1.choices.highlight}</span></button></ui-radio>
+                  <ui-radio as-child value="re-read"><button type="button" class="opt pg-opt-btn" data-val="re-read"><span class="key">3</span><span class="label" data-h1-label="re-read">{heroEn.c1.choices['re-read']}</span></button></ui-radio>
                 </ui-radio-group>
-                <div class="collapse" data-h1-hint-box><div><div class="hint-item">Pulling an answer from memory right before you forget makes it stick.</div></div></div>
+                <div class="collapse" data-h1-hint-box><div><div class="hint-item" data-h1-hint>{heroEn.c1.hint}</div></div></div>
               </div>
 
               <!-- Card 2: Diagram hotspot -->
               <div class="pg-slide" data-slide="1">
-                <div class="kicker">Interactive diagram</div>
-                <div class="q">Pick the 2 habits that move facts into long-term memory</div>
+                <div class="kicker" data-h2-kicker>{heroEn.c2.kicker}</div>
+                <div class="q" data-h2-q>{heroEn.c2.question}</div>
                 <div class="pg-viz-top">
-                  <span>Study habits</span>
-                  <span class="pg-sel-count" data-h2-count>0 / 2 selected</span>
+                  <span data-h2-viz-top>{heroEn.c2.vizTop}</span>
+                  <span class="pg-sel-count" data-h2-count>{heroEn.c2.selected(0)}</span>
                 </div>
                 <div class="viz pg-viz-play">
-                  <svg viewBox="0 0 320 76" role="group" aria-label="Five study habits">
+                  <svg viewBox="0 0 320 76" role="group" aria-label={heroEn.c2.svgAria} data-h2-svg>
                     <rect class="box soft" x="2" y="4" width="316" height="68" rx="12" />
                     <line class="edge" x1="36" y1="38" x2="284" y2="38" />
-                    {[
-                      { i: 0, ch: 'Skim', x: 8 },
-                      { i: 1, ch: 'Recall', x: 70 },
-                      { i: 2, ch: 'Space', x: 132 },
-                      { i: 3, ch: 'Cram', x: 194 },
-                      { i: 4, ch: 'Copy', x: 256 },
-                    ].map((c) => (
-                      <g class="pg-cell" data-cell={c.i} tabindex="0" role="button" aria-pressed="false" aria-label={c.ch}>
-                        <rect class="box" x={c.x} y="18" width="56" height="40" rx="8" />
-                        <text x={c.x + 28} y="38" dy=".35em" text-anchor="middle">{c.ch}</text>
-                      </g>
-                    ))}
+                    {heroEn.c2.cells.map((ch, i) => {
+                      const x = 8 + i * 62
+                      return (
+                        <g class="pg-cell" data-cell={i} tabindex="0" role="button" aria-pressed="false" aria-label={ch}>
+                          <rect class="box" x={x} y="18" width="56" height="40" rx="8" />
+                          <text x={x + 28} y="38" dy=".35em" text-anchor="middle" data-h2-cell-t={i}>{ch}</text>
+                        </g>
+                      )
+                    })}
                   </svg>
                 </div>
-                <p class="pg-crit">Pick 2 habits above</p>
-                <div class="collapse" data-h2-hint-box><div><div class="hint-item">Testing yourself from memory and spacing sessions apart beat passive reading.</div></div></div>
+                <p class="pg-crit" data-h2-crit>{heroEn.c2.crit}</p>
+                <div class="collapse" data-h2-hint-box><div><div class="hint-item" data-h2-hint>{heroEn.c2.hint}</div></div></div>
               </div>
 
               <!-- Card 3: Interactive challenge (real .viz-ix + .viz-ctrls + .viz-out) -->
               <div class="pg-slide" data-slide="2">
-                <div class="kicker">Interactive challenge</div>
-                <div class="q">Adjust reviews and spacing to reach at least 85% recall on day 14</div>
+                <div class="kicker" data-h3-kicker>{heroEn.c3.kicker}</div>
+                <div class="q" data-h3-q>{heroEn.c3.question}</div>
                 <div class="viz viz-ix">
                   <div class="viz-stage">
                     <svg viewBox="0 0 320 90" aria-hidden="true">
-                      <text class="sub" x="10" y="16">Day 1</text>
+                      <text class="sub" x="10" y="16" data-h3-day1>{heroEn.c3.day1}</text>
                       <rect class="box is-hi" x="10" y="22" width="88" height="24" rx="6" />
                       <text x="54" y="34" dy=".35em" text-anchor="middle">95%</text>
-                      <text class="sub" x="116" y="16">Day 7</text>
+                      <text class="sub" x="116" y="16" data-h3-day7>{heroEn.c3.day7}</text>
                       <rect class="box" data-ch-d7 x="116" y="22" width="88" height="24" rx="6" />
                       <text data-ch-d7-t x="160" y="34" dy=".35em" text-anchor="middle">62%</text>
-                      <text class="sub" x="222" y="16">Day 14</text>
+                      <text class="sub" x="222" y="16" data-h3-day14>{heroEn.c3.day14}</text>
                       <rect class="box" data-ch-d14 x="222" y="22" width="88" height="24" rx="6" />
                       <text data-ch-d14-t x="266" y="34" dy=".35em" text-anchor="middle">48%</text>
-                      <text class="sub" x="10" y="63">Day-14 recall</text>
-                      <text class="sub" x="310" y="63" text-anchor="end">Goal 85%</text>
+                      <text class="sub" x="10" y="63" data-h3-recall>{heroEn.c3.recallLabel}</text>
+                      <text class="sub" x="310" y="63" text-anchor="end" data-h3-goal>{heroEn.c3.goalLabel}</text>
                       <rect class="box soft" x="10" y="69" width="300" height="8" rx="4" />
                       <rect class="fill" data-ch-bar x="10" y="69" width="144" height="8" rx="4" />
                       <line class="pg-goal-tick" x1="265" y1="66" x2="265" y2="80" />
@@ -141,56 +153,56 @@ import P from '../components/ProductIcon.astro'
                   </div>
                   <div class="viz-ctrls" data-cols="2">
                     <div class="viz-ctrl">
-                      reviews
+                      <span data-h3-rev-lbl>{heroEn.c3.reviewsLabel}</span>
                       <span class="viz-stepper">
-                        <button type="button" data-step-btn="reviews:-1" aria-label="Decrease reviews">−</button>
+                        <button type="button" data-step-btn="reviews:-1" aria-label={heroEn.c3.decReviewsAria}>−</button>
                         <span data-step-val="reviews">1</span>
-                        <button type="button" data-step-btn="reviews:1" aria-label="Increase reviews">+</button>
+                        <button type="button" data-step-btn="reviews:1" aria-label={heroEn.c3.incReviewsAria}>+</button>
                       </span>
                     </div>
                     <div class="viz-ctrl">
-                      days apart
+                      <span data-h3-gap-lbl>{heroEn.c3.gapLabel}</span>
                       <span class="viz-stepper">
-                        <button type="button" data-step-btn="gap:-1" aria-label="Decrease days apart">−</button>
+                        <button type="button" data-step-btn="gap:-1" aria-label={heroEn.c3.decGapAria}>−</button>
                         <span data-step-val="gap">1</span>
-                        <button type="button" data-step-btn="gap:1" aria-label="Increase days apart">+</button>
+                        <button type="button" data-step-btn="gap:1" aria-label={heroEn.c3.incGapAria}>+</button>
                       </span>
                     </div>
                   </div>
-                  <div class="viz-out" data-ch-out>1 review, 1 day apart gives 48% recall on day 14</div>
+                  <div class="viz-out" data-ch-out>{heroEn.c3.output(1, 1, 48)}</div>
                 </div>
-                <div class="collapse" data-h3-hint-box><div><div class="hint-item">Try at least 3 reviews spaced 3 to 5 days apart.</div></div></div>
+                <div class="collapse" data-h3-hint-box><div><div class="hint-item" data-h3-hint>{heroEn.c3.hint}</div></div></div>
               </div>
 
               <!-- Real .assist row inside panel (Hint left, Skip right), matching template.html -->
               <div class="assist" data-assist-row>
                 <button type="button" class="btn hintbtn" data-variant="outline" data-size="sm" data-hint-btn>
-                  <P name="bulb" size={16} /> Hint <span class="left" data-hint-left>1</span>
+                  <P name="bulb" size={16} /> <span data-hint-lbl>{heroEn.hint}</span> <span class="left" data-hint-left>1</span>
                 </button>
-                <span class="pg-kbd-cue" aria-hidden="true"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · <kbd>H</kbd> hint · <kbd>Enter</kbd> check</span>
-                <button type="button" class="btn skipbtn" data-variant="outline" data-size="sm" data-skip-btn>Skip</button>
+                <span class="pg-kbd-cue" aria-hidden="true" data-kbd-cue><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · <kbd>H</kbd> {heroEn.kbdHint} · <kbd>Enter</kbd> {heroEn.kbdCheck}</span>
+                <button type="button" class="btn skipbtn" data-variant="outline" data-size="sm" data-skip-btn>{heroEn.skip}</button>
               </div>
 
               <!-- Done screen (real template.html .done layout) -->
               <div class="pg-slide pg-done-slide" data-slide="3">
                 <div class="pg-done-trophy"><P name="trophy" /></div>
-                <div class="h">Lesson complete</div>
-                <p class="pg-done-sub">How Memory Works</p>
+                <div class="h" data-done-h>{heroEn.done.heading}</div>
+                <p class="pg-done-sub" data-done-sub>{heroEn.done.sub}</p>
                 <div class="pg-done-tiles">
-                  <div><small>First try</small><b data-done-acc>100%</b></div>
+                  <div><small data-done-first>{heroEn.done.firstTry}</small><b data-done-acc>100%</b></div>
                   <div>
-                    <small>Mini lesson</small>
+                    <small data-done-mini>{heroEn.done.miniLesson}</small>
                     <b>3 / 3</b>
                     <div class="progress pg-done-bar"><span style="--p: 1"></span></div>
                   </div>
                 </div>
                 <div class="pg-done-recap">
-                  <b>Remember</b>
-                  Every course uses this same player inside one offline HTML file.
+                  <b data-done-rem>{heroEn.done.remember}</b>
+                  <span data-done-recap>{heroEn.done.recap}</span>
                 </div>
                 <div class="pg-done-actions">
-                  <a href="#cards" class="btn pg-explore-btn" data-variant="outline">Explore 7 formats</a>
-                  <button type="button" class="btn cta pg-replay-btn" data-reset-lesson>Play again</button>
+                  <a href="#cards" class="btn pg-explore-btn" data-variant="outline" data-done-explore>{heroEn.done.explore}</a>
+                  <button type="button" class="btn cta pg-replay-btn" data-reset-lesson data-done-replay>{heroEn.done.replay}</button>
                 </div>
               </div>
             </div>
@@ -202,7 +214,7 @@ import P from '../components/ProductIcon.astro'
                   <div class="fb" data-fb-body role="status" aria-live="polite"></div>
                 </div>
               </div>
-              <button type="button" class="btn cta pg-check-btn" data-check-btn disabled>Check</button>
+              <button type="button" class="btn cta pg-check-btn" data-check-btn disabled>{heroEn.check}</button>
             </div>
           </div>
         </div>
@@ -225,9 +237,9 @@ import P from '../components/ProductIcon.astro'
             { id: 'order', name: 'Order', sub: 'Put the steps of a process in order.' },
             { id: 'blanks', name: 'Fill the blanks', sub: 'Fill several blanks from a word bank that includes wrong choices.' },
             { id: 'type', name: 'Typed answer', sub: 'Recall a key term, formula, or command.' },
-            { id: 'visual', name: 'Interactive visuals', sub: 'Switch cases, change inputs, and inspect diagrams.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Guided tours, manual controls, and draggable diagrams.' },
             { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards scheduled across 1, 3, 7, 14, and 30 days.' },
-            { id: 'playground', name: 'Playground', sub: 'Build your own problems or wire logic gates with instant checks.' },
+            { id: 'playground', name: 'Playground', sub: 'Arithmetic, logic, formula, and custom sandboxes with instant checks.' },
           ].map((t, i) => (
             <ui-tabs-tab value={t.id}>
               <button
@@ -377,7 +389,28 @@ import P from '../components/ProductIcon.astro'
                   <path class="pg-curve pg-curve-spaced is-hi" data-curve-spaced d="M20 56 L104 72 L112 56 L196 68 L206 56 L300 63" />
                 </svg>
               </div>
-              <div class="viz-out" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 hold recall high on Day 30.</div>
+              <div class="viz-tour" data-study-tour data-tour-mode="playing">
+                <div class="viz-tour-bar">
+                  <div class="viz-tour-head">
+                    <span class="viz-tour-badge">
+                      <span class="viz-tour-dot" aria-hidden="true"></span>
+                      <span class="viz-tour-status">Auto · 1 / 3</span>
+                    </span>
+                    <span class="viz-tour-title">Spaced review</span>
+                  </div>
+                  <div class="viz-tour-acts">
+                    <div class="viz-dots">
+                      <button type="button" class="viz-sdot" data-step="0" aria-label="Step 1" aria-current="step"></button>
+                      <button type="button" class="viz-sdot" data-step="1" aria-label="Step 2"></button>
+                      <button type="button" class="viz-sdot" data-step="2" aria-label="Step 3"></button>
+                    </div>
+                    <button type="button" class="btn" data-variant="ghost" data-size="sm" data-act="tour-play" aria-label="Pause guided tour" title="Pause guided tour">
+                      <P name="pause" size={14} />
+                    </button>
+                  </div>
+                </div>
+                <p class="viz-tour-body" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 hold recall high on Day 30.</p>
+              </div>
             </ui-tabs>
           </div>
           </ui-tabs-panel>
@@ -430,8 +463,9 @@ import P from '../components/ProductIcon.astro'
             <div class="kicker">Interactive playground</div>
             <ui-tabs class="viz viz-ix" default-value="math" data-pg-tabs>
               <ui-tabs-list class="viz-tabs" aria-label="Playground examples" data-pg-tablist>
-                <ui-tabs-tab value="math"><button type="button" id="pg-tab-math" aria-controls="wb-pg-math" class="viz-tab is-on" data-pg-tab="math">Addition lab</button></ui-tabs-tab>
-                <ui-tabs-tab value="logic"><button type="button" id="pg-tab-logic" aria-controls="wb-pg-logic" class="viz-tab" data-pg-tab="logic">Logic gates</button></ui-tabs-tab>
+                <ui-tabs-tab value="math"><button type="button" id="pg-tab-math" aria-controls="wb-pg-math" class="viz-tab is-on" data-pg-tab="math">Addition</button></ui-tabs-tab>
+                <ui-tabs-tab value="logic"><button type="button" id="pg-tab-logic" aria-controls="wb-pg-logic" class="viz-tab" data-pg-tab="logic">Logic</button></ui-tabs-tab>
+                <ui-tabs-tab value="formula"><button type="button" id="pg-tab-formula" aria-controls="wb-pg-formula" class="viz-tab" data-pg-tab="formula">Formula</button></ui-tabs-tab>
               </ui-tabs-list>
 
               <ui-tabs-panel as-child keep-mounted value="math">
@@ -516,6 +550,65 @@ import P from '../components/ProductIcon.astro'
                 </table>
               </div>
               </ui-tabs-panel>
+
+              <ui-tabs-panel as-child keep-mounted value="formula">
+              <div class="pg-demo-pane pg-formula-pane" id="wb-pg-formula" aria-labelledby="pg-tab-formula" data-pg-demo="formula" hidden>
+                <div class="viz-stage">
+                  <div class="viz-cards pg-fl-cards">
+                    <div class="viz-card">
+                      <span class="viz-card-k">Sessions</span>
+                      <strong class="mono" data-fl-card="sessions">4</strong>
+                    </div>
+                    <div class="viz-card">
+                      <span class="viz-card-k">Per session</span>
+                      <strong class="mono" data-fl-card="mins">15 min</strong>
+                    </div>
+                    <div class="viz-card">
+                      <span class="viz-card-k">Extra review</span>
+                      <strong class="mono" data-fl-card="review">Off</strong>
+                    </div>
+                  </div>
+                </div>
+                <div class="pg-qbox">
+                  Study <span class="pg-param" data-fl-param="sessions">4</span> sessions of <span class="pg-param" data-fl-param="mins">15</span> min (<span class="pg-param" data-fl-param="base">60</span> min base), plus <span class="pg-param" data-fl-param="bonus">0</span> min review. What is the weekly total?
+                </div>
+                <div class="viz-ctrls pg-fl-ctrls" data-cols="2">
+                  <div class="viz-ctrl">
+                    <span>Sessions</span>
+                    <span class="viz-stepper">
+                      <button type="button" data-fl-step="sessions:-1" aria-label="Decrease sessions">−</button>
+                      <output data-fl-val="sessions">4</output>
+                      <button type="button" data-fl-step="sessions:1" aria-label="Increase sessions">+</button>
+                    </span>
+                  </div>
+                  <div class="viz-ctrl">
+                    <span>Minutes</span>
+                    <span class="viz-stepper">
+                      <button type="button" data-fl-step="mins:-5" aria-label="Decrease minutes">−</button>
+                      <output data-fl-val="mins">15</output>
+                      <button type="button" data-fl-step="mins:5" aria-label="Increase minutes">+</button>
+                    </span>
+                  </div>
+                  <div class="viz-ctrl" data-span="full">
+                    <span>Extra review (+10 min)</span>
+                    <ui-toggle data-fl-review-toggle>
+                      <button type="button" class="viz-toggle" data-fl-review aria-pressed="false">
+                        <i class="pg-toggle-dot" aria-hidden="true"></i>
+                        <span data-fl-review-lbl>Off</span>
+                      </button>
+                    </ui-toggle>
+                  </div>
+                </div>
+                <div class="pg-form">
+                  <div class="pg-formula-row">
+                    <ui-input><input class="pg-input pg-ans" id="wb-pg-formula-ans" data-fl-ans placeholder="Total minutes" inputmode="numeric" autocomplete="off" aria-label="Weekly total in minutes" /></ui-input>
+                    <button type="button" class="btn" data-size="sm" data-fl-check>Check</button>
+                    <button type="button" class="btn" data-variant="outline" data-size="sm" data-fl-steps>Steps</button>
+                  </div>
+                </div>
+                <div class="pg-verdict" data-fl-verdict role="status" aria-live="polite" hidden></div>
+              </div>
+              </ui-tabs-panel>
             </ui-tabs>
           </div>
           </ui-tabs-panel>
@@ -598,7 +691,8 @@ import P from '../components/ProductIcon.astro'
     height: 48px; padding: 0 16px;
   }
   .pg-step-label { font: 500 12px var(--mono); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .pg-prog { flex: 1; height: 8px; }
+  .pg-prog { flex: 1; min-width: 40px; height: 8px; }
+  .pg-hero-lang { height: 28px; min-height: 28px; padding: 0 8px; }
   .pg-reset-mini {
     border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer;
     min-height: 28px; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 6px;
@@ -783,6 +877,20 @@ import P from '../components/ProductIcon.astro'
   .pg-carry-t { fill: var(--ok-text); font-weight: 600; font-size: 9.5px !important; }
   .pg-gate-field { display: inline-flex; align-items: center; gap: 8px; }
 
+  .pg-fl-cards { gap: 8px; }
+  .pg-fl-cards .viz-card { padding: 7px 8px; gap: 2px; flex: 1 1 88px; }
+  .pg-fl-cards .viz-card strong { font-size: 14px; }
+  .pg-formula-pane .viz-stage { padding: 8px 10px; }
+  .pg-formula-pane .pg-qbox { padding: 8px 10px; font-size: 13.5px; line-height: 1.45; }
+  .pg-fl-ctrls { padding: 8px 10px; gap: 6px; }
+  .pg-fl-ctrls .viz-ctrl { padding: 5px 9px; gap: 6px 8px; }
+  .pg-fl-ctrls .viz-stepper button { width: 28px; height: 28px; }
+  .pg-fl-ctrls .viz-toggle { height: 28px; padding: 0 9px; }
+  .pg-formula-pane .pg-form { padding: 8px 10px; }
+  .pg-formula-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+  .pg-formula-row .pg-input, .pg-formula-row .btn { height: 36px; }
+  .pg-formula-row .btn { cursor: pointer; }
+
   /* Real template.html .chips bank for blanks (dashed placeholder preserves layout) */
   .pg-chip-bank { display: flex; flex-wrap: wrap; gap: 8px; }
   .pg-chip {
@@ -823,6 +931,10 @@ import P from '../components/ProductIcon.astro'
   @media (pointer: coarse), (max-width: 480px) {
     .pg-prompt-copy { height: 36px; min-height: 36px; }
     .pg-g-close { width: 36px; height: 36px; min-width: 36px; }
+    .pg-hero-lang { height: 32px; min-height: 32px; min-width: 34px; padding: 0 7px; }
+  }
+  @media (max-width: 400px) {
+    .pg-lesson-top { gap: 6px; padding: 0 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pg-in, .pg-slide.is-active, .pg-wb-card.is-on { animation: none !important; }
@@ -831,6 +943,18 @@ import P from '../components/ProductIcon.astro'
 
 <script>
   import { announce, bindRepeat, bindRovingGroup, isComposing } from '../scripts/ui-sdk'
+  import {
+    HERO_LOCALES,
+    resolveGradedTitle,
+    type Card1Choice,
+    type GradedReason,
+    type HeroFeedback,
+    type HeroLocale,
+    type ProbeReason,
+    type SlideIndex,
+  } from '../scripts/hero-locales'
+  import { mountVizTour, type VizTourHandle } from '../scripts/viz-tour'
+  import { mountFormulaLab } from '../scripts/formula-lab'
 
   document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((btn) => {
     let t: ReturnType<typeof setTimeout> | undefined
@@ -850,18 +974,20 @@ import P from '../components/ProductIcon.astro'
     })
   })
 
-  // 2) Playable Hero Mini-Lesson
   const player = document.getElementById('pg-hero-player')
   if (player) {
     type CardPhase = 'idle' | 'probing' | 'graded'
-    let slide = 0
+    let locale: HeroLocale = 'en'
+    let slide: SlideIndex = 0
     let phase: CardPhase = 'idle'
+    let feedback: HeroFeedback = { kind: 'none' }
     let probedThisCard = false
     let chTouched = false
     let firstTryOk = 0
     let usedHintThisCard = false
-    let sel1: string | null = null
+    let sel1: Card1Choice | null = null
     const sel2 = new Set<number>()
+    let c2Matched = 0
     let reviewsVal = 1
     let gapVal = 1
 
@@ -870,6 +996,9 @@ import P from '../components/ProductIcon.astro'
     const stepLabel = player.querySelector<HTMLElement>('[data-step-label]')!
     const heroProg = player.querySelector<HTMLElement>('[data-hero-prog]')
     const progFill = player.querySelector<HTMLElement>('[data-prog-fill]')!
+    const heroLangBtn = player.querySelector<HTMLButtonElement>('[data-hero-lang]')
+    const heroLangCode = player.querySelector<HTMLElement>('[data-hero-lang-code]')
+    const heroResetTip = player.querySelector<HTMLElement>('[data-hero-reset-tip]')
     const h1Group = player.querySelector<HTMLElement & { value?: string | null; disabled?: boolean }>('[data-h1-opts]')
     const setH1OptionDisabled = (btn: HTMLButtonElement, disabled: boolean) => {
       btn.disabled = disabled
@@ -883,9 +1012,12 @@ import P from '../components/ProductIcon.astro'
     const fbBody = player.querySelector<HTMLElement>('[data-fb-body]')!
     const checkBtn = player.querySelector<HTMLButtonElement>('[data-check-btn]')!
     const hintBtn = player.querySelector<HTMLButtonElement>('[data-hint-btn]')!
+    const hintLbl = player.querySelector<HTMLElement>('[data-hint-lbl]')
     const hintLeft = player.querySelector<HTMLElement>('[data-hint-left]')!
+    const kbdCue = player.querySelector<HTMLElement>('[data-kbd-cue]')
     const skipBtn = player.querySelector<HTMLButtonElement>('[data-skip-btn]')!
     const h1Blank = player.querySelector<HTMLElement>('[data-h1-blank]')!
+    const h1BlankText = player.querySelector<HTMLElement>('[data-h1-blank-text]')!
     const h2Count = player.querySelector<HTMLElement>('[data-h2-count]')!
     const doneAcc = player.querySelector<HTMLElement>('[data-done-acc]')!
     const okIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M7 12.5 10.5 16 17 9"/></svg>'
@@ -893,11 +1025,14 @@ import P from '../components/ProductIcon.astro'
     const bulbIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg>'
     const closeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 
+    const L = () => HERO_LOCALES[locale]
+
     const syncLivePill = () => {
       if (!livePillText) return
-      if (slide === 3) { livePillText.textContent = 'Completed'; return }
+      const b = L()
+      if (slide === 3) { livePillText.textContent = b.liveCompleted; return }
       const dirty = slide > 0 || phase !== 'idle' || sel1 !== null || sel2.size > 0 || chTouched || usedHintThisCard
-      livePillText.textContent = dirty ? 'Interactive' : 'Try it live'
+      livePillText.textContent = dirty ? b.liveInteractive : b.liveTry
     }
 
     const syncCheckDisabled = () => {
@@ -915,6 +1050,7 @@ import P from '../components/ProductIcon.astro'
     }
 
     const updateChallenge = () => {
+      const b = L()
       const { d7, d14 } = calcRecall()
       player.querySelector<HTMLElement>('[data-step-val="reviews"]')!.textContent = String(reviewsVal)
       player.querySelector<HTMLElement>('[data-step-val="gap"]')!.textContent = String(gapVal)
@@ -932,15 +1068,14 @@ import P from '../components/ProductIcon.astro'
       if (incRev) incRev.disabled = reviewsVal >= 5
       if (decGap) decGap.disabled = gapVal <= 1
       if (incGap) incGap.disabled = gapVal >= 7
-      const rWord = reviewsVal === 1 ? 'review' : 'reviews'
-      const dWord = gapVal === 1 ? 'day' : 'days'
-      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = `${reviewsVal} ${rWord}, ${gapVal} ${dWord} apart gives ${d14}% recall on day 14`
+      player.querySelector<HTMLElement>('[data-ch-out]')!.textContent = b.c3.output(reviewsVal, gapVal, d14)
       syncCheckDisabled()
     }
 
     const clearProbe = () => {
       if (phase !== 'probing') return
       phase = 'idle'
+      feedback = { kind: 'none' }
       player.classList.remove('is-probing')
       footer.classList.remove('is-probe')
       fbWrap.classList.remove('is-open')
@@ -948,17 +1083,18 @@ import P from '../components/ProductIcon.astro'
       syncCheckDisabled()
     }
 
-    const revealAnswer = () => {
+    const revealAnswer = (): GradedReason => {
+      const b = L()
       if (slide === 0) {
-        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = 'forget'
+        h1BlankText.textContent = b.c1.choices.forget
         if (h1Group) h1Group.disabled = true
-        player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((b) => {
-          setH1OptionDisabled(b, true)
-          if (b.dataset.right) b.classList.add('is-right')
+        player.querySelectorAll<HTMLButtonElement>('[data-h1-opts] button').forEach((btn) => {
+          setH1OptionDisabled(btn, true)
+          if (btn.dataset.right) btn.classList.add('is-right')
         })
         h1Blank.classList.remove('is-next', 'is-filled', 'is-wrong')
         h1Blank.classList.add('is-done')
-        return 'Pulling an answer from memory right before you forget builds stronger recall than re-reading.'
+        return 'c1-revealed'
       }
       if (slide === 1) {
         player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
@@ -967,14 +1103,128 @@ import P from '../components/ProductIcon.astro'
           rect.classList.remove('is-sel', 'is-wrong', 'is-miss')
           if (i === 1 || i === 2) rect.classList.add('is-right')
         })
-        h2Count.textContent = '2 / 2 matched'
-        return 'Recall and Space move facts into long-term memory.'
+        c2Matched = 2
+        h2Count.textContent = b.c2.matched(2)
+        return 'c2-revealed'
       }
       reviewsVal = 3; gapVal = 4; chTouched = true; updateChallenge()
-      return '3 reviews spaced 4 days apart reaches 88% recall on day 14.'
+      return 'c3-revealed'
+    }
+
+    const renderFeedbackDom = (shouldAnnounce: boolean) => {
+      const b = L()
+      if (feedback.kind === 'none') return
+      if (feedback.kind === 'probe') {
+        const detail = b.probes[feedback.reason]
+        fbBody.innerHTML = `<div class="fb-head"><strong>${bulbIcon} ${b.probeHeading}</strong><button type="button" class="btn fb-close" data-variant="ghost" data-fb-close aria-label="${b.probeDismissAria}">${closeIcon}</button></div><p>${detail}</p><div class="fb-actions"><button type="button" class="btn fb-reveal" data-variant="outline" data-size="sm" data-fb-reveal>${b.showAnswer}</button></div>`
+        fbBody.querySelector<HTMLButtonElement>('[data-fb-close]')?.addEventListener('click', clearProbe)
+        fbBody.querySelector<HTMLButtonElement>('[data-fb-reveal]')?.addEventListener('click', () => {
+          const revealedReason = revealAnswer()
+          showFeedback(false, revealedReason)
+        })
+        if (shouldAnnounce) announce(detail)
+        return
+      }
+      const title = resolveGradedTitle(b, feedback)
+      const detailPair = b.gradedDetails[feedback.reason]
+      const detail = feedback.ok ? detailPair.ok : detailPair.no
+      fbBody.innerHTML = `<strong>${feedback.ok ? okIcon : noIcon} ${title}</strong><p>${detail}</p>`
+      if (shouldAnnounce) announce(`${title}. ${detail}`)
+    }
+
+    const syncBlankText = () => {
+      const b = L()
+      if (phase === 'graded' && slide === 0 && (h1Blank.classList.contains('is-done') || sel1)) {
+        h1BlankText.textContent = h1Blank.classList.contains('is-done')
+          ? b.c1.choices.forget
+          : (sel1 ? b.c1.choices[sel1] : b.c1.choices.forget)
+      } else if (sel1) {
+        h1BlankText.textContent = b.c1.choices[sel1]
+      } else {
+        h1BlankText.innerHTML = '&nbsp;'
+      }
+    }
+
+    const applyHeroLocale = () => {
+      const b = L()
+      if (heroLangBtn) {
+        heroLangBtn.dataset.locale = locale
+        heroLangBtn.setAttribute('aria-label', b.langSwitchAria)
+      }
+      if (heroLangCode) heroLangCode.textContent = b.code
+      heroProg?.setAttribute('aria-label', b.progressAria)
+      topResetBtn.textContent = b.reset
+      topResetBtn.setAttribute('aria-label', b.resetAria)
+      if (heroResetTip) heroResetTip.textContent = b.resetAria
+      stepLabel.textContent = slide === 3 ? b.stepComplete : b.stepLabel(slide + 1)
+
+      const setTxt = (sel: string, text: string) => {
+        const el = player.querySelector<HTMLElement>(sel)
+        if (el) el.textContent = text
+      }
+      setTxt('[data-h1-kicker]', b.c1.kicker)
+      setTxt('[data-h1-q]', b.c1.question)
+      setTxt('[data-h1-cloze-before]', b.c1.clozeBefore)
+      setTxt('[data-h1-cloze-after]', b.c1.clozeAfter)
+      h1Group?.setAttribute('aria-label', b.c1.choicesAria)
+      setTxt('[data-h1-label="forget"]', b.c1.choices.forget)
+      setTxt('[data-h1-label="highlight"]', b.c1.choices.highlight)
+      setTxt('[data-h1-label="re-read"]', b.c1.choices['re-read'])
+      setTxt('[data-h1-hint]', b.c1.hint)
+      syncBlankText()
+
+      setTxt('[data-h2-kicker]', b.c2.kicker)
+      setTxt('[data-h2-q]', b.c2.question)
+      setTxt('[data-h2-viz-top]', b.c2.vizTop)
+      player.querySelector('[data-h2-svg]')?.setAttribute('aria-label', b.c2.svgAria)
+      player.querySelectorAll<SVGGElement>('.pg-cell').forEach((cell) => {
+        const idx = Number(cell.dataset.cell)
+        const label = b.c2.cells[idx]
+        if (!label) return
+        cell.setAttribute('aria-label', label)
+        const tx = cell.querySelector<SVGTextElement>(`[data-h2-cell-t="${idx}"]`)
+        if (tx) tx.textContent = label
+      })
+      setTxt('[data-h2-crit]', b.c2.crit)
+      setTxt('[data-h2-hint]', b.c2.hint)
+      h2Count.textContent = slide === 1 && phase === 'graded' ? b.c2.matched(c2Matched) : b.c2.selected(sel2.size)
+
+      setTxt('[data-h3-kicker]', b.c3.kicker)
+      setTxt('[data-h3-q]', b.c3.question)
+      setTxt('[data-h3-day1]', b.c3.day1)
+      setTxt('[data-h3-day7]', b.c3.day7)
+      setTxt('[data-h3-day14]', b.c3.day14)
+      setTxt('[data-h3-recall]', b.c3.recallLabel)
+      setTxt('[data-h3-goal]', b.c3.goalLabel)
+      setTxt('[data-h3-rev-lbl]', b.c3.reviewsLabel)
+      setTxt('[data-h3-gap-lbl]', b.c3.gapLabel)
+      player.querySelector('[data-step-btn="reviews:-1"]')?.setAttribute('aria-label', b.c3.decReviewsAria)
+      player.querySelector('[data-step-btn="reviews:1"]')?.setAttribute('aria-label', b.c3.incReviewsAria)
+      player.querySelector('[data-step-btn="gap:-1"]')?.setAttribute('aria-label', b.c3.decGapAria)
+      player.querySelector('[data-step-btn="gap:1"]')?.setAttribute('aria-label', b.c3.incGapAria)
+      setTxt('[data-h3-hint]', b.c3.hint)
+      updateChallenge()
+
+      if (hintLbl) hintLbl.textContent = b.hint
+      skipBtn.textContent = b.skip
+      if (kbdCue) kbdCue.innerHTML = `<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · <kbd>H</kbd> ${b.kbdHint} · <kbd>Enter</kbd> ${b.kbdCheck}`
+
+      setTxt('[data-done-h]', b.done.heading)
+      setTxt('[data-done-sub]', b.done.sub)
+      setTxt('[data-done-first]', b.done.firstTry)
+      setTxt('[data-done-mini]', b.done.miniLesson)
+      setTxt('[data-done-rem]', b.done.remember)
+      setTxt('[data-done-recap]', b.done.recap)
+      setTxt('[data-done-explore]', b.done.explore)
+      setTxt('[data-done-replay]', b.done.replay)
+
+      checkBtn.textContent = phase === 'graded' ? (slide === 2 ? b.finish : b.continue) : b.check
+      renderFeedbackDom(false)
+      syncLivePill()
     }
 
     const renderSlide = () => {
+      const b = L()
       slides.forEach((s, i) => s.classList.toggle('is-active', i === slide))
       const done = slide === 3
       player.classList.toggle('is-done', done)
@@ -982,48 +1232,47 @@ import P from '../components/ProductIcon.astro'
       footer.style.display = done ? 'none' : ''
       assistRow.style.display = done ? 'none' : ''
       topResetBtn.hidden = done
-      stepLabel.textContent = done ? 'Complete' : `Card ${slide + 1} of 3`
+      stepLabel.textContent = done ? b.stepComplete : b.stepLabel(slide + 1)
       const pct = done ? 1 : (slide + 1) / 3
       progFill.style.setProperty('--p', String(pct))
       heroProg?.setAttribute('value', String(Math.round(pct * 100)))
       phase = 'idle'
+      feedback = { kind: 'none' }
       probedThisCard = false
       usedHintThisCard = false
       footer.classList.remove('is-ok', 'is-no', 'is-probe')
       fbWrap.classList.remove('is-open')
-      checkBtn.textContent = 'Check'
+      checkBtn.textContent = b.check
       hintBtn.disabled = false
       hintLeft.textContent = '1'
       skipBtn.disabled = false
       panelBody.scrollTop = 0
       if (done) doneAcc.textContent = `${Math.round((firstTryOk / 3) * 100)}%`
-      if (slide === 1) h2Count.textContent = `${sel2.size} / 2 selected`
+      if (slide === 1) h2Count.textContent = b.c2.selected(sel2.size)
       if (slide === 2) updateChallenge()
       syncCheckDisabled()
       syncLivePill()
     }
 
-    const showProbe = (detail: string) => {
+    const showProbe = (reason: ProbeReason) => {
       phase = 'probing'
       probedThisCard = true
+      feedback = { kind: 'probe', reason }
       player.classList.add('is-probing')
       assistRow.style.display = 'none'
       footer.classList.remove('is-ok', 'is-no')
       footer.classList.add('is-probe')
-      fbBody.innerHTML = `<div class="fb-head"><strong>${bulbIcon} Think again</strong><button type="button" class="btn fb-close" data-variant="ghost" data-fb-close aria-label="Dismiss hint">${closeIcon}</button></div><p>${detail}</p><div class="fb-actions"><button type="button" class="btn fb-reveal" data-variant="outline" data-size="sm" data-fb-reveal>Show answer</button></div>`
+      renderFeedbackDom(true)
       fbWrap.classList.add('is-open')
-      fbBody.querySelector<HTMLButtonElement>('[data-fb-close]')?.addEventListener('click', clearProbe)
-      fbBody.querySelector<HTMLButtonElement>('[data-fb-reveal]')?.addEventListener('click', () => {
-        showFeedback(false, 'Answer', revealAnswer())
-      })
       checkBtn.disabled = true
       syncLivePill()
-      announce(detail)
     }
 
-    const showFeedback = (ok: boolean, title: string, detail: string) => {
+    const showFeedback = (ok: boolean, reason: GradedReason) => {
+      const b = L()
       phase = 'graded'
       if (ok && !usedHintThisCard && !probedThisCard) firstTryOk++
+      feedback = { kind: 'graded', ok, reason, withHint: ok && usedHintThisCard }
       player.classList.remove('is-probing')
       player.classList.add('is-graded')
       player.querySelector<HTMLElement>(`[data-h${slide + 1}-hint-box]`)?.classList.remove('is-open')
@@ -1031,24 +1280,28 @@ import P from '../components/ProductIcon.astro'
       footer.classList.remove('is-probe')
       footer.classList.toggle('is-ok', ok)
       footer.classList.toggle('is-no', !ok)
-      const label = ok && usedHintThisCard ? 'Right, with a hint' : title
-      fbBody.innerHTML = `<strong>${ok ? okIcon : noIcon} ${label}</strong><p>${detail}</p>`
+      renderFeedbackDom(true)
       fbWrap.classList.add('is-open')
-      checkBtn.textContent = slide === 2 ? 'Finish' : 'Continue'
+      checkBtn.textContent = slide === 2 ? b.finish : b.continue
       checkBtn.disabled = false
       syncLivePill()
-      announce(`${label}. ${detail}`)
     }
 
+    heroLangBtn?.addEventListener('click', () => {
+      locale = locale === 'en' ? 'id' : 'en'
+      applyHeroLocale()
+      announce(L().langSwitched)
+    })
+
     h1Group?.addEventListener('valuechange', (e) => {
-      const val = (e as CustomEvent<{ value: string | null }>).detail?.value ?? null
+      const val = (e as CustomEvent<{ value: string | null }>).detail?.value as Card1Choice | null
       if (!val || phase === 'graded') return
       const btn = player.querySelector<HTMLButtonElement>(`[data-h1-opts] button[data-val="${val}"]`)
       if (!btn || btn.disabled) return
       if (phase === 'probing') clearProbe()
       sel1 = val
       player.querySelectorAll('[data-h1-opts] button').forEach((b) => b.classList.toggle('is-sel', b === btn))
-      player.querySelector<HTMLElement>('[data-h1-blank-text]')!.textContent = sel1
+      h1BlankText.textContent = L().c1.choices[sel1]
       h1Blank.classList.remove('is-next', 'is-wrong')
       h1Blank.classList.add('is-filled')
       syncCheckDisabled()
@@ -1068,7 +1321,7 @@ import P from '../components/ProductIcon.astro'
         const rect = cell.querySelector('rect')!
         rect.classList.remove('is-wrong', 'is-miss')
         rect.classList.toggle('is-sel', on)
-        h2Count.textContent = `${sel2.size} / 2 selected`
+        h2Count.textContent = L().c2.selected(sel2.size)
         syncCheckDisabled()
         syncLivePill()
       }
@@ -1109,12 +1362,14 @@ import P from '../components/ProductIcon.astro'
     })
 
     skipBtn.addEventListener('click', () => {
-      showFeedback(false, 'Skipped', revealAnswer())
+      revealAnswer()
+      const reason: GradedReason = slide === 0 ? 'c1-skipped' : slide === 1 ? 'c2-skipped' : 'c3-skipped'
+      showFeedback(false, reason)
     })
 
     checkBtn.addEventListener('click', () => {
       if (phase === 'graded') {
-        slide = Math.min(3, slide + 1)
+        slide = Math.min(3, slide + 1) as SlideIndex
         renderSlide()
         return
       }
@@ -1130,13 +1385,10 @@ import P from '../components/ProductIcon.astro'
           if (h1Group) h1Group.value = null
           const wrongChoice = sel1
           sel1 = null
-          player.querySelector<HTMLElement>('[data-h1-blank-text]')!.innerHTML = '&nbsp;'
+          h1BlankText.innerHTML = '&nbsp;'
           h1Blank.classList.remove('is-filled')
           h1Blank.classList.add('is-next')
-          const tip = wrongChoice === 'highlight'
-            ? 'Highlighting keeps the answer in front of you, so you never practice recalling it.'
-            : 'Re-reading builds familiarity, not the ability to pull the answer from memory.'
-          showProbe(tip)
+          showProbe(wrongChoice === 'highlight' ? 'c1-highlight' : 'c1-reread')
           return
         }
         if (h1Group) h1Group.disabled = true
@@ -1147,7 +1399,7 @@ import P from '../components/ProductIcon.astro'
         })
         h1Blank.classList.remove('is-next', 'is-filled')
         h1Blank.classList.add(ok ? 'is-done' : 'is-wrong')
-        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Pulling an answer from memory right before you forget builds stronger recall than re-reading.')
+        showFeedback(ok, 'c1-answer')
       } else if (slide === 1) {
         const ok = sel2.has(1) && sel2.has(2) && sel2.size === 2
         if (!ok && !probedThisCard) {
@@ -1155,7 +1407,7 @@ import P from '../components/ProductIcon.astro'
             const i = Number(c.dataset.cell)
             if (sel2.has(i) && i !== 1 && i !== 2) c.querySelector('rect')!.classList.add('is-wrong')
           })
-          showProbe('Skimming, cramming, and copying are passive. Pick the two habits that test recall over time.')
+          showProbe('c2-passive')
           return
         }
         player.querySelectorAll<SVGGElement>('.pg-cell').forEach((c) => {
@@ -1166,17 +1418,17 @@ import P from '../components/ProductIcon.astro'
           else if (sel2.has(i)) rect.classList.add('is-wrong')
           else if (i === 1 || i === 2) rect.classList.add('is-miss')
         })
-        const matched = [...sel2].filter((i) => i === 1 || i === 2).length
-        h2Count.textContent = `${matched} / 2 matched`
-        showFeedback(ok, ok ? 'Right' : 'Not quite', 'Recall and Space beat passive skimming, copying, or cramming.')
+        c2Matched = [...sel2].filter((i) => i === 1 || i === 2).length
+        h2Count.textContent = L().c2.matched(c2Matched)
+        showFeedback(ok, 'c2-answer')
       } else if (slide === 2) {
         const { d14 } = calcRecall()
         const ok = d14 >= 85
         if (!ok && !probedThisCard) {
-          showProbe('Not at 85% yet. Raise reviews to at least 3 and space them 3 to 5 days apart.')
+          showProbe('c3-below-goal')
           return
         }
-        showFeedback(ok, ok ? 'Right' : 'Keep adjusting', ok ? 'Spreading 3 or more reviews across two weeks keeps day-14 recall above 85%.' : 'Increase reviews to at least 3 and space them 3 to 5 days apart.')
+        showFeedback(ok, 'c3-answer')
       }
     })
 
@@ -1190,15 +1442,15 @@ import P from '../components/ProductIcon.astro'
       } else if ((e.key === 'h' || e.key === 'H') && phase !== 'graded' && !hintBtn.disabled) {
         e.preventDefault(); hintBtn.click()
       } else if (e.key === 'Enter' && !checkBtn.disabled) {
-        if (target?.closest('[data-check-btn], [data-hint-btn], [data-skip-btn], [data-reset-lesson], [data-fb-close], [data-fb-reveal], .viz-stepper button, .pg-cell, a')) return
+        if (target?.closest('[data-check-btn], [data-hint-btn], [data-skip-btn], [data-reset-lesson], [data-hero-lang], [data-fb-close], [data-fb-reveal], .viz-stepper button, .pg-cell, a')) return
         e.preventDefault(); checkBtn.click()
       }
     })
 
     player.querySelectorAll('[data-reset-lesson]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        slide = 0; firstTryOk = 0; sel1 = null; sel2.clear(); reviewsVal = 1; gapVal = 1; chTouched = false
-        player.querySelector<HTMLElement>('[data-h1-blank-text]')!.innerHTML = '&nbsp;'
+        slide = 0; firstTryOk = 0; sel1 = null; sel2.clear(); c2Matched = 0; reviewsVal = 1; gapVal = 1; chTouched = false
+        h1BlankText.innerHTML = '&nbsp;'
         h1Blank.classList.remove('is-filled', 'is-done', 'is-wrong')
         h1Blank.classList.add('is-next')
         if (h1Group) {
@@ -1220,9 +1472,9 @@ import P from '../components/ProductIcon.astro'
     renderSlide()
   }
 
-  // 3) Interactive Workbench
   const wb = document.getElementById('pg-workbench')
   if (wb) {
+    let visualTour: VizTourHandle | null = null
     const mobileSub = wb.querySelector<HTMLElement>('[data-wb-mobile-sub]')
     const wbRail = wb.querySelector<HTMLElement>('[data-wb-tablist]')
     const wbTabs = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]')]
@@ -1258,6 +1510,7 @@ import P from '../components/ProductIcon.astro'
         if (on) activeTab = t
       })
       wbPanels.forEach((p) => p.classList.toggle('is-on', p.dataset.wbPanel === id))
+      visualTour?.setVisible(id === 'visual')
       if (mobileSub && activeTab?.dataset.sub) mobileSub.textContent = activeTab.dataset.sub
       if (wbNarrowMq.matches) {
         activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -1507,14 +1760,16 @@ import P from '../components/ProductIcon.astro'
     wb.querySelector('[data-wb-type-check]')?.addEventListener('click', checkType)
 
     const visualPanel = wb.querySelector<HTMLElement>('#wb-visual-panel')
-    const studyTabs = wb.querySelector<HTMLElement>('[data-study-tabs]')
+    const studyTabs = wb.querySelector<HTMLElement & { value?: string }>('[data-study-tabs]')
+    const studyTourEl = wb.querySelector<HTMLElement>('[data-study-tour]')
     const studyTabBtns = [...wb.querySelectorAll<HTMLButtonElement>('[data-study-mode]')]
-    studyTabs?.addEventListener('valuechange', (e) => {
-      const val = (e as CustomEvent<{ value: string | null }>).detail?.value
-      if (!val) return
-      const btn = studyTabBtns.find((b) => b.dataset.studyMode === val)
+    let currentStudyMode: 'spaced' | 'cram' = 'spaced'
+    const applyStudyMode = (mode: 'spaced' | 'cram') => {
+      currentStudyMode = mode
+      const btn = studyTabBtns.find((b) => b.dataset.studyMode === mode)
       studyTabBtns.forEach((b) => b.classList.toggle('is-on', b === btn))
-      const cram = val === 'cram'
+      if (studyTabs && studyTabs.value !== mode) studyTabs.value = mode
+      const cram = mode === 'cram'
       if (btn) visualPanel?.setAttribute('aria-labelledby', btn.id)
       const edge = wb.querySelector('[data-study-edge]')
       edge?.classList.toggle('is-hi', !cram)
@@ -1526,9 +1781,55 @@ import P from '../components/ProductIcon.astro'
       wb.querySelector('[data-curve-spaced]')?.classList.toggle('is-dim', cram)
       wb.querySelector('[data-curve-cram]')?.classList.toggle('is-hi', cram)
       wb.querySelector('[data-curve-cram]')?.classList.toggle('is-dim', !cram)
-      wb.querySelector<HTMLElement>('[data-study-note]')!.textContent = cram
-        ? 'Cramming holds on Day 1, then fades before Day 30.'
-        : 'Short reviews on Day 1 and Day 7 hold recall high on Day 30.'
+    }
+
+    if (studyTabs && studyTourEl) {
+      visualTour = mountVizTour<'spaced' | 'cram'>({
+        root: studyTabs,
+        tourEl: studyTourEl,
+        intervalMs: 3400,
+        heroIndex: 0,
+        initialVisible: false,
+        steps: [
+          {
+            title: 'Spaced review',
+            body: 'Short reviews on Day 1 and Day 7 hold recall high on Day 30.',
+            state: 'spaced',
+            focusSelectors: ['[data-study-d7]'],
+          },
+          {
+            title: 'Day 30 recall',
+            body: 'Each spaced check resets forgetting, so Day 30 stays sharp without extra hours.',
+            state: 'spaced',
+            focusSelectors: ['[data-study-box]'],
+          },
+          {
+            title: 'Cramming fades',
+            body: 'Cramming holds on Day 1, then fades before Day 30.',
+            state: 'cram',
+            focusSelectors: ['[data-curve-cram]'],
+          },
+        ],
+        applyState: (mode) => applyStudyMode(mode),
+        manualCopy: () => ({
+          body:
+            currentStudyMode === 'cram'
+              ? 'Cramming holds on Day 1, then fades before Day 30. Drag boxes or resume the tour.'
+              : 'Short reviews on Day 1 and Day 7 hold recall high on Day 30. Drag boxes or resume the tour.',
+        }),
+      })
+    }
+
+    studyTabs?.addEventListener('valuechange', (e) => {
+      if (e.target !== studyTabs) return
+      const val = (e as CustomEvent<{ value: string | null }>).detail?.value as 'spaced' | 'cram' | null
+      if (!val) return
+      applyStudyMode(val)
+      if (visualTour && !visualTour.isApplying()) visualTour.enterManual()
+    })
+
+    visualPanel?.addEventListener('vizdragstart', () => {
+      visualTour?.enterManual()
     })
 
     const pgTabs = wb.querySelector<HTMLElement>('[data-pg-tabs]')
@@ -1688,6 +1989,9 @@ import P from '../components/ProductIcon.astro'
       syncPgLogic()
     })
     syncPgLogic()
+
+    const formulaPane = wb.querySelector<HTMLElement>('#wb-pg-formula')
+    if (formulaPane) mountFormulaLab(formulaPane)
 
     // Interactive 3D Flashcard (Leitner intervals: 0, 1, 3, 7, 14, 30 days)
     const fcPanel = wb.querySelector<HTMLElement>('#wb-panel-flashcards')
@@ -1979,6 +2283,7 @@ import P from '../components/ProductIcon.astro'
       const el = e.target as Element | null
       if (isHotspot && el?.closest?.('[data-cell]')) return
       const node = !isHotspot ? findHitNode(e.target) : null
+      if (node) host.dispatchEvent(new CustomEvent('vizdragstart', { bubbles: true }))
       const r = svg.getBoundingClientRect()
       if (!r.width || !r.height) return
       const vb = parseVb()

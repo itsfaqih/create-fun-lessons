@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
 import { siteDistReady } from 'virtual:cfl-meta'
+import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { transitionTour } from '../../site/src/scripts/viz-tour.ts'
 import { VIEWPORTS, mountSite } from './harness.mjs'
 
 const stageHosts = []
@@ -709,5 +711,218 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(reduced.win.getComputedStyle(redEdge).animationName).toBe('none')
     expect(reduced.win.getComputedStyle(redEdge).strokeDasharray).toBe('none')
     await reduced.unmount()
+  })
+
+  test('transitionTour state machine handles tick, toggle-play, jump, manual-takeover, and visibility-pause', () => {
+    const playing0 = { mode: 'playing', index: 0 }
+    expect(transitionTour(playing0, { type: 'tick' }, 3)).toEqual({ mode: 'playing', index: 1 })
+    expect(transitionTour({ mode: 'playing', index: 2 }, { type: 'tick' }, 3)).toEqual({ mode: 'playing', index: 0 })
+
+    const paused1 = transitionTour({ mode: 'playing', index: 1 }, { type: 'toggle-play' }, 3)
+    expect(paused1).toEqual({ mode: 'paused', index: 1 })
+    expect(transitionTour(paused1, { type: 'tick' }, 3)).toEqual(paused1)
+    expect(transitionTour(paused1, { type: 'toggle-play' }, 3)).toEqual({ mode: 'playing', index: 1 })
+
+    expect(transitionTour(playing0, { type: 'jump', index: 2 }, 3)).toEqual({ mode: 'paused', index: 2 })
+    expect(transitionTour(playing0, { type: 'jump', index: -1 }, 3)).toEqual({ mode: 'paused', index: 2 })
+
+    const manual1 = transitionTour({ mode: 'playing', index: 1 }, { type: 'manual-takeover' }, 3)
+    expect(manual1).toEqual({ mode: 'manual', lastIndex: 1 })
+    expect(transitionTour(manual1, { type: 'manual-takeover' }, 3)).toEqual(manual1)
+    expect(transitionTour(manual1, { type: 'tick' }, 3)).toEqual(manual1)
+    expect(transitionTour(manual1, { type: 'toggle-play' }, 3)).toEqual({ mode: 'playing', index: 2 })
+
+    expect(transitionTour({ mode: 'playing', index: 2 }, { type: 'visibility-pause' }, 3)).toEqual({ mode: 'paused', index: 2 })
+    expect(transitionTour(manual1, { type: 'visibility-pause' }, 3)).toEqual(manual1)
+  })
+
+  test('hero mini-lesson toggles EN/ID mid-probe and across narrow viewports without losing state or shifting layout', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    const howTopBefore = s.q('#how').getBoundingClientRect().top
+    const wrongOpt = s.q('[data-val="highlight"]')
+    const langBtn = s.q('[data-hero-lang]')
+
+    s.click(wrongOpt)
+    s.click('[data-check-btn]')
+    expect(s.q('[data-player-footer]').classList.contains('is-probe')).toBe(true)
+    expect(wrongOpt.disabled).toBe(true)
+
+    s.click(langBtn)
+    expect(langBtn.dataset.locale).toBe('id')
+    expect(s.q('[data-player-footer]').classList.contains('is-probe')).toBe(true)
+    expect(wrongOpt.disabled).toBe(true)
+    expect(s.q('[data-fb-body]').textContent).toContain('Coba pikir lagi')
+    expect(s.q('[data-fb-reveal]').textContent).toBe('Tampilkan jawaban')
+    expect(s.q('[data-h1-label="forget"]').textContent).toBe('lupa')
+    expect(s.q('[data-step-label]').textContent).toBe('Kartu 1 dari 3')
+    expect(s.q('#how').getBoundingClientRect().top).toBe(howTopBefore)
+
+    s.click('[data-val="forget"]')
+    expect(s.q('[data-h1-blank-text]').textContent).toBe('lupa')
+    s.click(langBtn)
+    expect(langBtn.dataset.locale).toBe('en')
+    expect(s.q('[data-h1-blank-text]').textContent).toBe('forget')
+    s.click('[data-check-btn]')
+    s.click('[data-check-btn]')
+
+    s.clickCenter('.pg-cell[data-cell="1"]')
+    s.click(langBtn)
+    expect(s.q('[data-h2-cell-t="1"]').textContent).toBe('Ingat')
+    expect(s.q('[data-h2-count]').textContent).toBe('1 / 2 dipilih')
+    expect(s.q('.pg-cell[data-cell="1"]').getAttribute('aria-pressed')).toBe('true')
+    expect(s.q('#how').getBoundingClientRect().top).toBe(howTopBefore)
+    expect(s.errors).toEqual([])
+    await s.unmount()
+
+    for (const vp of [VIEWPORTS.siteMobile, VIEWPORTS.narrow]) {
+      const mob = await mountSite({ viewport: vp, theme: 'light' })
+      mob.click('[data-val="highlight"]')
+      mob.click('[data-check-btn]')
+      await mob.waitForFrame(2)
+      expect(mob.q('[data-val="re-read"]').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        mob.q('[data-player-footer]').getBoundingClientRect().top + 1
+      )
+      mob.click('[data-hero-lang]')
+      await mob.waitForFrame(2)
+      expect(mob.q('[data-val="re-read"]').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        mob.q('[data-player-footer]').getBoundingClientRect().top + 1
+      )
+      expect(mob.auditLayout()).toEqual([])
+      expect(mob.errors).toEqual([])
+      await mob.unmount()
+    }
+  })
+
+  test('HowItWorks Step 4 toggles EN/ID with verbatim i18n chrome parity, preserved 2/4 progress, and zero logo overflow at 320px', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.narrow, theme: 'light' })
+    s.click('[data-how-pill="3"]')
+    await s.waitForFrame(2)
+
+    const langBtn = s.q('[data-how-lang]')
+    const logo = s.q('.how-browser-layer .logo')
+    const progressBadge = s.q('.how-browser-layer .unit-head .badge')
+
+    expect(s.q('[data-how-i18n="glossary"]').textContent).toBe(UI_EN['shell.glossary'])
+    expect(s.q('[data-how-i18n="themeLight"]').textContent).toBe(UI_EN['theme.light'])
+    expect(s.q('[data-how-i18n="start"]').textContent).toBe(UI_EN['home.tagStart'])
+    expect(s.q('[data-how-i18n="navLearn"]').textContent).toBe(UI_EN['nav.learn'])
+    expect(s.q('[data-how-i18n="navReview"]').textContent).toBe(UI_EN['nav.review'])
+    expect(s.q('[data-how-i18n="navFlashcards"]').textContent).toBe(UI_EN['nav.flashcards'])
+    expect(s.q('[data-how-i18n="navPlayground"]').textContent).toBe(UI_EN['nav.playground'])
+    expect(progressBadge.textContent).toBe('2/4')
+    expect(logo.scrollWidth).toBeLessThanOrEqual(logo.clientWidth + 1)
+
+    s.click(langBtn)
+    await s.waitForFrame(2)
+    expect(langBtn.dataset.locale).toBe('id')
+    expect(s.q('[data-how-i18n="glossary"]').textContent).toBe(UI_ID['shell.glossary'])
+    expect(s.q('[data-how-i18n="themeLight"]').textContent).toBe(UI_ID['theme.light'])
+    expect(s.q('[data-how-i18n="start"]').textContent).toBe(UI_ID['home.tagStart'])
+    expect(s.q('[data-how-i18n="navLearn"]').textContent).toBe(UI_ID['nav.learn'])
+    expect(s.q('[data-how-i18n="navReview"]').textContent).toBe(UI_ID['nav.review'])
+    expect(s.q('[data-how-i18n="navFlashcards"]').textContent).toBe(UI_ID['nav.flashcards'])
+    expect(s.q('[data-how-i18n="navPlayground"]').textContent).toBe(UI_ID['nav.playground'])
+    expect(progressBadge.textContent).toBe('2/4')
+    expect(logo.scrollWidth).toBeLessThanOrEqual(logo.clientWidth + 1)
+    expect(s.auditLayout()).toEqual([])
+    expect(s.errors).toEqual([])
+    await s.unmount()
+  })
+
+  test('workbench visual guided tour plays, jumps, pauses, hands off to manual on drag, and honors reduced motion', async () => {
+    const live = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light', reducedMotion: false })
+    live.click('[data-wb-tab="visual"]')
+    const stageEl = live.q('.pg-wb-stage')
+    const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
+    const tourEl = live.q('[data-study-tour]')
+
+    expect(tourEl.dataset.tourMode).toBe('playing')
+    expect(live.q('.viz-tour-status').textContent).toBe('Auto · 1 / 3')
+    expect(live.q('#wb-visual-panel [data-study-edge]').classList.contains('is-hi')).toBe(true)
+
+    live.click('.viz-sdot[data-step="2"]')
+    expect(tourEl.dataset.tourMode).toBe('paused')
+    expect(live.q('.viz-tour-status').textContent).toBe('Paused · 3 / 3')
+    expect(live.q('[data-study-mode="cram"]').classList.contains('is-on')).toBe(true)
+    expect(live.q('[data-curve-cram]').classList.contains('is-hi')).toBe(true)
+
+    live.click('[data-act="tour-play"]')
+    expect(tourEl.dataset.tourMode).toBe('playing')
+    expect(live.q('[data-act="tour-play"]').getAttribute('aria-label')).toBe('Pause guided tour')
+
+    const d7 = live.q('#wb-visual-panel [data-study-d7]')
+    const r = d7.getBoundingClientRect()
+    const sx = r.left + r.width / 2
+    const sy = r.top + r.height / 2
+    d7.dispatchEvent(new live.win.PointerEvent('pointerdown', { pointerId: 31, button: 0, buttons: 1, clientX: sx, clientY: sy, pointerType: 'mouse', bubbles: true }))
+    live.win.dispatchEvent(new live.win.PointerEvent('pointermove', { pointerId: 31, buttons: 1, clientX: sx + 16, clientY: sy + 12, pointerType: 'mouse', bubbles: true }))
+    live.win.dispatchEvent(new live.win.PointerEvent('pointerup', { pointerId: 31, button: 0, buttons: 0, clientX: sx + 16, clientY: sy + 12, pointerType: 'mouse', bubbles: true }))
+
+    expect(tourEl.dataset.tourMode).toBe('manual')
+    expect(live.q('.viz-tour-status').textContent).toBe('Your controls')
+    expect(live.q('#wb-visual-panel .viz-reset').hidden).toBe(false)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+    expect(live.errors).toEqual([])
+    await live.unmount()
+
+    const reduced = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light', reducedMotion: true })
+    reduced.click('[data-wb-tab="visual"]')
+    expect(reduced.q('[data-study-tour]').dataset.tourMode).toBe('paused')
+    expect(reduced.win.getComputedStyle(reduced.q('.viz-tour-dot')).animationName).toBe('none')
+    reduced.click('[data-act="tour-play"]')
+    expect(reduced.q('[data-study-tour]').dataset.tourMode).toBe('paused')
+    expect(reduced.q('.viz-tour-status').textContent).toBe('Paused · 2 / 3')
+    expect(reduced.errors).toEqual([])
+    await reduced.unmount()
+  })
+
+  test('Formula playground uses non-SVG viz-cards, live expression pills, info worked steps with 0px stage shift, and >=16px input at 320px', async () => {
+    const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
+    const stageEl = s.q('.pg-wb-stage')
+    const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
+
+    s.click('[data-wb-tab="playground"]')
+    s.click('[data-pg-tab="formula"]')
+    const pane = s.q('#wb-pg-formula')
+    expect(pane.hidden).toBe(false)
+    expect(pane.querySelectorAll('.viz-cards .viz-card').length).toBe(3)
+    expect(pane.querySelector('svg')).toBeNull()
+    expect(pane.querySelector('.is-draggable')).toBeNull()
+    expect(pane.querySelector('.viz-reset')).toBeNull()
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+
+    s.click('[data-fl-step="sessions:1"]')
+    s.click('[data-fl-step="mins:5"]')
+    s.click('[data-fl-review]')
+    expect(s.q('[data-fl-param="sessions"]').textContent).toBe('5')
+    expect(s.q('[data-fl-param="mins"]').textContent).toBe('20')
+    expect(s.q('[data-fl-param="base"]').textContent).toBe('100')
+    expect(s.q('[data-fl-param="bonus"]').textContent).toBe('10')
+    expect(s.q('[data-fl-card="review"]').textContent).toBe('+10 min')
+
+    s.click('[data-fl-steps]')
+    const verdict = s.q('[data-fl-verdict]')
+    expect(verdict.hidden).toBe(false)
+    expect(verdict.classList.contains('is-info')).toBe(true)
+    expect(verdict.querySelectorAll('.pg-steps li').length).toBe(2)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+
+    s.type('[data-fl-ans]', '110')
+    s.click('[data-fl-check]')
+    expect(verdict.classList.contains('is-ok')).toBe(true)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+
+    s.click('[data-closing-tab="bilingual"]')
+    expect(s.q('[data-closing-prompt]').textContent).toContain('bilingual English and Indonesian')
+    expect(s.errors).toEqual([])
+    await s.unmount()
+
+    const mob = await mountSite({ viewport: VIEWPORTS.narrow, theme: 'dark' })
+    mob.click('[data-wb-tab="playground"]')
+    mob.click('[data-pg-tab="formula"]')
+    expect(parseFloat(mob.win.getComputedStyle(mob.q('#wb-pg-formula-ans')).fontSize)).toBeGreaterThanOrEqual(16)
+    expect(mob.auditLayout()).toEqual([])
+    expect(mob.errors).toEqual([])
+    await mob.unmount()
   })
 })
