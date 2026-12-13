@@ -10,8 +10,8 @@ import CoverageDemo from './CoverageDemo.astro'
       </div>
       <ul class="facts">
         <li><b>Every row maps to a lesson</b><span>Each Lessons cell lists real lesson IDs, or reads <code>skip:</code> with a reason.</span></li>
-        <li><b>The build checks every card and term</b><span>It verifies that every card has an answer, explanation, and hint, and that glossary terms appear before a quiz tests them.</span></li>
-        <li><b>The page loads cleanly</b><span>The build opens the page in a headless browser and fails if any error appears.</span></li>
+        <li><b>Every card, term, and locale stays in sync</b><span>The build verifies every answer, explanation, and hint, checks lesson-order glossary teaching, and enforces matching card and playground structure across every locale.</span></li>
+        <li><b>The page passes a headless browser check</b><span><code>selfcheck</code> opens the built HTML at 400px in every locale, exercises every diagram and playground, and fails on runtime errors, layout overflows, or uninterpolated text.</span></li>
       </ul>
     </div>
     <CoverageDemo />

@@ -2,6 +2,55 @@
 import BrowserWindow from './BrowserWindow.astro'
 import P from './ProductIcon.astro'
 
+const HOW_LOCALES = {
+  en: {
+    code: 'EN',
+    langSwitchAria: 'Language: English. Switch to Bahasa Indonesia',
+    langSwitched: 'Language changed to English.',
+    logoTitle: 'How Memory Works',
+    logoSub: 'course',
+    glossary: 'Glossary',
+    themeLight: 'Light',
+    unit2Label: 'Unit 2',
+    u2Title: 'Making ideas stick',
+    u2Desc: 'Why retrieval beats re-reading, and how to time reviews.',
+    l1: 'Why re-reading fades',
+    l2: 'Active recall in practice',
+    l3: 'Spacing your reviews',
+    l4: 'Mixing related topics',
+    start: 'Start',
+    unit3Label: 'Unit 3',
+    u3Title: 'Applying it to real study',
+    navLearn: 'Learn',
+    navReview: 'Review Quiz',
+    navFlashcards: 'Flashcards',
+    navPlayground: 'Playground',
+  },
+  id: {
+    code: 'ID',
+    langSwitchAria: 'Bahasa: Bahasa Indonesia. Ganti ke English',
+    langSwitched: 'Bahasa diganti ke Bahasa Indonesia.',
+    logoTitle: 'Cara Kerja Memori',
+    logoSub: 'kursus',
+    glossary: 'Glosarium',
+    themeLight: 'Terang',
+    unit2Label: 'Unit 2',
+    u2Title: 'Membuat konsep menempel',
+    u2Desc: 'Mengapa mengingat aktif mengalahkan membaca ulang, dan cara menjadwalkan ulasan.',
+    l1: 'Mengapa membaca ulang cepat pudar',
+    l2: 'Praktik mengingat aktif',
+    l3: 'Memberi jeda pada ulasan',
+    l4: 'Mencampur topik terkait',
+    start: 'Mulai',
+    unit3Label: 'Unit 3',
+    u3Title: 'Menerapkannya saat belajar',
+    navLearn: 'Belajar',
+    navReview: 'Kuis Ulasan',
+    navFlashcards: 'Kartu Kilas',
+    navPlayground: 'Lab Interaktif',
+  },
+} as const
+
 const steps = [
   {
     num: '1',
@@ -97,6 +146,7 @@ const steps = [
                   <div class="ag-scope" data-ag-scope>
                     <span class="ag-scope-chip">Level: <b>Intermediate</b></span>
                     <span class="ag-scope-chip">Depth: <b>Full course</b></span>
+                    <span class="ag-scope-chip">Languages: <b>EN, ID</b></span>
                   </div>
                 </div>
 
@@ -114,8 +164,8 @@ const steps = [
                   <ul class="ag-tools" data-ag-tools>
                     <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Mapped 4 areas in <code>syllabus.md</code></span></li>
                     <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Read sources and wrote 12 lessons</span></li>
-                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>lessons.mjs build</code> printed OK for 54 cards</span></li>
-                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>selfcheck</code> passed at 400px</span></li>
+                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>lessons.mjs build</code> printed OK for 54 cards, 2 locales</span></li>
+                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>selfcheck</code> passed at 400px in EN and ID</span></li>
                   </ul>
 
                   <!-- Beat 3: Delivered file path -->
@@ -135,42 +185,55 @@ const steps = [
           <div class="how-layer how-browser-layer cfl" data-layer="browser">
             <BrowserWindow url="how-memory-works/index.html" class="how-bw">
               <div class="topbar">
-                <div class="logo">How Memory Works <span>course</span></div>
-                <span class="btn" data-variant="outline" data-size="sm">Glossary</span>
-                <span class="btn" data-variant="outline" data-size="sm"><P name="sun" size={14} /> Light</span>
+                <div class="logo"><span data-how-i18n="logoTitle">{HOW_LOCALES.en.logoTitle}</span> <span class="logo-sub" data-how-i18n="logoSub">{HOW_LOCALES.en.logoSub}</span></div>
+                <span class="btn" data-variant="outline" data-size="sm" data-how-i18n="glossary">{HOW_LOCALES.en.glossary}</span>
+                <button
+                  type="button"
+                  class="btn lang-btn"
+                  data-variant="outline"
+                  data-size="sm"
+                  data-how-lang
+                  data-locale="en"
+                  aria-label={HOW_LOCALES.en.langSwitchAria}
+                >
+                  <span class="lang-ico"><P name="globe" size={13} /></span>
+                  <span class="lang-code" data-how-lang-code>{HOW_LOCALES.en.code}</span>
+                </button>
+                <span class="btn theme-btn" data-variant="outline" data-size="sm"><P name="sun" size={14} /><span class="theme-label" data-how-i18n="themeLight">{HOW_LOCALES.en.themeLight}</span></span>
               </div>
               <div class="scroll">
                 <div class="unit">
                   <div class="unit-head">
-                    <small><i></i>Unit 2</small>
+                    <small><i></i><span data-how-i18n="unit2Label">{HOW_LOCALES.en.unit2Label}</span></small>
                     <span class="badge" data-variant="secondary">2/4</span>
-                    <div class="h">Making ideas stick</div>
-                    <p>Why retrieval beats re-reading, and how to time reviews.</p>
+                    <div class="h" data-how-i18n="u2Title">{HOW_LOCALES.en.u2Title}</div>
+                    <p data-how-i18n="u2Desc">{HOW_LOCALES.en.u2Desc}</p>
                   </div>
                   <div class="unit-bar"><span style="width: 50%"></span></div>
                   <div class="path">
-                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Why re-reading fades</span></div>
-                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t">Active recall in practice</span></div>
-                    <div class="node next"><span class="dot">3</span><span class="t">Spacing your reviews</span><span class="badge start">Start</span></div>
-                    <div class="node todo"><span class="dot">4</span><span class="t">Mixing related topics</span></div>
+                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t" data-how-i18n="l1">{HOW_LOCALES.en.l1}</span></div>
+                    <div class="node is-done"><span class="dot"><P name="check" /></span><span class="t" data-how-i18n="l2">{HOW_LOCALES.en.l2}</span></div>
+                    <div class="node next"><span class="dot">3</span><span class="t" data-how-i18n="l3">{HOW_LOCALES.en.l3}</span><span class="badge start" data-how-i18n="start">{HOW_LOCALES.en.start}</span></div>
+                    <div class="node todo"><span class="dot">4</span><span class="t" data-how-i18n="l4">{HOW_LOCALES.en.l4}</span></div>
                   </div>
                 </div>
                 <div class="unit" style="--uc:#d9622b;--ud:#b04c1d">
                   <div class="unit-head">
-                    <small><i></i>Unit 3</small>
+                    <small><i></i><span data-how-i18n="unit3Label">{HOW_LOCALES.en.unit3Label}</span></small>
                     <span class="badge" data-variant="secondary">0/5</span>
-                    <div class="h">Applying it to real study</div>
+                    <div class="h" data-how-i18n="u3Title">{HOW_LOCALES.en.u3Title}</div>
                   </div>
                 </div>
               </div>
               <div class="bnav">
-                <span class="bnav-tab is-active"><span class="bnav-ic"><P name="learn" size={17} /></span><span>Learn</span></span>
-                <span class="bnav-tab"><span class="bnav-ic"><P name="review" size={17} /><span class="bnav-badge">2</span></span><span>Review Quiz</span></span>
-                <span class="bnav-tab"><span class="bnav-ic"><P name="cards" size={17} /><span class="bnav-badge">4</span></span><span>Flashcards</span></span>
-                <span class="bnav-tab"><span class="bnav-ic"><P name="playground" size={17} /></span><span>Playground</span></span>
+                <span class="bnav-tab is-active"><span class="bnav-ic"><P name="learn" size={17} /></span><span data-how-i18n="navLearn">{HOW_LOCALES.en.navLearn}</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="review" size={17} /><span class="bnav-badge">2</span></span><span data-how-i18n="navReview">{HOW_LOCALES.en.navReview}</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="cards" size={17} /><span class="bnav-badge">4</span></span><span data-how-i18n="navFlashcards">{HOW_LOCALES.en.navFlashcards}</span></span>
+                <span class="bnav-tab"><span class="bnav-ic"><P name="playground" size={17} /></span><span data-how-i18n="navPlayground">{HOW_LOCALES.en.navPlayground}</span></span>
               </div>
             </BrowserWindow>
           </div>
+          <script type="application/json" data-how-locales set:html={JSON.stringify(HOW_LOCALES)} />
         </div>
       </div>
     </div>
@@ -366,7 +429,7 @@ const steps = [
     backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
   }
   .how-browser-layer .logo { flex: 1; min-width: 0; font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .how-browser-layer .logo span { color: var(--muted-foreground); }
+  .how-browser-layer .logo .logo-sub { color: var(--muted-foreground); }
   .how-browser-layer .scroll { position: absolute; left: 16px; right: 16px; top: 48px; bottom: 56px; overflow: hidden; }
   .how-browser-layer .unit { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
   .how-browser-layer .unit-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; padding: 14px 16px 10px; }
@@ -424,7 +487,7 @@ const steps = [
     .how-rail-wrap { display: none; }
     .how-sticky { position: static; }
     .how-mobile-controls { display: block; }
-    .how-well { height: 560px; }
+    .how-well { height: 576px; }
     .how-agent-layer { padding: 16px; }
     .ag-body { padding: 12px; gap: 10px; }
     .ag-tools li { padding: 6px 10px; font-size: 12px; }
@@ -433,12 +496,16 @@ const steps = [
     .how-browser-layer :global(.how-bw) { left: 16px; right: 16px; top: 16px; height: calc(100% - 32px); }
   }
   @media (max-width: 480px) {
-    .how-well { height: 610px; }
+    .how-well { height: 636px; }
+    .ag-scope { gap: 6px; }
+    .ag-scope-chip { padding: 3px 7px; font-size: 11.5px; }
     .ag-file-chip { flex-wrap: wrap; gap: 6px; }
-    .how-browser-layer .topbar { padding: 0 10px; gap: 5px; }
-    .how-browser-layer .logo { font-size: 12.5px; letter-spacing: -0.015em; }
-    .how-browser-layer .logo span { display: none; }
-    .how-browser-layer .topbar .btn[data-size='sm'] { height: 26px; min-height: 26px; padding: 0 7px; font-size: 11.5px; }
+    .how-browser-layer .topbar { padding: 0 8px; gap: 4px; }
+    .how-browser-layer .logo { font-size: 12px; letter-spacing: -0.015em; }
+    .how-browser-layer .logo .logo-sub { display: none; }
+    .how-browser-layer .lang-btn .lang-ico,
+    .how-browser-layer .theme-label { display: none; }
+    .how-browser-layer .topbar .btn[data-size='sm'] { height: 26px; min-height: 26px; min-width: 0; padding: 0 6px; font-size: 11px; }
   }
   @media (max-width: 420px) {
     .how-pill { font-size: 11.5px; padding: 6px 4px; }
@@ -528,6 +595,28 @@ const steps = [
         setStep(i, true)
       })
     })
+
+    const langBtn = track.querySelector<HTMLButtonElement>('[data-how-lang]')
+    const langCodeEl = track.querySelector<HTMLElement>('[data-how-lang-code]')
+    const localesRaw = track.querySelector<HTMLScriptElement>('[data-how-locales]')?.textContent
+    const howLocales = localesRaw ? (JSON.parse(localesRaw) as Record<'en' | 'id', Record<string, string>>) : null
+    if (langBtn && howLocales) {
+      let howLocale: 'en' | 'id' = 'en'
+      langBtn.addEventListener('click', () => {
+        howLocale = howLocale === 'en' ? 'id' : 'en'
+        const pack = howLocales[howLocale]
+        if (!pack) return
+        langBtn.dataset.locale = howLocale
+        langBtn.setAttribute('aria-label', pack.langSwitchAria)
+        if (langCodeEl) langCodeEl.textContent = pack.code
+        track.querySelectorAll<HTMLElement>('[data-how-i18n]').forEach((el) => {
+          const key = el.dataset.howI18n
+          if (key && key in pack) el.textContent = pack[key]
+        })
+        if (announce) announce.textContent = pack.langSwitched
+        say(pack.langSwitched)
+      })
+    }
 
     updateFromScroll()
   }
