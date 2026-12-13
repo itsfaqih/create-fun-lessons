@@ -1,3 +1,5 @@
+import { kubaiSvg } from './kubai'
+
 export type TourMode = 'playing' | 'paused' | 'manual'
 
 export type TourState =
@@ -43,10 +45,8 @@ export interface VizTourHandle {
   readonly destroy: () => void
 }
 
-const PLAY_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>'
-const PAUSE_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+const PLAY_ICON = kubaiSvg('play', 16)
+const PAUSE_ICON = kubaiSvg('pause', 16)
 
 const wrapIndex = (index: number, total: number): number => ((index % total) + total) % total
 

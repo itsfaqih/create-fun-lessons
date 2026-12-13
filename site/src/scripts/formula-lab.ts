@@ -1,4 +1,5 @@
 import { announce, bindRepeat, isComposing } from './ui-sdk'
+import { kubaiSvg } from './kubai'
 
 export interface FormulaState {
   sessions: number
@@ -12,12 +13,9 @@ export type FormulaVerdict =
   | { readonly kind: 'no'; readonly title: string; readonly detail: string; readonly showStepsBtn: boolean }
   | { readonly kind: 'info'; readonly expected: number; readonly steps: readonly string[] }
 
-const OK_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M7 12.5 10.5 16 17 9"/></svg>'
-const NO_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity=".18"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>'
-const INFO_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+const OK_ICON = kubaiSvg('circle-check', 16)
+const NO_ICON = kubaiSvg('circle-x', 16)
+const INFO_ICON = kubaiSvg('info', 16)
 
 const SESSIONS_MIN = 2
 const SESSIONS_MAX = 6
