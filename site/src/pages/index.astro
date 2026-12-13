@@ -14,7 +14,7 @@ const heroEn = HERO_LOCALES.en
 ---
 <Base
   title="Turn any topic into a course | create-fun-lessons"
-  description="Turn any book, PDF, codebase, or topic into one offline HTML course with quizzes, diagrams, and playgrounds."
+  description="Turn a book, PDF, or topic into an offline course with quizzes and interactive diagrams."
 >
   <Nav />
 
@@ -25,10 +25,10 @@ const heroEn = HERO_LOCALES.en
         <div class="pg-hero-copy">
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
-            Give your AI agent a book, PDF, codebase, or topic. Get one offline HTML course with quizzes, diagrams, and playgrounds.
+            Give your AI agent a book, a PDF, or any topic. It writes one offline course with quizzes and interactive diagrams.
           </p>
           <p class="pg-meta pg-in" style="--i:1">
-            <span>1 HTML file</span><span>Works offline</span><span>Multi-language</span><span>No account</span><span>Open source</span>
+            <span>Single file</span><span>Works offline</span><span>Multi-language</span><span>No account</span><span>Open source</span>
           </p>
           <div class="pg-get pg-in" style="--i:2">
             <Install copyLabel="Copy hero install command" />
@@ -227,19 +227,19 @@ const heroEn = HERO_LOCALES.en
     <section id="cards" class="wrap pg-wb-section">
       <div class="section-head">
         <h2>Short cards that explain every answer</h2>
-        <p class="lede">Try each format below. Works for prose, math, and code.</p>
+        <p class="lede">Try each format below. Works for any subject.</p>
       </div>
 
       <ui-tabs class="pg-wb" id="pg-workbench" default-value="mcq" orientation="vertical">
         <ui-tabs-list class="pg-wb-rail" aria-label="Card formats" data-wb-tablist>
           {[
-            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Misses return at the end.' },
-            { id: 'order', name: 'Order', sub: 'Put steps in sequence.' },
-            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill blanks from a bank with decoys.' },
-            { id: 'type', name: 'Typed answer', sub: 'Recall a term, formula, or command.' },
-            { id: 'visual', name: 'Interactive visuals', sub: 'Guided tours, controls, and draggable graphs.' },
-            { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards spaced across 1 to 30 days.' },
-            { id: 'playground', name: 'Playground', sub: 'Math, logic, formula, and custom labs.' },
+            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Misses come back later.' },
+            { id: 'order', name: 'Order', sub: 'Put steps in the right order.' },
+            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill the blanks from a bank with extra choices.' },
+            { id: 'type', name: 'Typed answer', sub: 'Type a key term, formula, or command.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Step through guided diagrams and try the controls.' },
+            { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards timed across 1 to 30 days.' },
+            { id: 'playground', name: 'Playground', sub: 'Practice math, logic, and formulas with instant checks.' },
           ].map((t, i) => (
             <ui-tabs-tab value={t.id}>
               <button
@@ -257,7 +257,7 @@ const heroEn = HERO_LOCALES.en
           ))}
         </ui-tabs-list>
 
-        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one answer. Misses return at the end.</p>
+        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one answer. Misses come back later.</p>
 
         <div class="pg-wb-stage well">
           <ui-tabs-panel as-child keep-mounted value="mcq">
@@ -300,7 +300,7 @@ const heroEn = HERO_LOCALES.en
           <ui-tabs-panel as-child keep-mounted value="order">
             <div class="cfl pg-wb-card" id="wb-panel-order" aria-labelledby="wb-tab-order" data-wb-panel="order" hidden>
               <div class="kicker">Put in order</div>
-              <div class="q">Arrange the steps of a spaced-repetition study loop</div>
+              <div class="q">Put the memory loop in the right order</div>
               <cfl-order-slots class="pg-slots is-empty" data-order-slots>
                 <p class="slots-empty" data-order-empty>Pick steps below.</p>
               </cfl-order-slots>
@@ -351,7 +351,7 @@ const heroEn = HERO_LOCALES.en
                     </label>
                     <button type="button" class="btn" data-size="sm" data-wb-type-check>Check</button>
                   </div>
-                  <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">Accepts alternate wordings and ignores extra spaces.</p>
+                  <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">Alternate wordings and extra spaces still count.</p>
                 </div>
               </ui-tabs>
             </div>
@@ -417,7 +417,7 @@ const heroEn = HERO_LOCALES.en
 
           <ui-tabs-panel as-child keep-mounted value="flashcards">
           <div class="cfl pg-wb-card" id="wb-panel-flashcards" aria-labelledby="wb-tab-flashcards" data-wb-panel="flashcards" hidden>
-            <div class="kicker">Spaced-repetition deck</div>
+            <div class="kicker">Flashcard deck</div>
             <ui-toggle data-fc-toggle>
               <div class="fc-card" tabindex="0" role="button" aria-label="Flip flashcard" aria-pressed="false" data-fc-card>
               <div class="fc-inner">

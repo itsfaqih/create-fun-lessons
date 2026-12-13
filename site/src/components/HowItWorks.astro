@@ -56,32 +56,32 @@ const steps = [
     num: '1',
     short: 'Ask',
     title: 'Ask your AI agent',
-    body: 'Share a book, PDF, codebase, or topic. Pick level, depth, and languages.',
+    body: 'Share a book, PDF, topic, or code. Pick your level and language.',
   },
   {
     num: '2',
     short: 'Map',
-    title: 'Map and build',
-    body: 'The agent maps <code>syllabus.md</code>, writes short lessons, and checks every locale.',
+    title: 'Plan and write',
+    body: 'The agent outlines every chapter, writes short lessons, and checks each language.',
   },
   {
     num: '3',
     short: 'Receive',
-    title: 'Get one HTML file',
-    body: 'Once <code>selfcheck</code> passes, you get one file with every lesson and diagram.',
+    title: 'Get your course',
+    body: 'Once every check passes, you get one page with all lessons and diagrams.',
   },
   {
     num: '4',
     short: 'Open',
     title: 'Open it in your browser',
-    body: 'Open it on desktop or phone. Runs offline with no account.',
+    body: 'Open it on desktop or phone. Everything runs offline with no account.',
   },
 ] as const
 ---
 <section id="how" class="wrap how-sec">
   <div class="section-head">
-    <h2>One prompt to a full course</h2>
-    <p class="lede">Ask your AI agent. Open the HTML file.</p>
+    <h2>How a prompt becomes a course</h2>
+    <p class="lede">Ask your AI agent. Open your course.</p>
   </div>
 
   <div class="how-track" id="how-scrolly" data-step="0">
@@ -162,10 +162,10 @@ const steps = [
 
                   <!-- Beat 2: Tool steps -->
                   <ul class="ag-tools" data-ag-tools>
-                    <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Mapped 4 areas in <code>syllabus.md</code></span></li>
+                    <li style="--d:0"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Outlined 4 topics in the syllabus</span></li>
                     <li style="--d:1"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Read sources and wrote 12 lessons</span></li>
-                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>lessons.mjs build</code> printed OK for 54 cards, 2 locales</span></li>
-                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt"><code>selfcheck</code> passed at 400px in EN and ID</span></li>
+                    <li style="--d:2"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Checked 54 cards across EN and ID</span></li>
+                    <li style="--d:3"><span class="ag-ok"><P name="check" size={13} /></span><span class="ag-tool-txt">Tested phone layout in EN and ID</span></li>
                   </ul>
 
                   <!-- Beat 3: Delivered file path -->

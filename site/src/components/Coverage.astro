@@ -5,13 +5,13 @@ import CoverageDemo from './CoverageDemo.astro'
   <div class="split">
     <div class="side">
       <div class="section-head">
-        <h2>The build fails on missing chapters</h2>
-        <p class="lede">AI summaries skip hard chapters. Every row in <code>syllabus.md</code> needs a lesson or a skip reason to build.</p>
+        <h2>No skipped chapters</h2>
+        <p class="lede">AI summaries skip the hard parts. Every chapter gets a lesson, or a note saying why the course skipped it.</p>
       </div>
       <ul class="facts">
-        <li><b>Every row mapped</b><span>Each Lessons cell lists real lesson IDs or a <code>skip:</code> reason.</span></li>
-        <li><b>Cards, terms, and locales checked</b><span>Verifies answers, hints, lesson-order terms, and matching structure per language.</span></li>
-        <li><b>400px headless check</b><span><code>selfcheck</code> tests every locale, diagram, and playground for errors and overflow.</span></li>
+        <li><b>Every chapter listed</b><span>The syllabus pairs each chapter with its lessons, or marks it skipped with a reason.</span></li>
+        <li><b>Answers and languages checked</b><span>The check tests every answer, hint, glossary term, and translation.</span></li>
+        <li><b>Tested on phone screens</b><span>The check opens the course on a phone screen to catch broken layouts.</span></li>
       </ul>
     </div>
     <CoverageDemo />
