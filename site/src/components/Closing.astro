@@ -3,10 +3,10 @@ import Install from './Install.astro'
 import Icon from './Icon.astro'
 const repo = 'https://github.com/itsfaqih/create-fun-lessons'
 const prompts = [
-  { id: 'codebase', label: 'Codebase', text: 'Make me a course on this codebase so I know where features live and how requests flow.' },
-  { id: 'book', label: 'Book / PDF', text: 'Turn this PDF textbook into a course covering every chapter with practice drills.' },
+  { id: 'codebase', label: 'Codebase', text: 'Make me a course on this codebase so I know where features live.' },
+  { id: 'book', label: 'Book / PDF', text: 'Turn this PDF textbook into a course covering every chapter.' },
   { id: 'field', label: 'New field', text: 'Make me a course on behavioral economics so I can spot everyday biases.' },
-  { id: 'bilingual', label: 'Multilingual', text: 'Make me a bilingual English and Indonesian course on distributed systems with interactive diagrams.' },
+  { id: 'bilingual', label: 'Multilingual', text: 'Make me a bilingual English and Indonesian course on distributed systems.' },
 ] as const
 const navLinks = [
   { href: '#how', label: 'How it works' },
@@ -17,8 +17,8 @@ const navLinks = [
 ---
 <section class="wrap cta">
   <div class="cta-box">
-    <h2>Finish the next thing you want to learn</h2>
-    <p class="lede">Install the free skill in one command, open your AI agent, and ask for your first course.</p>
+    <h2>Finish what you start learning</h2>
+    <p class="lede">Install the free skill, open your agent, and ask.</p>
     <Install copyLabel="Copy closing install command" />
     <ui-tabs class="closing-prompts" default-value={prompts[0].id} data-closing-tabs>
       <ui-tabs-list class="closing-tabs" aria-label="Example prompts by source" data-closing-tablist>

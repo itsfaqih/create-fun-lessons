@@ -5,13 +5,13 @@ import CoverageDemo from './CoverageDemo.astro'
   <div class="split">
     <div class="side">
       <div class="section-head">
-        <h2>The check fails until the course covers the whole subject</h2>
-        <p class="lede">AI summaries skip the hard chapters. Before writing a lesson, the agent maps every part of your topic or source material in <code>syllabus.md</code>. The build fails until every row has a lesson or a reason to skip it.</p>
+        <h2>The build fails on missing chapters</h2>
+        <p class="lede">AI summaries skip hard chapters. Every row in <code>syllabus.md</code> needs a lesson or a skip reason to build.</p>
       </div>
       <ul class="facts">
-        <li><b>Every row maps to a lesson</b><span>Each Lessons cell lists real lesson IDs, or reads <code>skip:</code> with a reason.</span></li>
-        <li><b>Every card, term, and locale stays in sync</b><span>The build verifies every answer, explanation, and hint, checks lesson-order glossary teaching, and enforces matching card and playground structure across every locale.</span></li>
-        <li><b>The page passes a headless browser check</b><span><code>selfcheck</code> opens the built HTML at 400px in every locale, exercises every diagram and playground, and fails on runtime errors, layout overflows, or uninterpolated text.</span></li>
+        <li><b>Every row mapped</b><span>Each Lessons cell lists real lesson IDs or a <code>skip:</code> reason.</span></li>
+        <li><b>Cards, terms, and locales checked</b><span>Verifies answers, hints, lesson-order terms, and matching structure per language.</span></li>
+        <li><b>400px headless check</b><span><code>selfcheck</code> tests every locale, diagram, and playground for errors and overflow.</span></li>
       </ul>
     </div>
     <CoverageDemo />

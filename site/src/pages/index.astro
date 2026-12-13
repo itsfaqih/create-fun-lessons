@@ -14,7 +14,7 @@ const heroEn = HERO_LOCALES.en
 ---
 <Base
   title="Turn any topic into a course | create-fun-lessons"
-  description="Build a single offline HTML course from your books, PDFs, or codebase with quizzes, diagrams, playgrounds, and flashcards."
+  description="Turn any book, PDF, codebase, or topic into one offline HTML course with quizzes, diagrams, and playgrounds."
 >
   <Nav />
 
@@ -25,7 +25,7 @@ const heroEn = HERO_LOCALES.en
         <div class="pg-hero-copy">
           <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
           <p class="lede pg-in" style="--i:1">
-            Give your AI agent a book, a PDF, a codebase, or a topic. It builds one offline HTML file with quizzes, guided diagrams, playgrounds, multi-language support, and a check that blocks missing chapters.
+            Give your AI agent a book, PDF, codebase, or topic. Get one offline HTML course with quizzes, diagrams, and playgrounds.
           </p>
           <p class="pg-meta pg-in" style="--i:1">
             <span>1 HTML file</span><span>Works offline</span><span>Multi-language</span><span>No account</span><span>Open source</span>
@@ -33,7 +33,7 @@ const heroEn = HERO_LOCALES.en
           <div class="pg-get pg-in" style="--i:2">
             <Install copyLabel="Copy hero install command" />
             <div class="pg-prompt-wrap">
-              <span class="pg-then-lbl">Install once, then ask your agent:</span>
+              <span class="pg-then-lbl">Install once, then ask:</span>
               <div class="pg-prompt-chip">
                 <q data-hero-prompt>Make me a course on behavioral economics so I can spot everyday biases.</q>
                 <button type="button" class="pg-prompt-copy" data-copy-prompt="Make me a course on behavioral economics so I can spot everyday biases." aria-label="Copy example prompt">
@@ -227,19 +227,19 @@ const heroEn = HERO_LOCALES.en
     <section id="cards" class="wrap pg-wb-section">
       <div class="section-head">
         <h2>Short cards that explain every answer</h2>
-        <p class="lede">Try each format to see how cards check answers and explain mistakes. Every format works for prose, math, and code.</p>
+        <p class="lede">Try each format below. Works for prose, math, and code.</p>
       </div>
 
       <ui-tabs class="pg-wb" id="pg-workbench" default-value="mcq" orientation="vertical">
         <ui-tabs-list class="pg-wb-rail" aria-label="Card formats" data-wb-tablist>
           {[
-            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Missed cards come back at the end.' },
-            { id: 'order', name: 'Order', sub: 'Put the steps of a process in order.' },
-            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill several blanks from a word bank that includes wrong choices.' },
-            { id: 'type', name: 'Typed answer', sub: 'Recall a key term, formula, or command.' },
-            { id: 'visual', name: 'Interactive visuals', sub: 'Guided tours, manual controls, and draggable diagrams.' },
-            { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards scheduled across 1, 3, 7, 14, and 30 days.' },
-            { id: 'playground', name: 'Playground', sub: 'Arithmetic, logic, formula, and custom sandboxes with instant checks.' },
+            { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Misses return at the end.' },
+            { id: 'order', name: 'Order', sub: 'Put steps in sequence.' },
+            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill blanks from a bank with decoys.' },
+            { id: 'type', name: 'Typed answer', sub: 'Recall a term, formula, or command.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Guided tours, controls, and draggable graphs.' },
+            { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards spaced across 1 to 30 days.' },
+            { id: 'playground', name: 'Playground', sub: 'Math, logic, formula, and custom labs.' },
           ].map((t, i) => (
             <ui-tabs-tab value={t.id}>
               <button
@@ -257,7 +257,7 @@ const heroEn = HERO_LOCALES.en
           ))}
         </ui-tabs-list>
 
-        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one answer. Missed cards come back at the end.</p>
+        <p class="pg-wb-mobile-sub" data-wb-mobile-sub>Pick one answer. Misses return at the end.</p>
 
         <div class="pg-wb-stage well">
           <ui-tabs-panel as-child keep-mounted value="mcq">
@@ -286,13 +286,13 @@ const heroEn = HERO_LOCALES.en
                           </button>
                         </ui-popover-close>
                       </div>
-                      <span>Pulling an answer from memory instead of re-reading. Every course includes a searchable glossary and inline definitions.</span>
+                      <span>Pulling an answer from memory instead of re-reading. Every course includes a searchable glossary.</span>
                     </div>
                   </ui-popover-content>
                 </ui-popover>
               </div>
               <p class="pg-wb-msg" data-wb-mcq-msg role="status" aria-live="polite">
-                Pick an option to check your answer.
+                Pick an option.
               </p>
             </div>
           </ui-tabs-panel>
@@ -302,7 +302,7 @@ const heroEn = HERO_LOCALES.en
               <div class="kicker">Put in order</div>
               <div class="q">Arrange the steps of a spaced-repetition study loop</div>
               <cfl-order-slots class="pg-slots is-empty" data-order-slots>
-                <p class="slots-empty" data-order-empty>Pick steps below to put them in order.</p>
+                <p class="slots-empty" data-order-empty>Pick steps below.</p>
               </cfl-order-slots>
               <div class="pg-order-bank" data-order-bank>
                 <button type="button" class="pg-ochip" data-chip="Review again before forgetting"><span class="tx">Review again before forgetting</span></button>
@@ -327,7 +327,7 @@ const heroEn = HERO_LOCALES.en
                 <button type="button" class="pg-chip" data-bchip="increases">increases</button>
                 <button type="button" class="pg-chip" data-bchip="freezes">freezes</button>
               </div>
-              <p class="pg-wb-msg" data-blanks-msg role="status" aria-live="polite"><span>Pick two words below to fill the blanks. </span><button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
+              <p class="pg-wb-msg" data-blanks-msg role="status" aria-live="polite"><span>Fill both blanks. </span><button type="button" class="pg-link-btn" data-blanks-reset>Reset</button></p>
             </div>
           </ui-tabs-panel>
 
@@ -351,7 +351,7 @@ const heroEn = HERO_LOCALES.en
                     </label>
                     <button type="button" class="btn" data-size="sm" data-wb-type-check>Check</button>
                   </div>
-                  <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">The checker accepts alternate wordings and ignores extra spaces.</p>
+                  <p class="pg-wb-msg" data-wb-type-msg role="status" aria-live="polite">Accepts alternate wordings and ignores extra spaces.</p>
                 </div>
               </ui-tabs>
             </div>
@@ -409,7 +409,7 @@ const heroEn = HERO_LOCALES.en
                     </button>
                   </div>
                 </div>
-                <p class="viz-tour-body" data-study-note role="status" aria-live="polite">Short reviews on Day 1 and Day 7 hold recall high on Day 30.</p>
+                <p class="viz-tour-body" data-study-note role="status" aria-live="polite">Day 1 and Day 7 checks hold recall high on Day 30.</p>
               </div>
             </ui-tabs>
           </div>
@@ -454,7 +454,7 @@ const heroEn = HERO_LOCALES.en
               <button type="button" class="btn fc-again" data-variant="outline" data-fc-rate="again">Again <small>Re-queue today</small></button>
               <button type="button" class="btn fc-good" data-fc-rate="good">Got it <small data-fc-next>Next in 7 days</small></button>
             </div>
-            <p class="pg-wb-msg" data-fc-msg role="status" aria-live="polite">Flip the card, then rate how well you knew it using keys 1 or 2.</p>
+            <p class="pg-wb-msg" data-fc-msg role="status" aria-live="polite">Flip, then rate with 1 or 2.</p>
           </div>
           </ui-tabs-panel>
 
@@ -570,7 +570,7 @@ const heroEn = HERO_LOCALES.en
                   </div>
                 </div>
                 <div class="pg-qbox">
-                  Study <span class="pg-param" data-fl-param="sessions">4</span> sessions of <span class="pg-param" data-fl-param="mins">15</span> min (<span class="pg-param" data-fl-param="base">60</span> min base), plus <span class="pg-param" data-fl-param="bonus">0</span> min review. What is the weekly total?
+                  Study <span class="pg-param" data-fl-param="sessions">4</span> sessions of <span class="pg-param" data-fl-param="mins">15</span> min (<span class="pg-param" data-fl-param="base">60</span> min base), plus <span class="pg-param" data-fl-param="bonus">0</span> min review. Find the weekly total.
                 </div>
                 <div class="viz-ctrls pg-fl-ctrls" data-cols="2">
                   <div class="viz-ctrl">
@@ -1793,19 +1793,19 @@ const heroEn = HERO_LOCALES.en
         steps: [
           {
             title: 'Spaced review',
-            body: 'Short reviews on Day 1 and Day 7 hold recall high on Day 30.',
+            body: 'Day 1 and Day 7 checks hold recall high on Day 30.',
             state: 'spaced',
             focusSelectors: ['[data-study-d7]'],
           },
           {
             title: 'Day 30 recall',
-            body: 'Each spaced check resets forgetting, so Day 30 stays sharp without extra hours.',
+            body: 'Each spaced check resets forgetting before it fades.',
             state: 'spaced',
             focusSelectors: ['[data-study-box]'],
           },
           {
             title: 'Cramming fades',
-            body: 'Cramming holds on Day 1, then fades before Day 30.',
+            body: 'Cramming holds on Day 1, then drops before Day 30.',
             state: 'cram',
             focusSelectors: ['[data-curve-cram]'],
           },
@@ -1814,8 +1814,8 @@ const heroEn = HERO_LOCALES.en
         manualCopy: () => ({
           body:
             currentStudyMode === 'cram'
-              ? 'Cramming holds on Day 1, then fades before Day 30. Drag boxes or resume the tour.'
-              : 'Short reviews on Day 1 and Day 7 hold recall high on Day 30. Drag boxes or resume the tour.',
+              ? 'Cramming fades before Day 30. Drag boxes or resume the tour.'
+              : 'Spaced checks hold Day 30 recall. Drag boxes or resume the tour.',
         }),
       })
     }

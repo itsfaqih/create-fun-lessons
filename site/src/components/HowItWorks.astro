@@ -55,33 +55,33 @@ const steps = [
   {
     num: '1',
     short: 'Ask',
-    title: 'Open your AI agent and ask',
-    body: 'Give any AI agent a book, a PDF, a codebase, or a topic. Pick Beginner, Intermediate, or Master, and set how deep to go.',
+    title: 'Ask your AI agent',
+    body: 'Share a book, PDF, codebase, or topic. Pick level, depth, and languages.',
   },
   {
     num: '2',
     short: 'Map',
-    title: 'Watch the agent map and build',
-    body: 'The agent lists every topic in <code>syllabus.md</code>, reads your sources, and writes lessons of 3 to 6 cards until the build prints OK.',
+    title: 'Map and build',
+    body: 'The agent maps <code>syllabus.md</code>, writes short lessons, and checks every locale.',
   },
   {
     num: '3',
     short: 'Receive',
-    title: 'Get the path to your course',
-    body: 'Once the self-check passes, the agent sends you the path to one HTML file with every lesson, quiz, and diagram inside.',
+    title: 'Get one HTML file',
+    body: 'Once <code>selfcheck</code> passes, you get one file with every lesson and diagram.',
   },
   {
     num: '4',
     short: 'Open',
     title: 'Open it in your browser',
-    body: 'Open the file on your laptop or phone. Everything runs locally in your browser, with no account or server.',
+    body: 'Open it on desktop or phone. Runs offline with no account.',
   },
 ] as const
 ---
 <section id="how" class="wrap how-sec">
   <div class="section-head">
-    <h2>How one prompt turns any subject into a course</h2>
-    <p class="lede">Start with one prompt in your AI agent. Open the finished HTML file in your browser.</p>
+    <h2>One prompt to a full course</h2>
+    <p class="lede">Ask your AI agent. Open the HTML file.</p>
   </div>
 
   <div class="how-track" id="how-scrolly" data-step="0">
@@ -170,7 +170,7 @@ const steps = [
 
                   <!-- Beat 3: Delivered file path -->
                   <div class="ag-deliver" data-ag-deliver>
-                    <p>Your course has 3 units, 12 lessons, and 54 cards. Open this file in your browser:</p>
+                    <p>3 units, 12 lessons, 54 cards. Ready to open:</p>
                     <div class="ag-file-chip">
                       <span class="ag-file-path">how-memory-works/index.html</span>
                       <span class="ag-open-pill">Open in browser</span>
