@@ -1,4 +1,15 @@
 /* Shared @ui-sdk/web part styling aligned with global.css and product.css tokens. */
+@property --drag-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drag-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 :where(ui-tooltip, ui-tooltip-trigger, ui-popover, ui-popover-trigger, ui-popover-close, ui-tabs-tab, ui-toggle, ui-toolbar-button, ui-radio[as-child], ui-input) {
   display: contents;
 }
@@ -15,7 +26,19 @@
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
-  transition: opacity 140ms var(--ease);
+  transform-origin: var(--transform-origin, center);
+}
+[data-slot="tooltip-content"][data-open] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+[data-slot="tooltip-content"][data-starting-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+[data-slot="tooltip-content"][data-instant] {
+  transition-duration: 0ms;
 }
 [data-slot="tooltip-content"][hidden] {
   display: none;
@@ -37,7 +60,8 @@ cfl-order-slots {
 cfl-order-item {
   position: relative;
   user-select: none;
-  touch-action: manipulation;
+  touch-action: none;
+  cursor: grab;
 }
 
 cfl-order-item[data-moving] {
@@ -48,19 +72,20 @@ cfl-order-item[data-moving] {
 
 cfl-order-item[data-dragging] {
   z-index: 6;
+  cursor: grabbing;
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 20%, transparent), 0 10px 24px rgb(0 0 0 / 18%);
   transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) scale(1.01);
   transition: none;
 }
-
-cfl-order-item .grab {
-  color: var(--muted-foreground);
-  display: grid;
-  place-items: center;
-  flex: none;
-  margin-left: -2px;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) cfl-order-item[data-dragging] {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 24%), 0 12px 28px rgb(0 0 0 / 48%);
+  }
+}
+:root[data-theme='dark'] cfl-order-item[data-dragging] {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 24%), 0 12px 28px rgb(0 0 0 / 48%);
 }
 
 cfl-order-item:focus-visible,
@@ -72,7 +97,12 @@ cfl-order-item:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="tooltip-content"],
+  [data-slot="tooltip-content"][data-open] {
+    transition: opacity 120ms ease !important;
+  }
+  [data-slot="tooltip-content"][data-starting-style] {
+    transform: none;
+  }
   cfl-order-item {
     transition: none !important;
   }

@@ -109,9 +109,12 @@ export function mountFormulaLab(root: HTMLElement): void {
   const bumpParam = (el: HTMLElement | null, next: string) => {
     if (!el || el.textContent === next) return
     el.textContent = next
-    el.classList.remove('is-bump')
-    void el.offsetWidth
-    el.classList.add('is-bump')
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return
+    el.getAnimations().forEach((a) => a.cancel())
+    el.animate([{ transform: 'translateY(-2px)' }, { transform: 'none' }], {
+      duration: 160,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    })
   }
 
   const renderVerdict = () => {

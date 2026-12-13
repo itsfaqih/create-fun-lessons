@@ -23,8 +23,8 @@ const cut = command.lastIndexOf(' ') + 1
   .install {
     display: flex; align-items: center; gap: 8px; max-width: 100%;
     background: var(--code-bg); color: var(--code-ink);
-    border-radius: 12px; padding: 8px 8px 8px 16px;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 8px 20px rgb(0 0 0 / 28%);
+    border-radius: 14px; padding: 6px 6px 6px 14px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 8px 20px rgb(0 0 0 / 12%);
   }
   code { flex: 1; min-width: 0; background: none; border: 0; border-radius: 0; font-size: 15px; line-height: 1.4; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 0; }
   code::-webkit-scrollbar { display: none; }
@@ -33,17 +33,21 @@ const cut = command.lastIndexOf(' ') + 1
   .copy {
     flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px;
     border: 0; cursor: pointer; color: var(--code-ink); background: rgb(255 255 255 / 10%);
-    transition: background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
+    transition: background-color var(--duration-quick) ease, transform 140ms var(--ease-out);
   }
-  .copy:active { transform: scale(0.98); }
+  .copy:active { transform: scale(0.96); }
   @media (hover: hover) and (pointer: fine) {
     .copy:hover { background: rgb(255 255 255 / 18%); }
   }
-  .copy > .ico { grid-area: 1 / 1; transition: opacity var(--duration-quick) var(--ease), transform 200ms var(--ease); }
-  .ico-done { opacity: 0; transform: scale(0.6); color: #7ee2a8; }
+  .copy > .ico { grid-area: 1 / 1; transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), filter 160ms var(--ease-out); }
+  .ico-done { opacity: 0; transform: scale(0.9); filter: blur(2px); color: #7ee2a8; }
   .copy[data-done] { background: rgb(126 226 168 / 16%); }
-  .copy[data-done] .ico-copy { opacity: 0; transform: scale(0.6); }
-  .copy[data-done] .ico-done { opacity: 1; transform: none; }
+  .copy[data-done] .ico-copy { opacity: 0; transform: scale(0.9); filter: blur(2px); }
+  .copy[data-done] .ico-done { opacity: 1; transform: none; filter: blur(0px); }
+  @media (prefers-reduced-motion: reduce) {
+    .copy > .ico { transition: opacity 120ms ease; }
+    .ico-done, .copy[data-done] .ico-copy { transform: none; filter: none; }
+  }
   @media (max-width: 420px) { .install { padding-left: 14px; } code { font-size: 13.5px; white-space: normal; } .prompt { display: none; } }
 </style>
 

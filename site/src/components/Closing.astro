@@ -39,9 +39,11 @@ const navLinks = [
       <div class="closing-panel" id="closing-prompt-panel" role="tabpanel" aria-labelledby={`closing-tab-${prompts[0].id}`}>
         <q data-closing-prompt>{prompts[0].text}</q>
         <button type="button" class="closing-copy" data-closing-copy aria-label="Copy example prompt">
-          <span class="ico-c"><Icon name="copy" size={14} /></span>
-          <span class="ico-d"><Icon name="check" size={14} /></span>
-          <span>Copy</span>
+          <span class="ico-stack" aria-hidden="true">
+            <span class="ico-c"><Icon name="copy" size={14} /></span>
+            <span class="ico-d"><Icon name="check" size={14} /></span>
+          </span>
+          <span class="copy-lbl" data-closing-copy-lbl>Copy</span>
         </button>
       </div>
       <span class="sr-only" role="status" aria-live="polite" data-closing-status></span>
@@ -79,25 +81,35 @@ const navLinks = [
   @media (pointer: coarse) { .closing-tab { min-height: 36px; padding: 0 16px; } }
 
   .closing-panel {
-    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
-    border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
+    display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px;
+    border-radius: 14px; border: 1px solid var(--rule); background: var(--surface);
   }
   .closing-panel q {
     flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2);
     quotes: '"' '"';
   }
   .closing-copy {
-    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 32px; padding: 0 12px; border-radius: 8px;
     border: 1px solid var(--rule); background: var(--well); color: var(--ink);
     font: 500 12.5px/1 var(--sans); cursor: pointer;
-    transition: background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
+    transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out);
   }
-  .closing-copy:active { transform: scale(0.98); }
-  .closing-copy .ico-d { display: none; color: var(--dot-text); }
-  .closing-copy[data-done] .ico-c { display: none; }
-  .closing-copy[data-done] .ico-d { display: inline-flex; }
+  .closing-copy:active { transform: scale(0.97); }
+  .closing-copy .ico-stack { display: grid; place-items: center; }
+  .closing-copy .ico-c, .closing-copy .ico-d {
+    grid-area: 1 / 1; display: inline-flex;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+  }
+  .closing-copy .ico-d { opacity: 0; transform: scale(0.9); filter: blur(2px); color: var(--dot-text); }
+  .closing-copy[data-done] .ico-c { opacity: 0; transform: scale(0.9); filter: blur(2px); }
+  .closing-copy[data-done] .ico-d { opacity: 1; transform: none; filter: blur(0px); }
+  .closing-copy .copy-lbl { min-width: 44px; text-align: left; }
   .closing-copy[data-done] { border-color: color-mix(in oklab, var(--dot) 45%, var(--rule)); }
+  @media (prefers-reduced-motion: reduce) {
+    .closing-copy .ico-c, .closing-copy .ico-d { transition: opacity 120ms ease; }
+    .closing-copy .ico-d, .closing-copy[data-done] .ico-c { transform: none; filter: none; }
+  }
   @media (hover: hover) and (pointer: fine) { .closing-copy:hover { background: var(--rule); } }
 
   .foot {
@@ -111,9 +123,11 @@ const navLinks = [
   .foot-nav a {
     display: inline-flex; align-items: center; gap: 8px; min-height: 32px;
     color: var(--ink-2); text-decoration: none;
-    transition: color var(--duration-quick) var(--ease);
+    transition: color 150ms ease;
   }
-  .foot-nav a:hover { color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .foot-nav a:hover { color: var(--ink); }
+  }
   @media (pointer: coarse), (max-width: 480px) {
     .foot-nav a { min-height: 36px; }
   }
@@ -149,14 +163,17 @@ const navLinks = [
     })
   }
 
+  const copyLbl = copyBtn?.querySelector<HTMLElement>('[data-closing-copy-lbl]')
   copyBtn?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(currentPrompt) } catch {}
     copyBtn.dataset.done = ''
+    if (copyLbl) copyLbl.textContent = 'Copied'
     if (statusEl) statusEl.textContent = 'Example prompt copied.'
     announce('Example prompt copied.')
     clearTimeout(copyTimer)
     copyTimer = window.setTimeout(() => {
       delete copyBtn.dataset.done
+      if (copyLbl) copyLbl.textContent = 'Copy'
       if (statusEl) statusEl.textContent = ''
     }, 1600)
   })

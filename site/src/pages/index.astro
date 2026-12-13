@@ -22,27 +22,29 @@ const heroEn = HERO_LOCALES.en
     <section class="pg-hero" id="top">
       <div class="wrap pg-hero-grid">
         <div class="pg-hero-copy">
-          <h1 class="pg-in" style="--i:0">Turn any topic into a course you'll finish.</h1>
-          <p class="lede pg-in" style="--i:1">
+          <h1 class="pg-in" style="--d:0ms">Turn any topic into a course you'll finish.</h1>
+          <p class="lede pg-in" style="--d:45ms">
             Give your AI agent a book, a PDF, or any topic. It writes one offline course with quizzes and interactive diagrams.
           </p>
-          <p class="pg-meta pg-in" style="--i:1">
+          <p class="pg-meta pg-in" style="--d:85ms">
             <span><Icon name="file-text" size={13} />Single file</span>
             <span><Icon name="wifi-off" size={13} />Works offline</span>
             <span><Icon name="globe" size={13} />Multi-language</span>
             <span><Icon name="lock-open" size={13} />No account</span>
             <span><Icon name="star" size={13} />Open source</span>
           </p>
-          <div class="pg-get pg-in" style="--i:2">
+          <div class="pg-get pg-in" style="--d:115ms">
             <Install copyLabel="Copy hero install command" />
             <div class="pg-prompt-wrap">
               <span class="pg-then-lbl">Install once, then ask:</span>
               <div class="pg-prompt-chip">
                 <q data-hero-prompt>Make me a course on behavioral economics so I can spot everyday biases.</q>
                 <button type="button" class="pg-prompt-copy" data-copy-prompt="Make me a course on behavioral economics so I can spot everyday biases." aria-label="Copy example prompt">
-                  <span class="ico-c"><Icon name="copy" size={14} /></span>
-                  <span class="ico-d"><Icon name="check" size={14} /></span>
-                  <span>Copy</span>
+                  <span class="ico-stack" aria-hidden="true">
+                    <span class="ico-c"><Icon name="copy" size={14} /></span>
+                    <span class="ico-d"><Icon name="check" size={14} /></span>
+                  </span>
+                  <span class="copy-lbl">Copy</span>
                 </button>
               </div>
               <span class="sr-only" role="status" aria-live="polite" data-prompt-status></span>
@@ -51,7 +53,7 @@ const heroEn = HERO_LOCALES.en
         </div>
 
         <!-- Live playable course player (fixed height, pinned footer -> 0px layout shift) -->
-        <div class="pg-player-shell pg-in" style="--i:1">
+        <div class="pg-player-shell pg-in" style="--d:80ms">
           <div class="pg-player-head">
             <div class="pg-player-dots" aria-hidden="true"><i></i><i></i><i></i></div>
             <span class="pg-player-url">how-memory-works/index.html</span>
@@ -150,7 +152,7 @@ const heroEn = HERO_LOCALES.en
                       <text class="sub" x="10" y="63" data-h3-recall>{heroEn.c3.recallLabel}</text>
                       <text class="sub" x="310" y="63" text-anchor="end" data-h3-goal>{heroEn.c3.goalLabel}</text>
                       <rect class="box soft" x="10" y="69" width="300" height="8" rx="4" />
-                      <rect class="fill" data-ch-bar x="10" y="69" width="144" height="8" rx="4" />
+                      <rect class="fill" data-ch-bar x="10" y="69" width="300" height="8" rx="4" style="transform: scaleX(0.48)" />
                       <line class="pg-goal-tick" x1="265" y1="66" x2="265" y2="80" />
                     </svg>
                   </div>
@@ -648,28 +650,38 @@ const heroEn = HERO_LOCALES.en
   .pg-prompt-wrap { display: grid; gap: 8px; }
   .pg-then-lbl { font-size: 13.5px; color: var(--ink-2); }
   .pg-prompt-chip {
-    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
-    border-radius: 12px; border: 1px solid var(--rule); background: var(--surface);
+    display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px;
+    border-radius: 14px; border: 1px solid var(--rule); background: var(--surface);
   }
   .pg-prompt-chip q { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); quotes: '"' '"'; }
   .pg-prompt-copy {
-    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 32px; padding: 0 12px; border-radius: 8px;
     border: 1px solid var(--rule); background: var(--well); color: var(--ink);
     font: 500 12.5px/1 var(--sans); cursor: pointer;
-    transition: background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
+    transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out);
   }
-  .pg-prompt-copy:active { transform: scale(0.98); }
-  .pg-prompt-copy .ico-d { display: none; color: var(--dot-text); }
-  .pg-prompt-copy[data-done] .ico-c { display: none; }
-  .pg-prompt-copy[data-done] .ico-d { display: inline-flex; }
+  .pg-prompt-copy:active { transform: scale(0.97); }
+  .pg-prompt-copy .ico-stack { display: grid; place-items: center; }
+  .pg-prompt-copy .ico-c, .pg-prompt-copy .ico-d {
+    grid-area: 1 / 1; display: inline-flex;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+  }
+  .pg-prompt-copy .ico-d { opacity: 0; transform: scale(0.9); filter: blur(2px); color: var(--dot-text); }
+  .pg-prompt-copy[data-done] .ico-c { opacity: 0; transform: scale(0.9); filter: blur(2px); }
+  .pg-prompt-copy[data-done] .ico-d { opacity: 1; transform: none; filter: blur(0px); }
+  .pg-prompt-copy .copy-lbl { min-width: 44px; text-align: left; }
   .pg-prompt-copy[data-done] { border-color: color-mix(in oklab, var(--dot) 45%, var(--rule)); }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-prompt-copy .ico-c, .pg-prompt-copy .ico-d { transition: opacity 120ms ease; }
+    .pg-prompt-copy .ico-d, .pg-prompt-copy[data-done] .ico-c { transform: none; filter: none; }
+  }
   @media (hover: hover) and (pointer: fine) {
     .pg-prompt-copy:hover { background: var(--rule); }
   }
 
-  .pg-in { animation: pg-rise var(--duration-slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 65ms); }
-  @keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
+  .pg-in { animation: pg-rise 340ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+  @keyframes pg-rise { from { opacity: 0; transform: translateY(10px); } }
 
   /* Playable hero shell: fixed height -> zero layout shift on any card, hint, or verdict */
   .pg-player-shell {
@@ -703,8 +715,9 @@ const heroEn = HERO_LOCALES.en
   .pg-reset-mini {
     border: 0; background: none; font: 500 12px var(--sans); color: var(--muted-foreground); cursor: pointer;
     min-height: 28px; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 6px;
-    transition: color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease);
+    transition: color 150ms ease, background-color 150ms ease, transform 130ms var(--ease-out);
   }
+  .pg-reset-mini:active { transform: scale(0.96); }
   .pg-reset-mini[hidden] { display: none; }
   @media (hover: hover) and (pointer: fine) { .pg-reset-mini:hover { color: var(--foreground); background: var(--muted); } }
   @media (pointer: coarse), (max-width: 480px) { .pg-reset-mini { min-height: 36px; padding: 6px 12px; } }
@@ -716,10 +729,12 @@ const heroEn = HERO_LOCALES.en
   .pg-cloze-tail { white-space: nowrap; }
 
   .pg-slide { display: none; }
-  .pg-slide.is-active { display: block; animation: pg-card-in 240ms var(--ease); }
+  .pg-slide.is-active { display: block; animation: pg-card-in 180ms var(--ease-out); }
+  :global(:root[data-input='keyboard']) .pg-slide.is-active { animation: none; }
   .pg-slide .q code, .pg-wb-card .q code { font-size: 0.82em; font-weight: 500; }
   .pg-slide .collapse > div { padding-top: 12px; }
-  @keyframes pg-card-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes pg-card-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes pg-fade-in { from { opacity: 0; } }
 
   .pg-opt-btn { width: 100%; text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
   .pg-opt-btn:not(:disabled):active { transform: scale(0.98); }
@@ -736,8 +751,9 @@ const heroEn = HERO_LOCALES.en
     font: 500 12px var(--mono); font-variant-numeric: tabular-nums;
     padding: 2px 8px; border-radius: 6px; background: var(--muted); color: var(--foreground);
   }
-  .pg-viz-play .pg-cell { cursor: pointer; }
-  .pg-viz-play .pg-cell .box { transition: fill var(--duration-quick) var(--ease), stroke var(--duration-quick) var(--ease); }
+  .pg-viz-play .pg-cell { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 130ms var(--ease-out); }
+  .pg-viz-play .pg-cell:active { transform: scale(0.97); }
+  .pg-viz-play .pg-cell .box { transition: fill 150ms ease, stroke 150ms ease; }
   .pg-viz-play .pg-cell:focus-visible { outline: none; }
   .pg-viz-play .pg-cell:focus-visible .box { stroke: var(--primary); stroke-width: 2; }
   .pg-goal-tick { stroke: var(--foreground); stroke-width: 2; stroke-linecap: round; opacity: 0.72; }
@@ -745,8 +761,9 @@ const heroEn = HERO_LOCALES.en
   .pg-player .viz-stepper button {
     border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
     min-width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-    transition: background-color var(--duration-quick) var(--ease), opacity var(--duration-quick) var(--ease);
+    transition: background-color 140ms ease, opacity 140ms ease, transform 130ms var(--ease-out);
   }
+  .pg-player .viz-stepper button:not(:disabled):active { transform: scale(0.92); }
   .pg-player .viz-stepper button:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) { .pg-player .viz-stepper button:not(:disabled):hover { background: var(--muted); } }
   @media (pointer: coarse) { .pg-player .viz-stepper button { min-width: 36px; height: 36px; } }
@@ -827,18 +844,28 @@ const heroEn = HERO_LOCALES.en
     position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10;
     padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
     box-shadow: var(--shadow-satellite); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45;
+    transform-origin: var(--transform-origin, top left);
+  }
+  .pg-g-pop[data-open] {
+    opacity: 1; transform: none;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+  }
+  .pg-g-pop[data-starting-style] {
+    opacity: 0; transform: scale(0.96) translateY(-2px);
   }
   .pg-g-pop[hidden] { display: none; }
   .pg-g-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .pg-g-head strong { font-size: 14px; color: var(--foreground); }
   .pg-g-close { width: 28px; height: 28px; padding: 0; }
   .pg-g-pop span { color: var(--muted-foreground); }
-  .pg-wb-card.is-on { display: block; animation: pg-card-in 240ms var(--ease); }
+  .pg-wb-card.is-on { display: block; animation: pg-fade-in 140ms var(--ease-out); }
+  :global(:root[data-input='keyboard']) .pg-wb-card.is-on { animation: none; }
   .pg-wb-opt { width: 100%; text-align: left; cursor: pointer; color: inherit; font-family: inherit; }
   .pg-wb-msg { margin-top: 12px; min-height: 2.6em; font-size: 13.5px; color: var(--muted-foreground); transition: color var(--duration-quick) var(--ease); }
   .pg-wb-msg.is-ok { color: var(--ok-text); font-weight: 500; }
   .pg-wb-msg.is-no { color: var(--bad-text); font-weight: 500; }
-  .pg-link-btn { border: 0; background: none; color: var(--foreground); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; padding: 0 4px; }
+  .pg-link-btn { display: inline-block; border: 0; background: none; color: var(--foreground); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; padding: 0 4px; transition: opacity 140ms ease, transform 130ms var(--ease-out); }
+  .pg-link-btn:active { transform: scale(0.96); }
 
   /* Real template.html .slots + .bank order UI (zero bank reflow via visibility:hidden) */
   .pg-slots {
@@ -967,7 +994,7 @@ const heroEn = HERO_LOCALES.en
   document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((btn) => {
     let t: ReturnType<typeof setTimeout> | undefined
     const status = btn.closest('.pg-prompt-wrap')?.querySelector<HTMLElement>('[data-prompt-status]')
-    const labelSpan = btn.querySelector<HTMLElement>('span:last-child')
+    const labelSpan = btn.querySelector<HTMLElement>('.copy-lbl')
     btn.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(btn.dataset.copyPrompt ?? '') } catch { return }
       btn.dataset.done = ''
@@ -981,6 +1008,11 @@ const heroEn = HERO_LOCALES.en
       }, 1600)
     })
   })
+
+  document.addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer' }, true)
+  document.addEventListener('keydown', (e) => {
+    if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) document.documentElement.dataset.input = 'keyboard'
+  }, true)
 
   const player = document.getElementById('pg-hero-player')
   if (player) {
@@ -1067,7 +1099,7 @@ const heroEn = HERO_LOCALES.en
       player.querySelector<SVGRectElement>('[data-ch-d7]')!.classList.toggle('is-hi', d7 >= 80)
       player.querySelector<SVGRectElement>('[data-ch-d14]')!.classList.toggle('is-hi', d14 >= 85)
       const chBar = player.querySelector<SVGRectElement>('[data-ch-bar]')
-      if (chBar) chBar.setAttribute('width', String(Math.round((d14 / 100) * 300)))
+      if (chBar) chBar.style.transform = `scaleX(${(d14 / 100).toFixed(3)})`
       const decRev = player.querySelector<HTMLButtonElement>('[data-step-btn="reviews:-1"]')
       const incRev = player.querySelector<HTMLButtonElement>('[data-step-btn="reviews:1"]')
       const decGap = player.querySelector<HTMLButtonElement>('[data-step-btn="gap:-1"]')
@@ -1488,7 +1520,9 @@ const heroEn = HERO_LOCALES.en
     const wbTabs = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]')]
     const wbPanels = [...wb.querySelectorAll<HTMLElement>('[data-wb-panel]')]
     const wbNarrowMq = window.matchMedia('(max-width: 960px)')
+    let wbFadeRaf = 0
     const syncWbScrollFade = () => {
+      wbFadeRaf = 0
       if (!wbRail) return
       if (!wbNarrowMq.matches) {
         wbRail.classList.remove('can-scroll-l', 'can-scroll-r')
@@ -1499,14 +1533,17 @@ const heroEn = HERO_LOCALES.en
       wbRail.classList.toggle('can-scroll-l', left)
       wbRail.classList.toggle('can-scroll-r', right)
     }
+    const scheduleWbScrollFade = () => {
+      if (!wbFadeRaf) wbFadeRaf = requestAnimationFrame(syncWbScrollFade)
+    }
     const syncWbOrientation = () => {
       wb.setAttribute('orientation', wbNarrowMq.matches ? 'horizontal' : 'vertical')
       syncWbScrollFade()
     }
     syncWbOrientation()
     wbNarrowMq.addEventListener('change', syncWbOrientation)
-    wbRail?.addEventListener('scroll', syncWbScrollFade, { passive: true })
-    window.addEventListener('resize', syncWbScrollFade, { passive: true })
+    wbRail?.addEventListener('scroll', scheduleWbScrollFade, { passive: true })
+    window.addEventListener('resize', scheduleWbScrollFade, { passive: true })
     wb.addEventListener('valuechange', (e) => {
       if (e.target !== wb) return
       const id = (e as CustomEvent<{ value: string | null }>).detail?.value
@@ -1575,18 +1612,38 @@ const heroEn = HERO_LOCALES.en
     const orderText = orderMsg.firstElementChild as HTMLElement
     const expected = ['Learn one concept', 'Test yourself without notes', 'Review again before forgetting']
     const syncOrder = () => {
-      slotsEl.querySelectorAll('.is-placed').forEach((el) => el.remove())
+      const focusedVal = document.activeElement instanceof HTMLElement && slotsEl.contains(document.activeElement)
+        ? document.activeElement.getAttribute('value')
+        : null
+      const existingByVal = new Map<string, HTMLElement>()
+      slotsEl.querySelectorAll<HTMLElement>('cfl-order-item.is-placed').forEach((el) => {
+        const key = el.getAttribute('value') ?? ''
+        if (picked.includes(key)) existingByVal.set(key, el)
+        else el.remove()
+      })
       orderEmpty.hidden = picked.length > 0
       slotsEl.classList.toggle('is-empty', picked.length === 0)
       picked.forEach((txt, i) => {
-        const item = document.createElement('cfl-order-item')
-        item.className = 'pg-ochip is-placed'
-        item.setAttribute('value', txt)
+        let item = existingByVal.get(txt)
+        if (!item) {
+          item = document.createElement('cfl-order-item')
+          item.className = 'pg-ochip is-placed'
+          item.setAttribute('value', txt)
+          item.setAttribute('aria-label', `Remove or reorder ${txt}`)
+          item.innerHTML = `<span class="n">${i + 1}</span><span class="tx">${txt}</span><span class="rm" aria-hidden="true">×</span>`
+          slotsEl.appendChild(item)
+        } else {
+          const badge = item.querySelector<HTMLElement>('.n')
+          if (badge) badge.textContent = String(i + 1)
+          const curPlaced = slotsEl.querySelectorAll('cfl-order-item.is-placed')[i]
+          if (curPlaced !== item) slotsEl.appendChild(item)
+        }
         item.dataset.placedIdx = String(i)
-        item.setAttribute('aria-label', `Remove or reorder ${txt}`)
-        item.innerHTML = `<span class="n">${i + 1}</span><span class="tx">${txt}</span><span class="rm" aria-hidden="true">×</span>`
-        slotsEl.appendChild(item)
       })
+      if (focusedVal && picked.includes(focusedVal)) {
+        const target = existingByVal.get(focusedVal)
+        if (target && document.activeElement !== target) target.focus({ preventScroll: true })
+      }
       slotsEl.value = [...picked]
       if (picked.length === 3) {
         const ok = picked.every((v, i) => v === expected[i])
@@ -2274,6 +2331,12 @@ const heroEn = HERO_LOCALES.en
       }
       return null
     }
+    const damp = (val: number, limit: number) => {
+      const abs = Math.abs(val)
+      if (abs <= limit) return val
+      const over = abs - limit
+      return Math.sign(val) * (limit + over / (1 + over / (limit * 0.55)))
+    }
 
     let drag: { id: number; touch: boolean; x0: number; y0: number; sx: number; sy: number; node: VizNode | null; ndx0: number; ndy0: number; px0: number; py0: number; active: boolean } | null = null
     let blockClick = false, clickTimer = 0
@@ -2285,6 +2348,56 @@ const heroEn = HERO_LOCALES.en
       e.preventDefault()
     }, true)
     svg.addEventListener('pointerenter', () => { if (!ready && svg.getBoundingClientRect().width > 0) indexGraph() })
+    const onMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const dxPx = e.clientX - drag.x0, dyPx = e.clientY - drag.y0
+      if (!drag.active) {
+        if (Math.hypot(dxPx, dyPx) < 4) return
+        if (drag.touch && !drag.node && Math.abs(dyPx) > Math.abs(dxPx)) {
+          detachWindowDrag()
+          drag = null
+          return
+        }
+        drag.active = true
+        svg.classList.add('is-dragging')
+        drag.node?.targets.forEach((el) => el.classList.add('is-grabbed'))
+        try { svg.setPointerCapture(drag.id) } catch {}
+      }
+      e.preventDefault()
+      const dx = dxPx * drag.sx, dy = dyPx * drag.sy
+      if (drag.node) {
+        const n = drag.node
+        n.dx = damp(drag.ndx0 + dx, origVb[2] * 0.65)
+        n.dy = damp(drag.ndy0 + dy, origVb[3] * 0.65)
+        n.targets.forEach((el, i) => applyTf(el, n.origTf[i], n.dx, n.dy))
+        links.forEach((lk) => { if (lk.src === n || lk.dst === n) routeLink(lk) })
+      } else {
+        panX = damp(drag.px0 - dx, origVb[2] * 0.5)
+        panY = damp(drag.py0 - dy, origVb[3] * 0.5)
+        svg.setAttribute('viewBox', `${fmtSvg(origVb[0] + panX)} ${fmtSvg(origVb[1] + panY)} ${origVb[2]} ${origVb[3]}`)
+      }
+      resetBtn.hidden = !(Math.abs(panX) > 0.2 || Math.abs(panY) > 0.2 || nodes.some((n) => Math.abs(n.dx) > 0.2 || Math.abs(n.dy) > 0.2))
+    }
+    const detachWindowDrag = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', endDrag)
+      window.removeEventListener('pointercancel', endDrag)
+    }
+    const endDrag = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return
+      const prev = drag
+      drag = null
+      detachWindowDrag()
+      svg.classList.remove('is-dragging')
+      prev.node?.targets.forEach((el) => el.classList.remove('is-grabbed'))
+      try { if (svg.hasPointerCapture?.(prev.id)) svg.releasePointerCapture(prev.id) } catch {}
+      if (prev.active) {
+        blockClick = true
+        window.clearTimeout(clickTimer)
+        clickTimer = window.setTimeout(() => { blockClick = false }, 80)
+      }
+    }
+    svg.addEventListener('lostpointercapture', endDrag)
     svg.addEventListener('pointerdown', (e) => {
       if (e.button > 0 || drag) return
       if (!ready && svg.getBoundingClientRect().width > 0) indexGraph()
@@ -2309,43 +2422,10 @@ const heroEn = HERO_LOCALES.en
         py0: panY,
         active: false,
       }
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerup', endDrag)
+      window.addEventListener('pointercancel', endDrag)
     })
-    window.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.id) return
-      const dxPx = e.clientX - drag.x0, dyPx = e.clientY - drag.y0
-      if (!drag.active) {
-        if (Math.hypot(dxPx, dyPx) < 4) return
-        if (drag.touch && !drag.node && Math.abs(dyPx) > Math.abs(dxPx)) { drag = null; return }
-        drag.active = true
-        svg.classList.add('is-dragging')
-        try { svg.setPointerCapture(drag.id) } catch {}
-      }
-      e.preventDefault()
-      const dx = dxPx * drag.sx, dy = dyPx * drag.sy
-      if (drag.node) {
-        const n = drag.node
-        n.dx = drag.ndx0 + dx; n.dy = drag.ndy0 + dy
-        n.targets.forEach((el, i) => applyTf(el, n.origTf[i], n.dx, n.dy))
-        links.forEach((lk) => { if (lk.src === n || lk.dst === n) routeLink(lk) })
-      } else {
-        panX = drag.px0 - dx; panY = drag.py0 - dy
-        svg.setAttribute('viewBox', `${fmtSvg(origVb[0] + panX)} ${fmtSvg(origVb[1] + panY)} ${origVb[2]} ${origVb[3]}`)
-      }
-      resetBtn.hidden = !(Math.abs(panX) > 0.2 || Math.abs(panY) > 0.2 || nodes.some((n) => Math.abs(n.dx) > 0.2 || Math.abs(n.dy) > 0.2))
-    })
-    const endDrag = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return
-      const wasActive = drag.active
-      drag = null
-      svg.classList.remove('is-dragging')
-      if (wasActive) {
-        blockClick = true
-        window.clearTimeout(clickTimer)
-        clickTimer = window.setTimeout(() => { blockClick = false }, 80)
-      }
-    }
-    window.addEventListener('pointerup', endDrag)
-    window.addEventListener('pointercancel', endDrag)
     svg.addEventListener('dblclick', (e) => {
       if (resetBtn.hidden || findHitNode(e.target) || (e.target as Element | null)?.closest?.('[data-cell],[data-pg-lg-pin],button')) return
       resetAll()
