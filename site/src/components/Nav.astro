@@ -10,7 +10,6 @@ import Icon from './Icon.astro'
         <a href="#how">How it works</a>
         <a href="#cards">Cards</a>
         <a href="#progress">Progress</a>
-        <a href="#coverage">Coverage</a>
       </nav>
       <div class="nav-acts">
         <ui-tooltip>
@@ -40,7 +39,6 @@ import Icon from './Icon.astro'
         <a href="#how">How it works</a>
         <a href="#cards">Cards</a>
         <a href="#progress">Progress</a>
-        <a href="#coverage">Coverage</a>
       </nav>
     </ui-collapsible-panel>
   </ui-collapsible>
@@ -184,7 +182,7 @@ import Icon from './Icon.astro'
   }, { passive: true })
 
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.desk-nav a, .mob-nav a')]
-  const sections = ['how', 'cards', 'progress', 'coverage']
+  const sections = ['how', 'cards', 'progress']
     .map((id) => document.getElementById(id))
     .filter((el): el is HTMLElement => Boolean(el))
   if (sections.length) {

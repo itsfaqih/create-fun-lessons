@@ -151,6 +151,8 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
     const stageEl = s.q('.pg-wb-stage')
     const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
+    const tabHeights = s.qa('[data-wb-tab]').map((el) => Math.round(el.getBoundingClientRect().height))
+    expect(Math.max(...tabHeights) - Math.min(...tabHeights)).toBeLessThanOrEqual(1)
 
     for (const id of ['mcq', 'order', 'blanks', 'type', 'visual', 'flashcards', 'playground']) {
       s.click(`[data-wb-tab="${id}"]`)
@@ -365,12 +367,6 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
       const addrBox = bw.querySelector('.addr').getBoundingClientRect()
       expect(lightsBox.right).toBeLessThanOrEqual(addrBox.left + 1)
 
-      s.click('[data-cov-jump="fail"]')
-      expect(s.q('#coverage-demo').dataset.step).toBe('2')
-      const covWinBox = s.q('.cov-win').getBoundingClientRect()
-      const termBox = s.q('.cov-stage .term').getBoundingClientRect()
-      expect(covWinBox.bottom).toBeLessThanOrEqual(termBox.top + 1)
-
       s.click('[data-wb-tab="playground"]')
       for (const inp of s.qa('#cards input, #cards select')) {
         const st = s.win.getComputedStyle(inp)
@@ -572,7 +568,7 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     }
 
     const mob = await mountSite({ viewport: VIEWPORTS.narrow, theme: 'light', reducedMotion: true })
-    expect(mob.win.getComputedStyle(mob.q('[data-cov-replay]')).display).toBe('none')
+    expect(mob.win.getComputedStyle(mob.q('#progress .done-controls')).display).toBe('none')
     expect(mob.qa('.pg-meta span').length).toBeGreaterThanOrEqual(4)
     expect(mob.q('.pg-meta').textContent).not.toContain('·')
 
@@ -880,6 +876,8 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
     const stageEl = s.q('.pg-wb-stage')
     const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
+    const tabHeights = s.qa('[data-wb-tab]').map((el) => Math.round(el.getBoundingClientRect().height))
+    expect(Math.max(...tabHeights) - Math.min(...tabHeights)).toBeLessThanOrEqual(1)
 
     s.click('[data-wb-tab="playground"]')
     s.click('[data-pg-tab="formula"]')

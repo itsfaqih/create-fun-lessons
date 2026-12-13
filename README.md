@@ -131,7 +131,7 @@ AGENTS.md                  notes for agents working on this repo
 
 ## Landing page
 
-The landing page lives in `site/` and uses Astro, CSS aligned with `template.html`, `@ui-sdk/web`, and vanilla TypeScript (`site/src/scripts/`). It includes a playable 3-card Hero mini-lesson with live `EN`/`ID` switching, a 4-step `HowItWorks` walkthrough with a live `EN`/`ID` course map, a 7-tab interactive card workbench (including the guided autoplay visual tour, draggable connected graph, flashcards, and Addition, Logic, and Formula playgrounds), and animated `Done` and `Coverage` demos.
+The landing page lives in `site/` and uses Astro, CSS aligned with `template.html`, `@ui-sdk/web`, and vanilla TypeScript (`site/src/scripts/`). It includes a playable 3-card Hero mini-lesson with live `EN`/`ID` switching, a 4-step `HowItWorks` walkthrough with a live `EN`/`ID` course map, a 7-tab interactive card workbench (including the guided autoplay visual tour, draggable connected graph, flashcards, and Addition, Logic, and Formula playgrounds), and an animated `Done` demo.
 
 ```sh
 cd site

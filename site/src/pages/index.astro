@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro'
 import Nav from '../components/Nav.astro'
 import Install from '../components/Install.astro'
 import HowItWorks from '../components/HowItWorks.astro'
-import Coverage from '../components/Coverage.astro'
 import Progress from '../components/Progress.astro'
 import Closing from '../components/Closing.astro'
 import Icon from '../components/Icon.astro'
@@ -235,11 +234,11 @@ const heroEn = HERO_LOCALES.en
           {[
             { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Misses come back later.' },
             { id: 'order', name: 'Order', sub: 'Put steps in the right order.' },
-            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill the blanks from a bank with extra choices.' },
-            { id: 'type', name: 'Typed answer', sub: 'Type a key term, formula, or command.' },
-            { id: 'visual', name: 'Interactive visuals', sub: 'Step through guided diagrams and try the controls.' },
+            { id: 'blanks', name: 'Fill the blanks', sub: 'Fill blanks from a bank with decoys.' },
+            { id: 'type', name: 'Typed answer', sub: 'Type a term, formula, or command.' },
+            { id: 'visual', name: 'Interactive visuals', sub: 'Explore guided, interactive diagrams.' },
             { id: 'flashcards', name: 'Flashcards', sub: 'Flip cards timed across 1 to 30 days.' },
-            { id: 'playground', name: 'Playground', sub: 'Practice math, logic, and formulas with instant checks.' },
+            { id: 'playground', name: 'Playground', sub: 'Practice math, logic, and formulas.' },
           ].map((t, i) => (
             <ui-tabs-tab value={t.id}>
               <button
@@ -617,7 +616,6 @@ const heroEn = HERO_LOCALES.en
     </section>
 
     <Progress />
-    <Coverage />
   </main>
 
   <Closing />
@@ -791,10 +789,10 @@ const heroEn = HERO_LOCALES.en
 
   /* Workbench: fixed stage height -> 0px shift when switching tabs or grading */
   .pg-wb { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: stretch; }
-  .pg-wb-rail { display: grid; gap: 8px; align-content: start; }
+  .pg-wb-rail { display: grid; grid-auto-rows: 1fr; gap: 8px; }
   .pg-wb-tab {
     text-align: left; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--rule);
-    background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 4px;
+    background: var(--surface); color: var(--ink); cursor: pointer; display: grid; align-content: center; gap: 4px;
     transition: border-color var(--duration-quick) var(--ease), background-color var(--duration-quick) var(--ease), transform var(--duration-quick) var(--ease);
   }
   .pg-wb-tab:active { transform: scale(0.98); }
