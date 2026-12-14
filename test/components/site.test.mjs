@@ -173,7 +173,6 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(s.q('[data-wb-mcq-msg]').classList.contains('is-ok')).toBe(true)
 
     s.click('[data-wb-tab="match"]')
-    // Pair wrong first (bidirectional: right->left and left->right) -> .is-no
     s.click('#wb-panel-match [data-match-j="1"]')
     s.click('#wb-panel-match [data-match-i="0"]')
     s.click('#wb-panel-match [data-match-i="1"]')
@@ -184,14 +183,16 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(s.qa('#wb-panel-match .match-item.is-wrong').length).toBe(6)
     expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
 
-    // Reset and pair all 3 right -> .is-ok
     s.click('[data-match-reset]')
     expect(s.q('[data-match-msg]').classList.contains('is-no')).toBe(false)
+    s.click('#wb-panel-match [data-match-i="0"]')
+    s.press('Escape', { target: s.q('#wb-panel-match [data-match-i="0"]') })
+    expect(s.q('#wb-panel-match [data-match-i="0"]').classList.contains('is-pick')).toBe(false)
     s.click('#wb-panel-match [data-match-i="0"]')
     s.click('#wb-panel-match [data-match-j="0"]')
     expect(s.q('#wb-panel-match [data-match-i="0"]').dataset.pair).toBe('0')
     expect(s.q('#wb-panel-match [data-match-j="0"]').dataset.pair).toBe('0')
-    // Unpair by tapping paired item, then re-pair
+    expect(s.q('#wb-panel-match [data-match-i="0"]').getAttribute('aria-label')).toContain('paired with')
     s.click('#wb-panel-match [data-match-j="0"]')
     expect(s.q('#wb-panel-match [data-match-i="0"]').dataset.pair).toBeUndefined()
     s.click('#wb-panel-match [data-match-j="0"]')

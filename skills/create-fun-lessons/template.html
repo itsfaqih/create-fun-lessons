@@ -192,7 +192,7 @@ code,pre,.mono{font-family:"Geist Mono",var(--font-mono,ui-monospace),ui-monospa
 .step-retry{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn-text);white-space:nowrap}
 .panel{flex:1;padding:8px 0 24px;animation:in 160ms var(--ease-out)}
 .panel.is-restore,[data-input="keyboard"] .panel{animation:none}
-.panel.is-restore .opt.wrong,.panel.is-restore .viz .is-wrong,.panel.is-restore .viz-ix.wrong{animation:none}
+.panel.is-restore .opt.wrong,.panel.is-restore .match-item.wrong,.panel.is-restore .viz .is-wrong,.panel.is-restore .viz-ix.wrong{animation:none}
 @keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes pop-in{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 @keyframes sheet-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -319,7 +319,7 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .match-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:start;margin-top:8px}
 .match-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .match-item{width:100%;min-width:0;min-height:48px;padding:10px 11px;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:14.5px;line-height:1.35;font-weight:500;color:var(--foreground);box-shadow:0 1px 2px oklch(0 0 0 / 4%);transition:background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease,opacity 180ms ease,scale 140ms var(--ease-out)}
-@media (hover:hover) and (pointer:fine){.match-item:not([disabled]):hover{background:var(--accent)}}
+@media (hover:hover) and (pointer:fine){.match-item:not([disabled]):not(.is-paired):not(.is-pick):not(.right):not(.wrong):hover{background:var(--accent)}}
 .match-item:not([disabled]):active{scale:.985}
 .match-item code{background:none !important;border-color:transparent !important;padding:0 !important;word-break:break-word}
 .match-tx{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1734,10 +1734,7 @@ function buildChoicePerm(n,ansIdx,targetSlot,seed){
   return out;
 }
 function fcHash(s){
-  let h=0x811c9dc5;
-  const normS=plainText(s).toLowerCase().replace(/\s+/g,' ').trim();
-  for(let i=0;i<normS.length;i++){ h^=normS.charCodeAt(i); h=Math.imul(h,0x01000193); }
-  return (h>>>0).toString(16).padStart(8,'0').slice(0,6);
+  return hash32(plainText(s).toLowerCase().replace(/\s+/g,' ').trim()).toString(16).padStart(8,'0').slice(0,6);
 }
 const CANONICAL_SR_IDS=new Map();
 const CANONICAL_FC_IDS=new Map();
@@ -1771,9 +1768,9 @@ for(const u of DEFAULT_UNITS){
     });
   }
 }
+const cardSrId=c=>c._srId||(L?.lesson?CANONICAL_SR_IDS.get(`${L.lesson.id}:${c._i}`):null);
 function optionOrder(c){
-  const n=c.o.length;
-  const srId=c._srId||(L?.lesson?CANONICAL_SR_IDS.get(`${L.lesson.id}:${c._i}`):null);
+  const n=c.o.length, srId=cardSrId(c);
   const base=srId&&CANONICAL_OPT_ORDER.has(srId)?CANONICAL_OPT_ORDER.get(srId):null;
   if(!c._retry&&base&&base.length===n) return base;
   if(c._retry&&n>=2&&Number.isInteger(c.a)&&c.a>=0&&c.a<n){
@@ -1788,22 +1785,21 @@ const matchRightPool=c=>[...c.pairs.map(p=>p[1]),...(c.extra||[])];
 function matchRightOrder(c){
   const n=matchRightPool(c).length;
   if(n<=1) return Array.from({length:n},(_,i)=>i);
-  const srId=c._srId||(L?.lesson?CANONICAL_SR_IDS.get(`${L.lesson.id}:${c._i}`):null);
-  const baseKey=srId||`${c.q||''}|${n}`;
-  const isIdentity=p=>p.every((v,i)=>v===i);
-  const nonIdentity=seed=>{
+  const srId=cardSrId(c), baseKey=srId||`${c.q||''}|${n}`;
+  const isAligned=p=>c.pairs.every((_,i)=>p[i]===i);
+  const nonAligned=seed=>{
     const p=seededPerm(n,seed);
-    return isIdentity(p)?[...p.slice(1),p[0]]:p;
+    return isAligned(p)?[...p.slice(1),p[0]]:p;
   };
-  const first=nonIdentity('match:'+baseKey);
+  const first=nonAligned('match:'+baseKey);
   if(!c._retry) return first;
   if(n===2) return first;
   for(let k=0;k<12;k++){
     const cand=seededPerm(n,'match:'+baseKey+(k?`:r:${k}`:':r'));
-    if(!isIdentity(cand)&&cand.some((v,i)=>v!==first[i])) return cand;
+    if(!isAligned(cand)&&cand.some((v,i)=>v!==first[i])) return cand;
   }
   const rot=[...first.slice(1),first[0]];
-  if(!isIdentity(rot)&&rot.some((v,i)=>v!==first[i])) return rot;
+  if(!isAligned(rot)&&rot.some((v,i)=>v!==first[i])) return rot;
   return [rot[1],rot[0],...rot.slice(2)];
 }
 const CANONICAL_GLOSSARY_FC_IDS=DEFAULT_GLOSSARY.map(([termHtml])=>`g:${fcHash(plainText(termHtml))}`);
@@ -6568,46 +6564,38 @@ function wireMatch(c,cta){
   const rightBtns=[...grid.querySelectorAll('.match-right')];
   L.matches=Array(n).fill(null);
   const matchesSameAsLast=()=>!!(L.lastMatches&&L.lastMatches.length===n&&L.matches.every((rj,li)=>rj===L.lastMatches[li]));
+  const syncItem=(btn,{li,paired,locked,picked,wrong,badgeText,label,partner})=>{
+    btn.classList.toggle('is-paired',paired);
+    btn.classList.toggle('is-pick',picked);
+    btn.classList.toggle('given',locked);
+    btn.classList.toggle('wrong',wrong);
+    if(paired) btn.dataset.pair=String(li%6); else delete btn.dataset.pair;
+    const badge=btn.querySelector('.m-badge');
+    if(badge) badge.textContent=badgeText;
+    btn.disabled=L.phase==='feedback'||locked;
+    btn.setAttribute('aria-pressed',picked?'true':'false');
+    if(locked&&paired) btn.setAttribute('aria-label',t('lesson.matchItemLockedAria',{label,partner}));
+    else if(paired) btn.setAttribute('aria-label',t('lesson.matchItemPairedAria',{label,partner,n:li+1}));
+    else btn.removeAttribute('aria-label');
+  };
   const redraw=()=>{
     leftBtns.forEach(btn=>{
-      const li=+btn.dataset.i, rj=L.matches[li];
-      const paired=rj!==null&&rj!==undefined;
-      const locked=L.given.has(li);
-      const picked=!!(L.matchPick&&L.matchPick.side==='left'&&L.matchPick.idx===li);
-      const wrong=L.phase==='probe'&&L.wrongMatches.has(li);
-      btn.classList.toggle('is-paired',paired);
-      btn.classList.toggle('is-pick',picked);
-      btn.classList.toggle('given',locked);
-      btn.classList.toggle('wrong',wrong);
-      if(paired) btn.dataset.pair=String(li%6); else delete btn.dataset.pair;
-      const badge=btn.querySelector('.m-badge');
-      if(badge) badge.textContent=String(li+1);
-      btn.disabled=L.phase==='feedback'||locked;
-      btn.setAttribute('aria-pressed',picked?'true':'false');
-      const lTxt=plainText(c.pairs[li][0]);
-      if(locked&&paired) btn.setAttribute('aria-label',t('lesson.matchItemLockedAria',{label:lTxt,partner:plainText(rPool[rj])}));
-      else if(paired) btn.setAttribute('aria-label',t('lesson.matchItemPairedAria',{label:lTxt,partner:plainText(rPool[rj]),n:li+1}));
-      else btn.removeAttribute('aria-label');
+      const li=+btn.dataset.i, rj=L.matches[li], paired=rj!==null&&rj!==undefined;
+      syncItem(btn,{
+        li, paired, locked:L.given.has(li),
+        picked:!!(L.matchPick&&L.matchPick.side==='left'&&L.matchPick.idx===li),
+        wrong:L.phase==='probe'&&L.wrongMatches.has(li),
+        badgeText:String(li+1), label:plainText(c.pairs[li][0]), partner:paired?plainText(rPool[rj]):'',
+      });
     });
     rightBtns.forEach(btn=>{
-      const rj=+btn.dataset.j, li=L.matches.indexOf(rj);
-      const paired=li>=0;
-      const locked=paired&&L.given.has(li);
-      const picked=!!(L.matchPick&&L.matchPick.side==='right'&&L.matchPick.idx===rj);
-      const wrong=L.phase==='probe'&&paired&&L.wrongMatches.has(li);
-      btn.classList.toggle('is-paired',paired);
-      btn.classList.toggle('is-pick',picked);
-      btn.classList.toggle('given',locked);
-      btn.classList.toggle('wrong',wrong);
-      if(paired) btn.dataset.pair=String(li%6); else delete btn.dataset.pair;
-      const badge=btn.querySelector('.m-badge');
-      if(badge) badge.textContent=paired?String(li+1):'';
-      btn.disabled=L.phase==='feedback'||locked;
-      btn.setAttribute('aria-pressed',picked?'true':'false');
-      const rTxt=plainText(rPool[rj]);
-      if(locked&&paired) btn.setAttribute('aria-label',t('lesson.matchItemLockedAria',{label:rTxt,partner:plainText(c.pairs[li][0])}));
-      else if(paired) btn.setAttribute('aria-label',t('lesson.matchItemPairedAria',{label:rTxt,partner:plainText(c.pairs[li][0]),n:li+1}));
-      else btn.removeAttribute('aria-label');
+      const rj=+btn.dataset.j, li=L.matches.indexOf(rj), paired=li>=0;
+      syncItem(btn,{
+        li, paired, locked:paired&&L.given.has(li),
+        picked:!!(L.matchPick&&L.matchPick.side==='right'&&L.matchPick.idx===rj),
+        wrong:L.phase==='probe'&&paired&&L.wrongMatches.has(li),
+        badgeText:paired?String(li+1):'', label:plainText(rPool[rj]), partner:paired?plainText(c.pairs[li][0]):'',
+      });
     });
     if(L.phase!=='feedback'){
       const allPaired=L.matches.length===n&&L.matches.every(rj=>rj!==null&&rj!==undefined);
@@ -6631,7 +6619,6 @@ function wireMatch(c,cta){
       const rj=side==='right'?idx:pick.idx;
       const prevLi=L.matches.indexOf(rj);
       if(prevLi>=0&&prevLi!==li){
-        if(L.given.has(prevLi)) return;
         L.matches[prevLi]=null;
         L.wrongMatches.delete(prevLi);
       }
@@ -6653,7 +6640,6 @@ function wireMatch(c,cta){
       if(side==='right'){
         const ownerLi=L.matches.indexOf(idx);
         if(ownerLi>=0){
-          if(L.given.has(ownerLi)) return;
           L.matches[ownerLi]=null;
           L.wrongMatches.delete(ownerLi);
           redraw();
@@ -6950,9 +6936,10 @@ function renderFeedbackUI(c,outcome,{animate=true}={}){
     L.challenge?.fig.classList.add(ok?'right':'wrong');
   }
   else if(c.t==='match'){
+    L.matchPick=null;
     const grid=document.getElementById('matchgrid');
     if(grid){
-      grid.querySelectorAll('.match-item').forEach(b=>{ b.disabled=true; b.classList.remove('is-pick','wrong'); });
+      grid.querySelectorAll('.match-item').forEach(b=>{ b.disabled=true; b.classList.remove('is-pick','wrong'); b.setAttribute('aria-pressed','false'); });
       L.matches.forEach((rj,li)=>{
         if(rj===null||rj===undefined) return;
         const cls=rj===li?'right':'wrong';
@@ -7712,7 +7699,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(SIDEBAR.open){ e.preventDefault(); closeSidebar(); return; }
     if(POP.mode!=='closed'){ e.preventDefault(); closePop(); return; }
-    if(L?.matchPick){ L.matchPick=null; L.redraw?.(); e.preventDefault(); return; }
+    if(L?.phase!=='feedback'&&L?.matchPick){ L.matchPick=null; L.redraw?.(); e.preventDefault(); return; }
     if(L?.phase==='probe'&&document.getElementById('fb-close')){ e.preventDefault(); document.getElementById('fb-close').click(); return; }
   }
   if(SIDEBAR.open) return;

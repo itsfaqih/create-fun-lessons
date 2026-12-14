@@ -155,7 +155,6 @@ describe('lesson card components', () => {
         orders.push(order)
         answerSlots.push(order.indexOf(0))
 
-        // Pressing key "2" must select the second visual option, not hardcoded data-i="1".
         h.press('2')
         expect(opts[1].classList.contains('sel')).toBe(true)
         expect(h.state().L.sel).toBe(order[1])
@@ -179,13 +178,11 @@ describe('lesson card components', () => {
     const run1 = await collectOrders()
     const run2 = await collectOrders()
 
-    // Deterministic across separate mounts, including retries.
     expect(run2.orders).toEqual(run1.orders)
     expect(run2.retryOrders).toEqual(run1.retryOrders)
     for (let i = 0; i < allCards.length; i++) {
       expect(run1.retryAnswerSlots[i]).not.toBe(run1.answerSlots[i])
     }
-    // Balanced across all 3 visual slots instead of always slot 0 (A).
     const mcqSlots = run1.answerSlots.slice(0, 6)
     expect(mcqSlots.every(s => s === 0)).toBe(false)
     expect(mcqSlots.filter(s => s === 0).length).toBe(2)
@@ -734,7 +731,6 @@ describe('lesson card components', () => {
       why: 'HTTP methods signal intent: GET reads, POST creates, PUT replaces, and DELETE removes.',
     }
 
-    // 1. Deterministic non-identity right order across remounts + distinct retry order
     const getOrders = async () => {
       const h = await mountCard(baseCard)
       const firstOrder = h.qa('.match-right').map(el => +el.dataset.j)
@@ -749,11 +745,10 @@ describe('lesson card components', () => {
     const r2 = await getOrders()
     expect(r2.firstOrder).toEqual(r1.firstOrder)
     expect(r2.retryOrder).toEqual(r1.retryOrder)
-    expect(r1.firstOrder).not.toEqual([0, 1, 2, 3, 4])
-    expect(r1.retryOrder).not.toEqual([0, 1, 2, 3, 4])
+    expect(r1.firstOrder.slice(0, 4)).not.toEqual([0, 1, 2, 3])
+    expect(r1.retryOrder.slice(0, 4)).not.toEqual([0, 1, 2, 3])
     expect(r1.retryOrder).not.toEqual(r1.firstOrder)
 
-    // 2. Responsive + light/dark audit, bidirectional pairing, unpairing, reassigning, keyboard, Escape
     for (const [vp, theme] of [
       [VIEWPORTS.narrow, 'light'],
       [VIEWPORTS.mobile, 'dark'],
@@ -765,20 +760,16 @@ describe('lesson card components', () => {
       expect(c.cta.disabled).toBe(true)
       expect(c.auditLayout()).toEqual([])
 
-      // Left -> right pairing
       c.click('.match-left[data-i="0"]')
       expect(c.q('.match-left[data-i="0"]').classList.contains('is-pick')).toBe(true)
       expect(c.q('.match-left[data-i="0"]').getAttribute('aria-pressed')).toBe('true')
-      // Switch pick on same side
       c.click('.match-left[data-i="1"]')
       expect(c.q('.match-left[data-i="0"]').classList.contains('is-pick')).toBe(false)
       expect(c.q('.match-left[data-i="1"]').classList.contains('is-pick')).toBe(true)
-      // Escape cancels pick
       c.press('Escape')
       expect(c.q('.match-left[data-i="1"]').classList.contains('is-pick')).toBe(false)
       expect(c.state().L.matchPick).toBeNull()
 
-      // Left -> right pair (0 -> 0)
       c.click('.match-left[data-i="0"]')
       c.click('.match-right[data-j="0"]')
       expect(c.state().L.matches[0]).toBe(0)
@@ -788,14 +779,12 @@ describe('lesson card components', () => {
       expect(c.q('.match-left[data-i="0"]').dataset.pair).toBe('0')
       expect(c.q('.match-right[data-j="0"]').dataset.pair).toBe('0')
 
-      // Right -> left pairing (right 2 -> left 2)
       c.click('.match-right[data-j="2"]')
       expect(c.q('.match-right[data-j="2"]').classList.contains('is-pick')).toBe(true)
       c.click('.match-left[data-i="2"]')
       expect(c.state().L.matches[2]).toBe(2)
       expect(c.q('.match-right[data-j="2"] .m-badge').textContent.trim()).toBe('3')
 
-      // Reassigning right 0 to left 1 cleanly unpairs left 0
       c.click('.match-left[data-i="1"]')
       c.click('.match-right[data-j="0"]')
       expect(c.state().L.matches[1]).toBe(0)
@@ -803,13 +792,11 @@ describe('lesson card components', () => {
       expect(c.q('.match-left[data-i="0"]').classList.contains('is-paired')).toBe(false)
       expect(c.q('.match-right[data-j="0"] .m-badge').textContent.trim()).toBe('2')
 
-      // Tapping an already-paired card with no active pick unpairs it
       c.click('.match-right[data-j="0"]')
       expect(c.state().L.matches[1]).toBeNull()
       expect(c.q('.match-right[data-j="0"]').classList.contains('is-paired')).toBe(false)
       expect(c.q('.match-right[data-j="0"] .m-badge').textContent.trim()).toBe('')
 
-      // Spatial arrow focus + Enter on focused match card does not prematurely submit
       await c.flush()
       const left0 = c.q('.match-left[data-i="0"]')
       left0.focus()
@@ -823,15 +810,12 @@ describe('lesson card components', () => {
       await c.unmount()
     }
 
-    // 3. Socratic probe, unchanged-resubmission guard, 2nd-try recovery (Box 0), and Enter guard
     const p = await mountCard(baseCard)
-    // Pair 0->0 (right), 1->2 (wrong), 2->1 (wrong), 3->4 (wrong spare)
     for (const [li, rj] of [[0, 0], [1, 2], [2, 1], [3, 4]]) {
       p.click(`.match-left[data-i="${li}"]`)
       p.click(`.match-right[data-j="${rj}"]`)
     }
     expect(p.cta.disabled).toBe(false)
-    // Pressing Enter while focused on a match-item must not trigger #cta submit
     const left0p = p.q('.match-left[data-i="0"]')
     left0p.focus()
     p.press('Enter', { target: left0p })
@@ -848,7 +832,6 @@ describe('lesson card components', () => {
     expect(p.q('.match-left[data-i="2"]').classList.contains('wrong')).toBe(true)
     expect(p.q('.match-left[data-i="3"]').classList.contains('wrong')).toBe(true)
 
-    // Unpairing and re-pairing the exact same wrong pairing keeps CTA disabled
     p.click('.match-left[data-i="3"]')
     expect(p.cta.disabled).toBe(true)
     p.click('.match-left[data-i="3"]')
@@ -856,7 +839,6 @@ describe('lesson card components', () => {
     expect(p.cta.disabled).toBe(true)
     expect(p.cta.textContent.trim()).toBe('Adjust answer to retry')
 
-    // Fix the 3 wrong pairs and recover on second try
     for (const [li, rj] of [[1, 1], [2, 2], [3, 3]]) {
       p.click(`.match-left[data-i="${li}"]`)
       if (!p.state().L.matchPick) p.click(`.match-left[data-i="${li}"]`)
@@ -876,7 +858,6 @@ describe('lesson card components', () => {
     expect(p.errors).toEqual([])
     await p.unmount()
 
-    // 4. Hints (authored + givePair lock) and miss feedback reveal + retry re-order
     const exactCard = {
       t: 'match',
       q: 'Match each data structure to its rule.',
@@ -889,11 +870,9 @@ describe('lesson card components', () => {
       why: 'Each structure defines a distinct access pattern.',
     }
     const h = await mountCard(exactCard)
-    // Exact 4 pairs -> autoCount = 4 - 2 = 2 givePair hints
     expect(h.q('.expect').textContent).toContain('Tap a card on one side, then its match on the other.')
     expect(h.q('#hintleft').textContent.trim()).toBe('2')
 
-    // Give first pair hint (locks pair 0)
     h.click('#hintbtn')
     expect(h.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
     expect(h.q('.match-right[data-j="0"]').classList.contains('given')).toBe(true)
@@ -901,12 +880,10 @@ describe('lesson card components', () => {
     expect(h.q('.match-right[data-j="0"]').disabled).toBe(true)
     expect(h.q('.match-left[data-i="0"]').getAttribute('aria-label')).toContain('(from a hint)')
 
-    // Give second pair hint (locks pair 1); hints exhausted
     h.click('#hintbtn')
     expect(h.q('.match-left[data-i="1"]').classList.contains('given')).toBe(true)
     expect(h.q('#hintbtn').disabled).toBe(true)
 
-    // Submit wrong for pairs 2 and 3 (swapped) -> miss feedback with .fb-pairs
     h.click('.match-left[data-i="2"]')
     h.click('.match-right[data-j="3"]')
     h.click('.match-left[data-i="3"]')
@@ -922,7 +899,6 @@ describe('lesson card components', () => {
     expect(h.q('.match-right[data-j="3"]').classList.contains('wrong')).toBe(true)
     expect(h.auditLayout()).toEqual([])
 
-    // Advance to retry -> right column re-ordered
     h.click('#cta')
     expect(h.state().L.queue[h.state().L.pos]._retry).toBe(true)
     const retryOrderH = h.qa('.match-right').map(el => +el.dataset.j)
@@ -930,7 +906,21 @@ describe('lesson card components', () => {
     expect(h.errors).toEqual([])
     await h.unmount()
 
-    // 5. #selfcheck passes on a course with match cards (with extra & authored hint)
+    const skipCheck = await mountCard(exactCard)
+    skipCheck.click('.match-left[data-i="0"]')
+    skipCheck.click('.match-right[data-j="1"]')
+    skipCheck.click('.match-left[data-i="2"]')
+    expect(skipCheck.state().L.matchPick).toEqual({ side: 'left', idx: 2 })
+    skipCheck.click('#skipbtn')
+    expect(skipCheck.state().L.phase).toBe('feedback')
+    expect(skipCheck.state().L.matchPick).toBeNull()
+    expect(skipCheck.q('.match-left[data-i="2"]').getAttribute('aria-pressed')).toBe('false')
+    expect(skipCheck.q('.match-left[data-i="0"]').classList.contains('wrong')).toBe(true)
+    skipCheck.press('Escape')
+    expect(skipCheck.q('.match-left[data-i="0"]').classList.contains('wrong')).toBe(true)
+    expect(skipCheck.errors).toEqual([])
+    await skipCheck.unmount()
+
     const sc = await mountCourse({
       viewport: VIEWPORTS.mobile,
       hash: '#selfcheck',

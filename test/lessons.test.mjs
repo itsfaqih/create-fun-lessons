@@ -684,7 +684,7 @@ test('every example in references/lessons.md builds', () => {
   const { UNITS } = pageData(join(dir, 'index.html'))
   assert.deepEqual(UNITS[0].lessons.map(l => l.id), ['u1l1', 'u1l2', 'u1l3', 'u1l4'])
   const cards = UNITS[0].lessons.slice(2).flatMap(l => l.cards.map(c => c.t))
-  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'challenge', 'fill', 'hotspot', 'learn', 'mcq', 'order', 'type'])
+  assert.deepEqual([...new Set(cards)].sort(), ['blanks', 'challenge', 'fill', 'hotspot', 'learn', 'match', 'mcq', 'order', 'type'])
 })
 
 test('a unit file of several lessons builds the same page as one file per lesson', () => {
@@ -8024,7 +8024,6 @@ test('param guided tour validates schema, compiles inline markdown/glossary link
 })
 
 test('match cards: parsing pairs/extra with inline :: in backticks, schema errors, glossary coverage, init --from round-trip, and i18n parity', () => {
-  // 1. UI keys exist in EN & ID with expected placeholders
   for (const key of [
     'lesson.kickerMatch',
     'lesson.matchExpectExact',
@@ -8054,7 +8053,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
     'Pasangkan semua 3 item; ada 2 item pengecoh di sisi lain. Ketuk kartu terpasang untuk melepasnya.',
   )
 
-  // 2. Build a course containing match cards (exact pairs, pairs + extra, inline `a :: b` and HTML entities), then round-trip via init --from
   const { root, dir } = freshCourse()
   writeFileSync(join(dir, 'lessons/u1l9.md'), [
     '# Matching syntax',
@@ -8112,7 +8110,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
   ])
   assert.equal(run(root, CHECK, 'course/index.html').code, 0)
 
-  // Lossless init --from round-trip
   copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
   copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
   const reinit = lessons(root, 'init', 'again', '--from', 'page.html')
@@ -8126,7 +8123,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
   assert.equal(rebuilt.code, 0, rebuilt.out)
   assert.deepEqual(pageData(join(root, 'again/index.html')).UNITS, UNITS)
 
-  // 3. Schema validation errors via validateLesson
   const baseLearn = { t: 'learn', h: 'Intro', body: '<p>Intro.</p>' }
   const validMatch = {
     t: 'match',
@@ -8154,7 +8150,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
   assert.match(checkErrs({ ...validMatch, extra: ['<pre><code>x</code></pre>'] }), /extra: extra items cannot contain block markup/)
   assert.match(checkErrs({ ...validMatch, extra: ['<table><tr><td>x</td></tr></table>'] }), /extra: extra items cannot contain block markup/)
 
-  // Markdown parser rejection of [[Term]] inside pairs: and extra:, and malformed pair lines
   const badCourse = freshCourse()
   const badFile = join(badCourse.dir, 'lessons/u1l9.md')
   edit(join(badCourse.dir, 'course.json'), '"u1l4"', '"u1l4", "u1l9"')
@@ -8181,7 +8176,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
   assert.match(badCheck.out, /a match pair is "- <left> :: <right>"/)
   assert.match(badCheck.out, /a match pair needs both sides: "- <left> :: <right>"/)
 
-  // 4. Glossary coverage: audit code terms/acronyms inside pairs without flagging unlinked_in_quiz on pairs/extra
   const cov = analyzeGlossaryCoverage({
     UNITS: [{
       id: 'u1',
@@ -8212,7 +8206,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
   assert.ok(cov.warnings.some(w => w.kind === 'unexplained_acronym' && w.find === 'JWT'), JSON.stringify(cov.warnings))
   assert.ok(!cov.warnings.some(w => w.kind === 'unlinked_in_quiz'), JSON.stringify(cov.warnings))
 
-  // 5. i18n parity checks
   const defLesson = {
     id: 'u1l1',
     title: 'EN',

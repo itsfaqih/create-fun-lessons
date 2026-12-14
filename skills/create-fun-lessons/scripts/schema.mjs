@@ -78,38 +78,23 @@ export const CARD_TYPES = {
     check(c, err) {
       const BLOCK_RE = /<(?:pre|figure|svg|table)\b/i
       const leftSeen = new Set(), rightSeen = new Set()
+      const checkItem = (raw, field, side, seen) => {
+        if (typeof raw !== 'string') return
+        if (BLOCK_RE.test(raw)) err(`${field} items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)`, field)
+        const text = plainHtml(raw), norm = text.toLowerCase()
+        if (!norm) return
+        if (seen.has(norm)) err(`duplicate ${side} item "${text}" in ${field}`, field, text)
+        else seen.add(norm)
+      }
       if (Array.isArray(c.pairs)) {
         for (const p of c.pairs) {
           if (!Array.isArray(p) || p.length !== 2) continue
-          const [l, r] = p
-          if (typeof l === 'string') {
-            if (BLOCK_RE.test(l)) err('pairs items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'pairs')
-            const leftText = plainHtml(l), normL = leftText.toLowerCase()
-            if (normL) {
-              if (leftSeen.has(normL)) err(`duplicate left item "${leftText}" in pairs`, 'pairs', leftText)
-              else leftSeen.add(normL)
-            }
-          }
-          if (typeof r === 'string') {
-            if (BLOCK_RE.test(r)) err('pairs items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'pairs')
-            const rightText = plainHtml(r), normR = rightText.toLowerCase()
-            if (normR) {
-              if (rightSeen.has(normR)) err(`duplicate right item "${rightText}" in pairs`, 'pairs', rightText)
-              else rightSeen.add(normR)
-            }
-          }
+          checkItem(p[0], 'pairs', 'left', leftSeen)
+          checkItem(p[1], 'pairs', 'right', rightSeen)
         }
       }
       if (Array.isArray(c.extra)) {
-        for (const e of c.extra) {
-          if (typeof e !== 'string') continue
-          if (BLOCK_RE.test(e)) err('extra items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'extra')
-          const extraText = plainHtml(e), normE = extraText.toLowerCase()
-          if (normE) {
-            if (rightSeen.has(normE)) err(`duplicate right item "${extraText}" in extra`, 'extra', extraText)
-            else rightSeen.add(normE)
-          }
-        }
+        for (const e of c.extra) checkItem(e, 'extra', 'right', rightSeen)
       }
     },
   },

@@ -704,7 +704,6 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
     c.click('#cta')
     c.click('#cta')
 
-    // Match card (card index 5): preserve right-column order, pairings, hints, and probe across live locale switch
     const matchOrderId = c.qa('.match-right').map(el => +el.dataset.j)
     c.click('.match-left[data-i="0"]')
     c.click('.match-right[data-j="0"]')
@@ -968,13 +967,11 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
     expect(enOrder).not.toEqual([0, 1, 2, 3])
     expect(c.auditLayout()).toEqual([])
 
-    // Pair (0->0) and pick left 1
     c.click('.match-left[data-i="0"]')
     c.click('.match-right[data-j="0"]')
     c.click('.match-left[data-i="1"]')
     expect(c.state().L.matchPick).toEqual({ side: 'left', idx: 1 })
 
-    // Switch EN -> AR (RTL)
     c.cfl.setLocale('ar', { persist: false })
     expect(c.doc.documentElement.lang).toBe('ar')
     expect(c.doc.documentElement.dir).toBe('rtl')
@@ -985,7 +982,6 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
     expect(c.win.getComputedStyle(c.q('.match-left[data-i="0"]')).textAlign).toBe('right')
     expect(c.auditLayout()).toEqual([])
 
-    // Finish pairing wrong to enter probe in AR, then take givePair hint and switch AR -> ID -> EN
     c.click('.match-right[data-j="2"]')
     c.click('.match-left[data-i="2"]')
     c.click('.match-right[data-j="1"]')

@@ -1799,38 +1799,55 @@ const heroEn = HERO_LOCALES.en
     const matchText = matchMsg?.firstElementChild as HTMLElement | null
     const matchPairs: Array<number | null> = [null, null, null]
     let matchPick: { side: 'left' | 'right'; idx: number } | null = null
+    const itemLabel = (btn: HTMLButtonElement) => btn.querySelector('.match-tx')?.textContent?.trim() ?? ''
+    const syncMatchItem = (
+      btn: HTMLButtonElement,
+      opts: { li: number; paired: boolean; isPick: boolean; graded: boolean; isRight: boolean; badgeText: string; partnerLabel: string },
+    ) => {
+      btn.classList.toggle('is-paired', opts.paired && !opts.graded)
+      btn.classList.toggle('is-pick', opts.isPick)
+      btn.classList.toggle('is-right', opts.graded && opts.paired && opts.isRight)
+      btn.classList.toggle('is-wrong', opts.graded && opts.paired && !opts.isRight)
+      if (opts.paired) btn.dataset.pair = String(opts.li % 6)
+      else delete btn.dataset.pair
+      btn.setAttribute('aria-pressed', opts.isPick ? 'true' : 'false')
+      const badge = btn.querySelector<HTMLElement>('.m-badge')
+      if (badge) badge.textContent = opts.badgeText
+      if (opts.paired) btn.setAttribute('aria-label', `${itemLabel(btn)}, paired with ${opts.partnerLabel}, pair ${opts.li + 1}`)
+      else btn.removeAttribute('aria-label')
+    }
     const syncMatch = (shouldAnnounce = false) => {
       const graded = matchPairs.every((v) => v !== null)
       const allRight = graded && matchPairs.every((rj, li) => rj === li)
+      const rightByIdx = new Map(matchRightBtns.map((b) => [Number(b.dataset.matchJ), b]))
+      const leftByIdx = new Map(matchLeftBtns.map((b) => [Number(b.dataset.matchI), b]))
       matchLeftBtns.forEach((btn) => {
         const li = Number(btn.dataset.matchI)
         const rj = matchPairs[li]
         const paired = rj !== null
-        const isPick = matchPick?.side === 'left' && matchPick.idx === li
-        btn.classList.toggle('is-paired', paired && !graded)
-        btn.classList.toggle('is-pick', isPick)
-        btn.classList.toggle('is-right', graded && rj === li)
-        btn.classList.toggle('is-wrong', graded && rj !== li)
-        if (paired) btn.dataset.pair = String(li % 6)
-        else delete btn.dataset.pair
-        btn.setAttribute('aria-pressed', isPick ? 'true' : 'false')
-        const badge = btn.querySelector<HTMLElement>('.m-badge')
-        if (badge) badge.textContent = String(li + 1)
+        syncMatchItem(btn, {
+          li,
+          paired,
+          isPick: matchPick?.side === 'left' && matchPick.idx === li,
+          graded,
+          isRight: rj === li,
+          badgeText: String(li + 1),
+          partnerLabel: paired ? itemLabel(rightByIdx.get(rj)!) : '',
+        })
       })
       matchRightBtns.forEach((btn) => {
         const rj = Number(btn.dataset.matchJ)
         const li = matchPairs.indexOf(rj)
         const paired = li >= 0
-        const isPick = matchPick?.side === 'right' && matchPick.idx === rj
-        btn.classList.toggle('is-paired', paired && !graded)
-        btn.classList.toggle('is-pick', isPick)
-        btn.classList.toggle('is-right', graded && paired && li === rj)
-        btn.classList.toggle('is-wrong', graded && paired && li !== rj)
-        if (paired) btn.dataset.pair = String(li % 6)
-        else delete btn.dataset.pair
-        btn.setAttribute('aria-pressed', isPick ? 'true' : 'false')
-        const badge = btn.querySelector<HTMLElement>('.m-badge')
-        if (badge) badge.textContent = paired ? String(li + 1) : ''
+        syncMatchItem(btn, {
+          li,
+          paired,
+          isPick: matchPick?.side === 'right' && matchPick.idx === rj,
+          graded,
+          isRight: li === rj,
+          badgeText: paired ? String(li + 1) : '',
+          partnerLabel: paired ? itemLabel(leftByIdx.get(li)!) : '',
+        })
       })
       if (matchMsg && matchText) {
         if (graded) {
@@ -1847,6 +1864,14 @@ const heroEn = HERO_LOCALES.en
         }
       }
     }
+    bindRovingGroup(matchGrid, '.match-item', { spatial: true })
+    matchGrid?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && matchPick) {
+        e.preventDefault()
+        matchPick = null
+        syncMatch()
+      }
+    })
     matchGrid?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.match-item')
       if (!btn) return
