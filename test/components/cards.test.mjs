@@ -120,6 +120,67 @@ describe('lesson card components', () => {
     expect(c.errors).toEqual([])
   })
 
+  test('mcq and fill deterministically balance option positions when authored with a: 0, keep key shortcuts aligned, and repeat identically on remount', async () => {
+    const cards = Array.from({ length: 6 }, (_, i) => ({
+      t: 'mcq',
+      q: `Question ${i + 1}: which option matches rule ${i + 1}?`,
+      o: [`Right ${i + 1}`, `Distractor A${i + 1}`, `Distractor B${i + 1}`],
+      a: 0,
+      why: `Right ${i + 1} is correct.`,
+    }))
+    const fillCards = Array.from({ length: 3 }, (_, i) => ({
+      t: 'fill',
+      q: `Fill ${i + 1}`,
+      lang: 'javascript',
+      code: `const x${i} = obj.____()`,
+      o: [`ok${i}`, `noA${i}`, `noB${i}`],
+      a: 0,
+      why: `ok${i} is right.`,
+    }))
+    const allCards = [...cards, ...fillCards]
+
+    const collectOrders = async () => {
+      const h = await mountCard(allCards[0], { cards: allCards })
+      const orders = []
+      const answerSlots = []
+      for (let i = 0; i < allCards.length; i++) {
+        h.state().L.pos = i
+        h.win.renderCard()
+        const opts = h.qa('.opt')
+        const order = opts.map(el => +el.dataset.i)
+        const badges = opts.map(el => el.querySelector('.k').textContent.trim())
+        expect(badges).toEqual(['1', '2', '3'])
+        orders.push(order)
+        answerSlots.push(order.indexOf(0))
+
+        // Pressing key "2" must select the second visual option, not hardcoded data-i="1".
+        h.press('2')
+        expect(opts[1].classList.contains('sel')).toBe(true)
+        expect(h.state().L.sel).toBe(order[1])
+      }
+      expect(h.errors).toEqual([])
+      await h.unmount()
+      return { orders, answerSlots }
+    }
+
+    const run1 = await collectOrders()
+    const run2 = await collectOrders()
+
+    // Deterministic across separate mounts.
+    expect(run2.orders).toEqual(run1.orders)
+    // Balanced across all 3 visual slots instead of always slot 0 (A).
+    const mcqSlots = run1.answerSlots.slice(0, 6)
+    expect(mcqSlots.every(s => s === 0)).toBe(false)
+    expect(mcqSlots.filter(s => s === 0).length).toBe(2)
+    expect(mcqSlots.filter(s => s === 1).length).toBe(2)
+    expect(mcqSlots.filter(s => s === 2).length).toBe(2)
+    for (let i = 1; i < mcqSlots.length; i++) {
+      expect(mcqSlots[i]).not.toBe(mcqSlots[i - 1])
+    }
+    const fillSlots = run1.answerSlots.slice(6)
+    expect([...fillSlots].sort()).toEqual([0, 1, 2])
+  })
+
   test('Socratic probe bounds bulb icon, supports dismiss/Escape, preserves Box 0 on 2nd-try recovery, and skips probe on 2-option cards', async () => {
     for (const [vp, theme] of [
       [VIEWPORTS.desktop, 'light'],
