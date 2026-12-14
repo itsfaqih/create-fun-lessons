@@ -219,7 +219,7 @@ o:
 why: `404` says the resource does not exist; `400` blames the request and `500` the server.
 ```
 
-`q`, `o`, and `why` are HTML. Any wrong `[ ]` choice may carry one indented `> <diagnostic>` HTML line directly below it (forbidden on `[x]`) that exposes why that choice fails without spoiling the answer. Aim for 3–4 choices (or 2 for binary contrasts), following `Plausible distractors` below.
+`q`, `o`, and `why` are HTML. Any wrong `[ ]` choice may carry one indented `> <diagnostic>` HTML line directly below it (forbidden on `[x]`) that exposes why that choice fails without spoiling the answer. Aim for 3–4 choices (or 2 for binary contrasts), following `Plausible distractors` below. The player deterministically balances option order at runtime, so never refer to choices by letter or position (such as "option A" or "the first choice").
 
 ### fill
 

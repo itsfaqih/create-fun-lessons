@@ -89,14 +89,14 @@ describe('lesson card components', () => {
 
     expect(c.cta.disabled).toBe(true)
     await c.flush()
-    const opt0 = c.q('.opt[data-i="0"]')
-    opt0.focus()
-    c.press('ArrowDown', { target: opt0 })
-    expect(c.doc.activeElement).toBe(c.q('.opt[data-i="1"]'))
-    expect(c.q('.opt[data-i="1"]').classList.contains('sel')).toBe(true)
+    const opts = c.qa('.opt')
+    opts[0].focus()
+    c.press('ArrowDown', { target: opts[0] })
+    expect(c.doc.activeElement).toBe(opts[1])
+    expect(opts[1].classList.contains('sel')).toBe(true)
 
     c.press('2')
-    expect(c.q('.opt[data-i="1"]').classList.contains('sel')).toBe(true)
+    expect(opts[1].classList.contains('sel')).toBe(true)
     expect(c.cta.disabled).toBe(false)
 
     c.click('#hintbtn')
@@ -143,6 +143,8 @@ describe('lesson card components', () => {
       const h = await mountCard(allCards[0], { cards: allCards })
       const orders = []
       const answerSlots = []
+      const retryOrders = []
+      const retryAnswerSlots = []
       for (let i = 0; i < allCards.length; i++) {
         h.state().L.pos = i
         h.win.renderCard()
@@ -158,16 +160,31 @@ describe('lesson card components', () => {
         expect(opts[1].classList.contains('sel')).toBe(true)
         expect(h.state().L.sel).toBe(order[1])
       }
+      for (let i = 0; i < allCards.length; i++) {
+        h.state().L.queue[i] = { ...h.state().L.queue[i], _retry: true }
+        h.state().L.pos = i
+        h.win.renderCard()
+        const opts = h.qa('.opt')
+        const order = opts.map(el => +el.dataset.i)
+        const badges = opts.map(el => el.querySelector('.k').textContent.trim())
+        expect(badges).toEqual(['1', '2', '3'])
+        retryOrders.push(order)
+        retryAnswerSlots.push(order.indexOf(0))
+      }
       expect(h.errors).toEqual([])
       await h.unmount()
-      return { orders, answerSlots }
+      return { orders, answerSlots, retryOrders, retryAnswerSlots }
     }
 
     const run1 = await collectOrders()
     const run2 = await collectOrders()
 
-    // Deterministic across separate mounts.
+    // Deterministic across separate mounts, including retries.
     expect(run2.orders).toEqual(run1.orders)
+    expect(run2.retryOrders).toEqual(run1.retryOrders)
+    for (let i = 0; i < allCards.length; i++) {
+      expect(run1.retryAnswerSlots[i]).not.toBe(run1.answerSlots[i])
+    }
     // Balanced across all 3 visual slots instead of always slot 0 (A).
     const mcqSlots = run1.answerSlots.slice(0, 6)
     expect(mcqSlots.every(s => s === 0)).toBe(false)

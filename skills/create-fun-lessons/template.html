@@ -1665,6 +1665,26 @@ const CAN_STORE=(()=>{try{localStorage.setItem(KEY+'-probe','1');localStorage.re
 const plainText=s=>{ const el=document.createElement('template'); el.innerHTML=s; return (el.content.textContent||'').trim(); };
 const FC_DAYS=[0,1,3,7,14,30];
 const todayDay=()=>Math.floor(Date.now()/86400000);
+function hash32(s){
+  let h=0x811c9dc5;
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); }
+  return h>>>0;
+}
+function seededPerm(n,seed){
+  let a=hash32(String(seed));
+  const next=()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
+  const out=Array.from({length:n},(_,i)=>i);
+  for(let i=n-1;i>0;i--){ const j=Math.floor(next()*(i+1)); [out[i],out[j]]=[out[j],out[i]]; }
+  return out;
+}
+function buildChoicePerm(n,ansIdx,targetSlot,seed){
+  const dist=[];
+  for(let i=0;i<n;i++) if(i!==ansIdx) dist.push(i);
+  const order=seededPerm(dist.length,seed).map(k=>dist[k]);
+  const out=[]; let di=0;
+  for(let s=0;s<n;s++) out.push(s===targetSlot?ansIdx:order[di++]);
+  return out;
+}
 function fcHash(s){
   let h=0x811c9dc5;
   const normS=plainText(s).toLowerCase().replace(/\s+/g,' ').trim();
@@ -1673,6 +1693,9 @@ function fcHash(s){
 }
 const CANONICAL_SR_IDS=new Map();
 const CANONICAL_FC_IDS=new Map();
+const CANONICAL_OPT_ORDER=new Map();
+const optSlotCounts=new Map();
+const lastOptSlot=new Map();
 for(const u of DEFAULT_UNITS){
   for(const l of u.lessons){
     const seenSr=new Map();
@@ -1680,12 +1703,38 @@ for(const u of DEFAULT_UNITS){
       if(c.t==='learn') return;
       const base=`${l.id}:${fcHash(`${c.t}|${c.q||''}|${c.code||''}`)}`;
       const n=(seenSr.get(base)||0)+1; seenSr.set(base,n);
-      CANONICAL_SR_IDS.set(`${l.id}:${ci}`,n>1?`${base}#${n}`:base);
+      const srId=n>1?`${base}#${n}`:base;
+      CANONICAL_SR_IDS.set(`${l.id}:${ci}`,srId);
+      if((c.t==='mcq'||c.t==='fill')&&Array.isArray(c.o)&&c.o.length>=2&&Number.isInteger(c.a)&&c.a>=0&&c.a<c.o.length){
+        const k=c.o.length;
+        const counts=optSlotCounts.get(k)||Array(k).fill(0);
+        const minC=Math.min(...counts);
+        let cands=counts.map((v,i)=>v===minC?i:-1).filter(i=>i>=0);
+        if(k>=3&&cands.length>1&&lastOptSlot.has(k)) cands=cands.filter(i=>i!==lastOptSlot.get(k));
+        const targetSlot=cands[hash32('slot:'+srId)%cands.length];
+        counts[targetSlot]++;
+        optSlotCounts.set(k,counts);
+        lastOptSlot.set(k,targetSlot);
+        CANONICAL_OPT_ORDER.set(srId,buildChoicePerm(k,c.a,targetSlot,'dist:'+srId));
+      }
     });
     (l.flashcards||[]).forEach((fc,fi)=>{
       CANONICAL_FC_IDS.set(`${l.id}:${fi}`,`${l.id}:${fcHash(fc[0])}`);
     });
   }
+}
+function optionOrder(c){
+  const n=c.o.length;
+  const srId=c._srId||(L?.lesson?CANONICAL_SR_IDS.get(`${L.lesson.id}:${c._i}`):null);
+  const base=srId&&CANONICAL_OPT_ORDER.has(srId)?CANONICAL_OPT_ORDER.get(srId):null;
+  if(!c._retry&&base&&base.length===n) return base;
+  if(c._retry&&n>=2&&Number.isInteger(c.a)&&c.a>=0&&c.a<n){
+    const prevSlot=base?base.indexOf(c.a):-1;
+    const others=Array.from({length:n},(_,i)=>i).filter(i=>i!==prevSlot);
+    const targetSlot=others[hash32('rslot:'+(srId||c.q||''))%others.length];
+    return buildChoicePerm(n,c.a,targetSlot,'rdist:'+(srId||c.q||''));
+  }
+  return seededPerm(n,'opt:'+(srId||c.q||''));
 }
 const CANONICAL_GLOSSARY_FC_IDS=DEFAULT_GLOSSARY.map(([termHtml])=>`g:${fcHash(plainText(termHtml))}`);
 const GLOSSARY_TERMS_BY_IDX=DEFAULT_GLOSSARY.map(([termHtml],gi)=>{
@@ -2789,7 +2838,8 @@ function renderCard({restore=null,focusTab=false}={}){
     body=`${kicker(t('lesson.kickerLearn'))}<h3>${c.h}</h3>${c.body}`;
   } else if(c.t==='mcq'||c.t==='fill'){
     const head = c.t==='fill' ? `${kicker(t('lesson.kickerFill'))}<h3>${c.q}</h3><pre><code id="fillcode" class="language-${c.lang||'code'}">${fillCode(c,null)}</code></pre>` : `${kicker(c._retry?t('lesson.kickerRetry'):t('lesson.kickerQuickCheck'))}<h3>${c.q}</h3>`;
-    body=`${head}<ui-radio-group class="options" aria-label="${escAttr(t('lesson.choicesAria'))}">${c.o.map((o,i)=>`<ui-radio as-child value="${i}"><button type="button" class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${c.t==='fill'?`<code>${esc(o)}</code>`:o}</span></button></ui-radio>`).join('')}</ui-radio-group>`;
+    const ord = optionOrder(c);
+    body=`${head}<ui-radio-group class="options" aria-label="${escAttr(t('lesson.choicesAria'))}">${ord.map((i,slot)=>`<ui-radio as-child value="${i}"><button type="button" class="opt" data-i="${i}" data-pos="${slot}"><span class="k">${slot+1}</span><span>${c.t==='fill'?`<code>${esc(c.o[i])}</code>`:c.o[i]}</span></button></ui-radio>`).join('')}</ui-radio-group>`;
   } else if(c.t==='order'){
     c._shuffled = c._shuffled || shuffle(c.items.map((x,i)=>i));
     body=`${kicker(t('lesson.kickerOrder'))}<h3>${c.q}</h3><div class="slots is-empty" id="slots"></div><div class="bank" id="bank">${c._shuffled.map(i=>orderChip(c,i)).join('')}</div><p class="sr" id="ordhelp">${esc(t('lesson.orderHelp'))}</p><p class="sr" id="said" aria-live="polite"></p>`;
@@ -7459,7 +7509,7 @@ document.addEventListener('keydown',e=>{
   if(el&&(el.matches('textarea,select')||el.closest('.viz-ix'))) return;
   if(el&&el.matches('input')&&el.type!=='range'){ if(!U.isComposing?.(e)&&e.key==='Enter'){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } } return; }
   if(e.key>='1'&&e.key<='9'&&!(el&&el.matches('input'))){
-    const b=app.querySelector(`.opt[data-i="${+e.key-1}"]`); if(b&&!b.disabled){ b.click(); return; }
+    const b=app.querySelector(`.opt[data-pos="${+e.key-1}"]`); if(b&&!b.disabled){ b.click(); return; }
     const ht=app.querySelector(`.panel .viz [data-target-idx="${+e.key-1}"]`); if(ht&&!ht.classList.contains('is-gone')) ht.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   }
   if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.chip-act,.slot,.g-term,.g-pop-all,.g-pop-close,.viz-ix,.viz-hit,.fc-filter,.repeat-lesson,.code-copy,#sr-shuffle,#kbd-open,#lang-toggle,#g-open,#fb-close,#fb-reveal')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
