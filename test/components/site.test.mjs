@@ -147,26 +147,62 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(s.errors).toEqual([])
   })
 
-  test('interactive 7-tab workbench stays fixed height and works across mcq, blanks, flashcards, and playground', async () => {
+  test('interactive 8-tab workbench stays fixed height and works across mcq, match, blanks, flashcards, and playground', async () => {
     const s = await mountSite({ viewport: VIEWPORTS.wide, theme: 'light' })
     const stageEl = s.q('.pg-wb-stage')
     const baseHeight = Math.round(stageEl.getBoundingClientRect().height)
     const tabHeights = s.qa('[data-wb-tab]').map((el) => Math.round(el.getBoundingClientRect().height))
     expect(Math.max(...tabHeights) - Math.min(...tabHeights)).toBeLessThanOrEqual(1)
 
-    for (const id of ['mcq', 'order', 'blanks', 'type', 'visual', 'flashcards', 'playground']) {
+    for (const id of ['mcq', 'order', 'match', 'blanks', 'type', 'visual', 'flashcards', 'playground']) {
       s.click(`[data-wb-tab="${id}"]`)
       expect(s.q(`[data-wb-panel="${id}"]`).classList.contains('is-on')).toBe(true)
       expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
     }
 
     s.click('[data-wb-tab="mcq"]')
+    const mcqOpts = s.qa('[data-wb-mcq-opts] .opt')
+    expect(mcqOpts[0].dataset.wbMcq).toBe('wrong')
+    expect(mcqOpts[1].dataset.wbMcq).toBe('right')
+    expect(mcqOpts[2].dataset.wbMcq).toBe('wrong')
     s.click('[data-g-toggle]')
     expect(s.q('[data-g-pop]').hidden).toBe(false)
     s.click('[data-g-toggle]')
     expect(s.q('[data-g-pop]').hidden).toBe(true)
     s.click('[data-wb-mcq="right"]')
     expect(s.q('[data-wb-mcq-msg]').classList.contains('is-ok')).toBe(true)
+
+    s.click('[data-wb-tab="match"]')
+    // Pair wrong first (bidirectional: right->left and left->right) -> .is-no
+    s.click('#wb-panel-match [data-match-j="1"]')
+    s.click('#wb-panel-match [data-match-i="0"]')
+    s.click('#wb-panel-match [data-match-i="1"]')
+    s.click('#wb-panel-match [data-match-j="2"]')
+    s.click('#wb-panel-match [data-match-i="2"]')
+    s.click('#wb-panel-match [data-match-j="0"]')
+    expect(s.q('[data-match-msg]').classList.contains('is-no')).toBe(true)
+    expect(s.qa('#wb-panel-match .match-item.is-wrong').length).toBe(6)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
+
+    // Reset and pair all 3 right -> .is-ok
+    s.click('[data-match-reset]')
+    expect(s.q('[data-match-msg]').classList.contains('is-no')).toBe(false)
+    s.click('#wb-panel-match [data-match-i="0"]')
+    s.click('#wb-panel-match [data-match-j="0"]')
+    expect(s.q('#wb-panel-match [data-match-i="0"]').dataset.pair).toBe('0')
+    expect(s.q('#wb-panel-match [data-match-j="0"]').dataset.pair).toBe('0')
+    // Unpair by tapping paired item, then re-pair
+    s.click('#wb-panel-match [data-match-j="0"]')
+    expect(s.q('#wb-panel-match [data-match-i="0"]').dataset.pair).toBeUndefined()
+    s.click('#wb-panel-match [data-match-j="0"]')
+    s.click('#wb-panel-match [data-match-i="0"]')
+    s.click('#wb-panel-match [data-match-i="1"]')
+    s.click('#wb-panel-match [data-match-j="1"]')
+    s.click('#wb-panel-match [data-match-i="2"]')
+    s.click('#wb-panel-match [data-match-j="2"]')
+    expect(s.q('[data-match-msg]').classList.contains('is-ok')).toBe(true)
+    expect(s.qa('#wb-panel-match .match-item.is-right').length).toBe(6)
+    expect(Math.round(stageEl.getBoundingClientRect().height)).toBe(baseHeight)
 
     s.click('[data-wb-tab="blanks"]')
     s.click('[data-bchip="rises"]')
@@ -366,6 +402,9 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
       const lightsBox = bw.querySelector('.lights').getBoundingClientRect()
       const addrBox = bw.querySelector('.addr').getBoundingClientRect()
       expect(lightsBox.right).toBeLessThanOrEqual(addrBox.left + 1)
+
+      s.click('[data-wb-tab="match"]')
+      expect(s.auditLayout()).toEqual([])
 
       s.click('[data-wb-tab="playground"]')
       for (const inp of s.qa('#cards input, #cards select')) {

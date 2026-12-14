@@ -9,7 +9,7 @@ An agent skill that turns any topic, book, document, or codebase into a self-con
 Ask your agent for a course and it writes a single offline HTML file. Open it in any browser on a laptop or a phone.
 
 - **Lesson map and four tabs.** Units progress from foundations to practical application, with three to six cards per lesson. A four-tab navigation bar switches between **Learn**, **Review Quiz**, **Flashcards**, and **Playground**, tracking only overall completed lessons.
-- **Eight card types.** Mix concept cards, quick drills, diagram hotspots, and interactive challenges, listed in the table below.
+- **Nine card types.** Mix concept cards, quick drills, matching pairs, diagram hotspots, and interactive challenges, listed in the table below.
 - **Socratic probes and instant feedback.** Every quiz card states its acceptance rule upfront. A first miss with a misconception note or unshown hint opens a one-step **Think again** probe before revealing the answer. Checking shows an explanation whether you answered right or wrong.
 - **Hints, skip, and retries.** Every quiz card has **Hint** (authored nudges first, then automatic elimination, placement, or prefix reveals) and **Skip** (reveals the answer and queues the card once at the end). Missed cards return until you solve or skip them, and a **Repeat lesson** button drills misses afterward.
 - **Interactive visuals and guided tours.** Learn cards and glossary entries support replayable `data-anim` illustrations, stepped diagrams, responsive `.viz-cards` stages, draggable connected graphs with directed flow arrows, and guided autoplay `param` tours that hand over immediately when you adjust a control or drag a node.
@@ -24,10 +24,11 @@ Ask your agent for a course and it writes a single offline HTML file. Open it in
 | Card | What the learner does | How it is checked |
 | --- | --- | --- |
 | Learn | Reads one concept with real code, static or animated diagrams, guided `param` tours, `.viz-cards`, or an inline playground | Not graded |
-| Multiple choice | Picks one option using taps or number keys | Automatically, with optional misconception probes |
-| Fill the blank | Chooses the missing token in a real line of code | Automatically, with optional misconception probes |
+| Multiple choice | Picks one option using taps or number keys | Automatically, with deterministically balanced option order and optional misconception probes |
+| Fill the blank | Chooses the missing token in a real line of code | Automatically, with deterministically balanced option order and optional misconception probes |
 | Fill the blanks | Places chips into two or more blanks in code or prose by tap, keyboard, or drag | Automatically, with per-blank feedback |
 | Order | Arranges steps of a flow into sequence by tap, arrow keys, or drag | Automatically |
+| Match | Pairs items across two columns by tap or keyboard (with optional spare distractors) | Automatically, with per-pair feedback |
 | Typed answer | Types a command, code snippet, or short answer with live highlighting | Automatically against every accepted literal or regex; the card states the matching rule |
 | Hotspot | Taps target regions on an interactive SVG or card stage | Automatically |
 | Challenge | Adjusts `param` controls or steps a state `machine` to reach a goal state | Automatically against a pure goal expression |
@@ -131,7 +132,7 @@ AGENTS.md                  notes for agents working on this repo
 
 ## Landing page
 
-The landing page lives in `site/` and uses Astro, CSS aligned with `template.html`, `@ui-sdk/web`, and vanilla TypeScript (`site/src/scripts/`). It includes a playable 3-card Hero mini-lesson with live `EN`/`ID` switching, a 4-step `HowItWorks` walkthrough with a live `EN`/`ID` course map, a 7-tab interactive card workbench (including the guided autoplay visual tour, draggable connected graph, flashcards, and Addition, Logic, and Formula playgrounds), and an animated `Done` demo.
+The landing page lives in `site/` and uses Astro, CSS aligned with `template.html`, `@ui-sdk/web`, and vanilla TypeScript (`site/src/scripts/`). It includes a playable 3-card Hero mini-lesson with live `EN`/`ID` switching, a 4-step `HowItWorks` walkthrough with a live `EN`/`ID` course map, an 8-tab interactive card workbench (including match cards, the guided autoplay visual tour, draggable connected graph, flashcards, and Addition, Logic, and Formula playgrounds), and an animated `Done` demo.
 
 ```sh
 cd site

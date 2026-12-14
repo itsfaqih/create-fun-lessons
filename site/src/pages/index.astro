@@ -240,6 +240,7 @@ const heroEn = HERO_LOCALES.en
           {[
             { id: 'mcq', name: 'Multiple choice', sub: 'Pick one answer. Misses come back later.' },
             { id: 'order', name: 'Order', sub: 'Put steps in the right order.' },
+            { id: 'match', name: 'Match cards', sub: 'Pair matching items across two columns.' },
             { id: 'blanks', name: 'Fill the blanks', sub: 'Fill blanks from a bank with decoys.' },
             { id: 'type', name: 'Typed answer', sub: 'Type a term, formula, or command.' },
             { id: 'visual', name: 'Interactive visuals', sub: 'Explore guided, interactive diagrams.' },
@@ -272,8 +273,8 @@ const heroEn = HERO_LOCALES.en
                 You read a chapter twice and feel ready, then draw a blank on the quiz a week later. Pick the cause.
               </div>
               <ui-radio-group class="options" data-wb-mcq-opts aria-label="Multiple choice options">
-                <ui-radio as-child value="0"><button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">1</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button></ui-radio>
-                <ui-radio as-child value="1"><button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">2</span><span class="label">You needed to highlight more sentences</span></button></ui-radio>
+                <ui-radio as-child value="0"><button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">1</span><span class="label">You needed to highlight more sentences</span></button></ui-radio>
+                <ui-radio as-child value="1"><button type="button" class="opt pg-wb-opt" data-wb-mcq="right"><span class="key">2</span><span class="label">Familiarity fooled you into mistaking recognition for recall</span></button></ui-radio>
                 <ui-radio as-child value="2"><button type="button" class="opt pg-wb-opt" data-wb-mcq="wrong"><span class="key">3</span><span class="label">You studied the chapter in the wrong order</span></button></ui-radio>
               </ui-radio-group>
               <div class="pg-g-wrap">
@@ -315,6 +316,45 @@ const heroEn = HERO_LOCALES.en
                 <button type="button" class="pg-ochip" data-chip="Test yourself without notes"><span class="tx">Test yourself without notes</span></button>
               </div>
               <p class="pg-wb-msg" data-order-msg role="status" aria-live="polite"><span>Choose steps in order. </span><button type="button" class="pg-link-btn" data-order-reset>Reset</button></p>
+            </div>
+          </ui-tabs-panel>
+
+          <ui-tabs-panel as-child keep-mounted value="match">
+            <div class="cfl pg-wb-card" id="wb-panel-match" aria-labelledby="wb-tab-match" data-wb-panel="match" hidden>
+              <div class="kicker">Match pairs</div>
+              <div class="q">Match each study habit to how it works</div>
+              <p class="pg-crit">Pair each item on the left with its match on the right.</p>
+              <div class="match-grid" data-match-grid>
+                <div class="match-col match-col-left" role="group" aria-label="Left column">
+                  <button type="button" class="match-item match-left" data-match-side="left" data-match-i="0" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true">1</span>
+                    <span class="match-tx">Active recall</span>
+                  </button>
+                  <button type="button" class="match-item match-left" data-match-side="left" data-match-i="1" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true">2</span>
+                    <span class="match-tx">Spaced review</span>
+                  </button>
+                  <button type="button" class="match-item match-left" data-match-side="left" data-match-i="2" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true">3</span>
+                    <span class="match-tx">Interleaving</span>
+                  </button>
+                </div>
+                <div class="match-col match-col-right" role="group" aria-label="Right column">
+                  <button type="button" class="match-item match-right" data-match-side="right" data-match-j="1" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true"></span>
+                    <span class="match-tx">Revisit before forgetting</span>
+                  </button>
+                  <button type="button" class="match-item match-right" data-match-side="right" data-match-j="2" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true"></span>
+                    <span class="match-tx">Mix related topics together</span>
+                  </button>
+                  <button type="button" class="match-item match-right" data-match-side="right" data-match-j="0" aria-pressed="false">
+                    <span class="m-badge" aria-hidden="true"></span>
+                    <span class="match-tx">Pull answers from memory</span>
+                  </button>
+                </div>
+              </div>
+              <p class="pg-wb-msg" data-match-msg role="status" aria-live="polite"><span>Tap one item from each column to pair them. </span><button type="button" class="pg-link-btn" data-match-reset>Reset</button></p>
             </div>
           </ui-tabs-panel>
 
@@ -1750,6 +1790,105 @@ const heroEn = HERO_LOCALES.en
       picked.length = 0
       wb.querySelectorAll('[data-order-bank] button').forEach((c) => c.classList.remove('is-used'))
       syncOrder()
+    })
+
+    const matchGrid = wb.querySelector<HTMLElement>('[data-match-grid]')
+    const matchLeftBtns = [...wb.querySelectorAll<HTMLButtonElement>('[data-match-grid] .match-left')]
+    const matchRightBtns = [...wb.querySelectorAll<HTMLButtonElement>('[data-match-grid] .match-right')]
+    const matchMsg = wb.querySelector<HTMLElement>('[data-match-msg]')
+    const matchText = matchMsg?.firstElementChild as HTMLElement | null
+    const matchPairs: Array<number | null> = [null, null, null]
+    let matchPick: { side: 'left' | 'right'; idx: number } | null = null
+    const syncMatch = (shouldAnnounce = false) => {
+      const graded = matchPairs.every((v) => v !== null)
+      const allRight = graded && matchPairs.every((rj, li) => rj === li)
+      matchLeftBtns.forEach((btn) => {
+        const li = Number(btn.dataset.matchI)
+        const rj = matchPairs[li]
+        const paired = rj !== null
+        const isPick = matchPick?.side === 'left' && matchPick.idx === li
+        btn.classList.toggle('is-paired', paired && !graded)
+        btn.classList.toggle('is-pick', isPick)
+        btn.classList.toggle('is-right', graded && rj === li)
+        btn.classList.toggle('is-wrong', graded && rj !== li)
+        if (paired) btn.dataset.pair = String(li % 6)
+        else delete btn.dataset.pair
+        btn.setAttribute('aria-pressed', isPick ? 'true' : 'false')
+        const badge = btn.querySelector<HTMLElement>('.m-badge')
+        if (badge) badge.textContent = String(li + 1)
+      })
+      matchRightBtns.forEach((btn) => {
+        const rj = Number(btn.dataset.matchJ)
+        const li = matchPairs.indexOf(rj)
+        const paired = li >= 0
+        const isPick = matchPick?.side === 'right' && matchPick.idx === rj
+        btn.classList.toggle('is-paired', paired && !graded)
+        btn.classList.toggle('is-pick', isPick)
+        btn.classList.toggle('is-right', graded && paired && li === rj)
+        btn.classList.toggle('is-wrong', graded && paired && li !== rj)
+        if (paired) btn.dataset.pair = String(li % 6)
+        else delete btn.dataset.pair
+        btn.setAttribute('aria-pressed', isPick ? 'true' : 'false')
+        const badge = btn.querySelector<HTMLElement>('.m-badge')
+        if (badge) badge.textContent = paired ? String(li + 1) : ''
+      })
+      if (matchMsg && matchText) {
+        if (graded) {
+          matchMsg.classList.toggle('is-ok', allRight)
+          matchMsg.classList.toggle('is-no', !allRight)
+          const verdict = allRight
+            ? 'Right. Recall retrieves, spacing times the gaps, and interleaving mixes topics. '
+            : 'Not quite. Tap any pair to unpair it, or reset to try again. '
+          matchText.textContent = verdict
+          if (shouldAnnounce) announce(verdict)
+        } else {
+          matchMsg.classList.remove('is-ok', 'is-no')
+          matchText.textContent = 'Tap one item from each column to pair them. '
+        }
+      }
+    }
+    matchGrid?.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.match-item')
+      if (!btn) return
+      const side = btn.dataset.matchSide as 'left' | 'right'
+      const idx = side === 'left' ? Number(btn.dataset.matchI) : Number(btn.dataset.matchJ)
+      if (matchPick && matchPick.side === side && matchPick.idx === idx) {
+        matchPick = null
+        syncMatch()
+        return
+      }
+      if (matchPick && matchPick.side !== side) {
+        const li = side === 'left' ? idx : matchPick.idx
+        const rj = side === 'right' ? idx : matchPick.idx
+        const prevLi = matchPairs.indexOf(rj)
+        if (prevLi >= 0 && prevLi !== li) matchPairs[prevLi] = null
+        matchPairs[li] = rj
+        matchPick = null
+        syncMatch(true)
+        return
+      }
+      if (!matchPick) {
+        if (side === 'left' && matchPairs[idx] !== null) {
+          matchPairs[idx] = null
+          syncMatch()
+          return
+        }
+        if (side === 'right') {
+          const ownerLi = matchPairs.indexOf(idx)
+          if (ownerLi >= 0) {
+            matchPairs[ownerLi] = null
+            syncMatch()
+            return
+          }
+        }
+      }
+      matchPick = { side, idx }
+      syncMatch()
+    })
+    wb.querySelector('[data-match-reset]')?.addEventListener('click', () => {
+      matchPairs.fill(null)
+      matchPick = null
+      syncMatch()
     })
 
     const bFilled: [string | null, string | null] = [null, null]

@@ -6,7 +6,7 @@ The page demos run in Astro and vanilla TypeScript (`src/scripts/stage.ts`, `src
 | --- | --- | --- | --- |
 | Hero player | `index.astro` | Playable 3-card mini-lesson (`fill`, `hotspot`, `challenge`, `done`) with Socratic Probe and live `EN`/`ID` language toggle | Interactive initial card |
 | How it works | `HowItWorks.astro` | 4-step scrollytelling from prompt, level, and language calibration to a generated course map with live `EN`/`ID` switching | Step 4 course map |
-| Card workbench | `index.astro` | 7-tab interactive showcase matching `template.html` cards, guided visual tour with manual takeover, flashcards, and Addition/Logic/Formula playgrounds | Active selected tab |
+| Card workbench | `index.astro` | 8-tab interactive showcase matching `template.html` cards (including match cards), guided visual tour with manual takeover, flashcards, and Addition/Logic/Formula playgrounds | Active selected tab |
 | Lesson complete | `DoneDemo.astro` | Trophy, tiles, rolling `6 -> 7` course counter, recap, and `Next lesson` | Finished screen |
 
 ## Verification notes
