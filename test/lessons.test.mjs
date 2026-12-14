@@ -8019,3 +8019,240 @@ test('param guided tour validates schema, compiles inline markdown/glossary link
   const rebuilt = lessons(root, 'build', 'tour-reimported')
   assert.equal(rebuilt.code, 0, rebuilt.out)
 })
+
+test('match cards: parsing pairs/extra with inline :: in backticks, schema errors, glossary coverage, init --from round-trip, and i18n parity', () => {
+  // 1. UI keys exist in EN & ID with expected placeholders
+  for (const key of [
+    'lesson.kickerMatch',
+    'lesson.matchExpectExact',
+    'lesson.matchExpectSpare',
+    'lesson.matchLeftColAria',
+    'lesson.matchRightColAria',
+    'lesson.matchPicked',
+    'lesson.matchPaired',
+    'lesson.matchUnpaired',
+    'lesson.matchItemPairedAria',
+    'lesson.matchItemLockedAria',
+    'lesson.revealCorrectMatches',
+  ]) {
+    assert.ok(Object.prototype.hasOwnProperty.call(UI_EN, key), `UI_EN missing ${key}`)
+    assert.ok(Object.prototype.hasOwnProperty.call(UI_ID, key), `UI_ID missing ${key}`)
+  }
+  assert.equal(
+    formatUiMessage(UI_EN, UI_EN, 'en', 'lesson.matchExpectSpare', { count: 3, n: 1 }),
+    'Match all 3 items; 1 item on the other side is spare. Tap a paired card to unpair it.',
+  )
+  assert.equal(
+    formatUiMessage(UI_EN, UI_EN, 'en', 'lesson.matchExpectSpare', { count: 3, n: 2 }),
+    'Match all 3 items; 2 items on the other side are spare. Tap a paired card to unpair it.',
+  )
+  assert.equal(
+    formatUiMessage(UI_ID, UI_EN, 'id', 'lesson.matchExpectSpare', { count: 3, n: 2 }),
+    'Pasangkan semua 3 item; ada 2 item pengecoh di sisi lain. Ketuk kartu terpasang untuk melepasnya.',
+  )
+
+  // 2. Build a course containing match cards (exact pairs, pairs + extra, inline `a :: b` and HTML entities), then round-trip via init --from
+  const { root, dir } = freshCourse()
+  writeFileSync(join(dir, 'lessons/u1l9.md'), [
+    '# Matching syntax',
+    'recap: Pair each [[Operator]] with its role.',
+    'covers: Card types',
+    'terms:',
+    '- Operator: A token that binds or transforms values.',
+    '',
+    '## learn: Path and type operators',
+    '<p>Each [[Operator]] has a fixed job: `a :: b` names a scope path, `a -&gt; b` maps a function type, and `a =&gt; b` opens a fat arrow.</p>',
+    '',
+    '## match',
+    'q: Match each [[Operator]] token to its meaning.',
+    'pairs:',
+    '- `a :: b` :: Scope path lookup',
+    '- `a -> b` :: Function return type',
+    '- `a => b` :: Arrow function body',
+    'hint: Start with the double-colon scope operator.',
+    'why: `a :: b` resolves paths, `a -> b` annotates return types, and `a => b` defines an arrow body.',
+    '',
+    '## match',
+    'q: Pair each method with its HTTP role.',
+    'pairs:',
+    '- `GET` :: Read a resource without side effects',
+    '- `POST` :: Create a new resource &amp; return it',
+    '- `DELETE` :: Remove an existing resource',
+    'extra:',
+    '- Open a raw TCP socket',
+    '- Compile &lt;style&gt; rules',
+    'why: `GET` reads, `POST` creates, and `DELETE` removes resources; the spare cards are not HTTP methods.',
+    '',
+  ].join('\n'))
+  edit(join(dir, 'course.json'), '"u1l4"', '"u1l4", "u1l9"')
+  const built = lessons(root, 'build', 'course')
+  assert.equal(built.code, 0, built.out)
+  const { UNITS } = pageData(join(dir, 'index.html'))
+  const lesson = UNITS[0].lessons.find(l => l.id === 'u1l9')
+  const [, exactMatch, spareMatch] = lesson.cards
+  assert.equal(exactMatch.t, 'match')
+  assert.deepEqual(exactMatch.pairs, [
+    ['<code>a :: b</code>', 'Scope path lookup'],
+    ['<code>a -&gt; b</code>', 'Function return type'],
+    ['<code>a =&gt; b</code>', 'Arrow function body'],
+  ])
+  assert.equal(exactMatch.extra, undefined)
+  assert.equal(spareMatch.t, 'match')
+  assert.deepEqual(spareMatch.pairs, [
+    ['<code>GET</code>', 'Read a resource without side effects'],
+    ['<code>POST</code>', 'Create a new resource &amp; return it'],
+    ['<code>DELETE</code>', 'Remove an existing resource'],
+  ])
+  assert.deepEqual(spareMatch.extra, [
+    'Open a raw TCP socket',
+    'Compile &lt;style&gt; rules',
+  ])
+  assert.equal(run(root, CHECK, 'course/index.html').code, 0)
+
+  // Lossless init --from round-trip
+  copyFileSync(join(dir, 'index.html'), join(root, 'page.html'))
+  copyFileSync(join(dir, 'syllabus.md'), join(root, 'syllabus.md'))
+  const reinit = lessons(root, 'init', 'again', '--from', 'page.html')
+  assert.equal(reinit.code, 0, reinit.out)
+  const importedMd = read(root, 'again/lessons/u1.md')
+  assert.match(importedMd, /## match/)
+  assert.match(importedMd, /- `a :: b` :: Scope path lookup/)
+  assert.match(importedMd, /extra:\n- Open a raw TCP socket/)
+  assert.doesNotMatch(importedMd, /```raw/)
+  const rebuilt = lessons(root, 'build', 'again')
+  assert.equal(rebuilt.code, 0, rebuilt.out)
+  assert.deepEqual(pageData(join(root, 'again/index.html')).UNITS, UNITS)
+
+  // 3. Schema validation errors via validateLesson
+  const baseLearn = { t: 'learn', h: 'Intro', body: '<p>Intro.</p>' }
+  const validMatch = {
+    t: 'match',
+    q: 'Pair items.',
+    pairs: [['A', '1'], ['B', '2'], ['C', '3']],
+    why: 'Because.',
+  }
+  const checkErrs = card => validateLesson({
+    id: 'u1l1',
+    title: 'Match checks',
+    recap: 'Recap.',
+    cards: [baseLearn, card, validMatch],
+  }, { glossary: { set: new Set(['card']), names: ['Card'] } }).map(p => `${p.field ?? '?'}: ${p.msg}`).join('\n')
+
+  assert.match(checkErrs({ ...validMatch, pairs: [['A', '1'], ['B', '2']] }), /pairs: pairs needs 3–6 left :: right pairs/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['A', '1'], ['B', '2'], ['C', '3'], ['D', '4'], ['E', '5'], ['F', '6'], ['G', '7']] }), /pairs: pairs needs 3–6 left :: right pairs/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['<code>GET</code>', '1'], ['get', '2'], ['POST', '3']] }), /pairs: duplicate left item "get" in pairs/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['A', 'Read'], ['B', '<b>read</b>'], ['C', 'Write']] }), /pairs: duplicate right item "read" in pairs/)
+  assert.match(checkErrs({ ...validMatch, extra: ['2'] }), /extra: duplicate right item "2" in extra/)
+  assert.match(checkErrs({ ...validMatch, extra: ['Spare', 'spare'] }), /extra: duplicate right item "spare" in extra/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['<span class="g-term" data-term="Card">Card</span>', '1'], ['B', '2'], ['C', '3']] }), /pairs: glossary link \[\[Card\]\] cannot go inside a match card \(items are buttons\)/)
+  assert.match(checkErrs({ ...validMatch, extra: ['<span class="g-term" data-term="Card">Card</span>'] }), /extra: glossary link \[\[Card\]\] cannot go inside a match card \(items are buttons\)/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['<pre><code>x</code></pre>', '1'], ['B', '2'], ['C', '3']] }), /pairs: pairs items cannot contain block markup/)
+  assert.match(checkErrs({ ...validMatch, pairs: [['A', '<figure class="viz"><svg viewBox="0 0 10 10" role="img" aria-label="x"></svg></figure>'], ['B', '2'], ['C', '3']] }), /pairs: pairs items cannot contain block markup/)
+  assert.match(checkErrs({ ...validMatch, extra: ['<pre><code>x</code></pre>'] }), /extra: extra items cannot contain block markup/)
+  assert.match(checkErrs({ ...validMatch, extra: ['<table><tr><td>x</td></tr></table>'] }), /extra: extra items cannot contain block markup/)
+
+  // Markdown parser rejection of [[Term]] inside pairs: and extra:, and malformed pair lines
+  const badCourse = freshCourse()
+  const badFile = join(badCourse.dir, 'lessons/u1l9.md')
+  edit(join(badCourse.dir, 'course.json'), '"u1l4"', '"u1l4", "u1l9"')
+  writeFileSync(badFile, [
+    '# Bad match', 'recap: Recap.', 'covers: Card types', '',
+    '## learn: Intro', '<p>Intro.</p>', '',
+    '## match', 'q: Pair them.', 'pairs:',
+    '- [[Card]] :: One screen',
+    '- B :: Two',
+    '- C :: Three',
+    'extra:',
+    '- [[Card]] spare',
+    'why: Done.', '',
+    '## match', 'q: Missing sep.', 'pairs:',
+    '- No separator here',
+    '- B :: ',
+    '- C :: Three',
+    'why: Done.', '',
+  ].join('\n'))
+  const badCheck = lessons(badCourse.root, 'check', 'course', 'u1l9')
+  assert.equal(badCheck.code, 1)
+  assert.match(badCheck.out, /glossary links \[\[…\]\] cannot go inside pairs:/)
+  assert.match(badCheck.out, /glossary link \[\[Card\]\] cannot go inside a match card \(items are buttons\)/)
+  assert.match(badCheck.out, /a match pair is "- <left> :: <right>"/)
+  assert.match(badCheck.out, /a match pair needs both sides: "- <left> :: <right>"/)
+
+  // 4. Glossary coverage: audit code terms/acronyms inside pairs without flagging unlinked_in_quiz on pairs/extra
+  const cov = analyzeGlossaryCoverage({
+    UNITS: [{
+      id: 'u1',
+      lessons: [{
+        id: 'u1l1',
+        title: 'Match coverage',
+        recap: 'Recap <span class="g-term" data-term="Token">Token</span>.',
+        cards: [
+          { t: 'learn', h: 'Intro', body: '<p>A <span class="g-term" data-term="Token">Token</span> carries metadata.</p>' },
+          {
+            t: 'match',
+            q: 'Match each <span class="g-term" data-term="Token">Token</span> helper.',
+            pairs: [
+              ['Token helper', 'Runs <code>secret_parser</code>'],
+              ['<code>JWT</code> check', 'Verifies signature'],
+              ['Plain item', 'No code here'],
+            ],
+            extra: ['Token distractor'],
+            why: 'Each <span class="g-term" data-term="Token">Token</span> helper has one job.',
+          },
+          validMatch,
+        ],
+      }],
+    }],
+    GLOSSARY: [['Token', 'A signed payload.']],
+  })
+  assert.ok(cov.warnings.some(w => w.kind === 'unexplained_code_term' && w.find === 'secret_parser'), JSON.stringify(cov.warnings))
+  assert.ok(cov.warnings.some(w => w.kind === 'unexplained_acronym' && w.find === 'JWT'), JSON.stringify(cov.warnings))
+  assert.ok(!cov.warnings.some(w => w.kind === 'unlinked_in_quiz'), JSON.stringify(cov.warnings))
+
+  // 5. i18n parity checks
+  const defLesson = {
+    id: 'u1l1',
+    title: 'EN',
+    recap: 'Recap.',
+    cards: [
+      baseLearn,
+      { t: 'match', q: 'Pair.', pairs: [['A', '1'], ['B', '2'], ['C', '3']], extra: ['4'], why: 'Why.' },
+      validMatch,
+    ],
+  }
+  const okLocLesson = {
+    id: 'u1l1',
+    title: 'ID',
+    recap: 'Ringkasan.',
+    cards: [
+      { t: 'learn', h: 'Pengantar', body: '<p>Pengantar.</p>' },
+      { t: 'match', q: 'Pasangkan.', pairs: [['A', 'Satu'], ['B', 'Dua'], ['C', 'Tiga']], extra: ['Empat'], why: 'Alasan.' },
+      { t: 'match', q: 'Pasangkan lagi.', pairs: [['X', '1'], ['Y', '2'], ['Z', '3']], why: 'Alasan.' },
+    ],
+  }
+  assert.deepEqual(validateLessonParity(defLesson, okLocLesson, 'id'), [])
+
+  const badPairsParity = validateLessonParity(defLesson, {
+    ...okLocLesson,
+    cards: [
+      okLocLesson.cards[0],
+      { ...okLocLesson.cards[1], pairs: [['A', 'Satu'], ['B', 'Dua'], ['C', 'Tiga'], ['D', 'Empat']] },
+      okLocLesson.cards[2],
+    ],
+  }, 'id')
+  assert.equal(badPairsParity.length, 1)
+  assert.equal(badPairsParity[0].field, 'pairs')
+  assert.match(badPairsParity[0].msg, /has 4 pair\(s\), but default locale has 3/)
+
+  const badExtraParity = validateLessonParity(defLesson, {
+    ...okLocLesson,
+    cards: [
+      okLocLesson.cards[0],
+      { ...okLocLesson.cards[1], extra: ['Empat', 'Lima'] },
+      okLocLesson.cards[2],
+    ],
+  }, 'id')
+  assert.equal(badExtraParity.length, 1)
+  assert.equal(badExtraParity[0].field, 'extra')
+  assert.match(badExtraParity[0].msg, /has 2 extra item\(s\), but default locale has 1/)
+})

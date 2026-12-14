@@ -342,7 +342,7 @@ function parseFields(blocks, spec, what, fileErr) {
       values[key] = parseTermItems(termItems, err, fileErr)
       continue
     }
-    if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'flashcards' || (f.kind === 'names' && rest === '')) {
+    if (items || f.list === 'list' || f.list === 'choices' || f.list === 'multi' || f.kind === 'flashcards' || f.kind === 'pairs' || (f.kind === 'names' && rest === '')) {
       if (rest !== '' && f.kind !== 'names') { err(b.line, `${key} takes a list: "${key}:" then one "- " line per item`); continue }
       const diagOf = x => f.list === 'choices' && !x.fence ? /^[ \t]+>[ \t]*(.*)$/.exec(x.text) : null
       let end = 0
@@ -391,8 +391,26 @@ function parseFields(blocks, spec, what, fileErr) {
 
 function hint(key, f) {
   if (f.kind === 'plain') return `${key} takes one line, or "${key}:" then a \`\`\` fence`
+  if (f.kind === 'pairs') return `${key} takes a list: "${key}:" then one "- <left> :: <right>" line per pair`
   if (f.list) return `${key} takes a list: "${key}:" then one "- " line per item`
   return `${key} continues until the next field line`
+}
+
+function splitPairSep(text) {
+  const tokens = /<[^>]*>|`+| :: /g
+  const state = { depth: 0 }
+  for (let m; (m = tokens.exec(text));) {
+    if (m[0][0] === '<') { trackTag(m[0], state); continue }
+    if (state.depth) continue
+    if (m[0][0] === '`') {
+      const start = tokens.lastIndex, n = m[0].length
+      const close = [...text.slice(start).matchAll(/`+/g)].find(r => r[0].length === n)
+      if (close) tokens.lastIndex = start + close.index + n
+      continue
+    }
+    return [text.slice(0, m.index), text.slice(m.index + 4)]
+  }
+  return null
 }
 
 function parseTermItems(items, err, shown) {
@@ -430,6 +448,21 @@ function listValue(key, f, items, values, err, shown, fieldLine) {
       const back = renderLine(rawBack, x.line, shown)
       if (front.includes('<span class="g-term"') || back.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside flashcards:; write plain text here')
       return [[front, back]]
+    })
+  }
+  if (f.kind === 'pairs') {
+    if (!items.length) { err(fieldLine, `${key}: has no items; write "- <left> :: <right>" lines`); return [] }
+    return items.flatMap(x => {
+      const split = splitPairSep(x.text)
+      if (!split) { err(x.line, 'a match pair is "- <left> :: <right>"'); return [] }
+      const [rawLeft, rawRight] = split
+      if (!rawLeft.trim() || !rawRight.trim()) { err(x.line, 'a match pair needs both sides: "- <left> :: <right>"'); return [] }
+      checkOuterQuotes(rawLeft, x.line, shown)
+      checkOuterQuotes(rawRight, x.line, shown)
+      const left = renderLine(rawLeft, x.line, shown)
+      const right = renderLine(rawRight, x.line, shown)
+      if (left.includes('<span class="g-term"') || right.includes('<span class="g-term"')) err(x.line, 'glossary links [[…]] cannot go inside pairs:; write plain text here')
+      return [[left, right]]
     })
   }
   const item = (s, line) => {
@@ -587,6 +620,14 @@ function writeLesson(lesson, covers, terms, level) {
         if (!fenced(name)) { emit(fp, `${name}: ${v}`); continue }
         const lines = v.split('\n'), t = fenceTicks(lines)
         emit(fp, `${name}:`, `${t}${c.lang ?? ''}`, ...lines, t)
+        continue
+      }
+      if (f.kind === 'pairs') {
+        emit(fp, `${name}:`)
+        v.forEach(([left, right], k) => {
+          const ip = `${fp}.${k}`
+          emit(ip, `- ${line(ip, left)} :: ${line(ip, right)}`)
+        })
         continue
       }
       if (f.list === 'maybe' && !Array.isArray(v)) { html(name, v, fp); continue }

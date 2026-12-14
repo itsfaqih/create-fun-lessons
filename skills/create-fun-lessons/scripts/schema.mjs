@@ -67,6 +67,52 @@ export const CARD_TYPES = {
     fields: { q, items: plain({ list: 'list', required: true, min: 3, about: 'entries, in correct order' }), hint, why },
     check(c, err) { if (Array.isArray(c.items) && new Set(c.items).size !== c.items.length) err('items must be distinct', 'items') },
   },
+  match: {
+    fields: {
+      q,
+      pairs: { kind: 'pairs', min: 3, max: 6, about: 'left :: right pairs' },
+      extra: html({ list: 'list', about: 'spare right-side distractor items' }),
+      hint,
+      why,
+    },
+    check(c, err) {
+      const BLOCK_RE = /<(?:pre|figure|svg|table)\b/i
+      const leftSeen = new Set(), rightSeen = new Set()
+      if (Array.isArray(c.pairs)) {
+        for (const p of c.pairs) {
+          if (!Array.isArray(p) || p.length !== 2) continue
+          const [l, r] = p
+          if (typeof l === 'string') {
+            if (BLOCK_RE.test(l)) err('pairs items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'pairs')
+            const leftText = plainHtml(l), normL = leftText.toLowerCase()
+            if (normL) {
+              if (leftSeen.has(normL)) err(`duplicate left item "${leftText}" in pairs`, 'pairs', leftText)
+              else leftSeen.add(normL)
+            }
+          }
+          if (typeof r === 'string') {
+            if (BLOCK_RE.test(r)) err('pairs items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'pairs')
+            const rightText = plainHtml(r), normR = rightText.toLowerCase()
+            if (normR) {
+              if (rightSeen.has(normR)) err(`duplicate right item "${rightText}" in pairs`, 'pairs', rightText)
+              else rightSeen.add(normR)
+            }
+          }
+        }
+      }
+      if (Array.isArray(c.extra)) {
+        for (const e of c.extra) {
+          if (typeof e !== 'string') continue
+          if (BLOCK_RE.test(e)) err('extra items cannot contain block markup (<pre>, <figure>, <svg>, or <table>)', 'extra')
+          const extraText = plainHtml(e), normE = extraText.toLowerCase()
+          if (normE) {
+            if (rightSeen.has(normE)) err(`duplicate right item "${extraText}" in extra`, 'extra', extraText)
+            else rightSeen.add(normE)
+          }
+        }
+      }
+    },
+  },
   type: {
     fields: { q, lang, code: plain({ shows: () => 'pre' }), accept: plain({ list: 'list', required: true, min: 1, about: 'answers' }), expect: html(), hint: hints, why },
     check(c, err) {
@@ -250,6 +296,21 @@ function validateCard(c, err, languages, glossary) {
       }
       continue
     }
+    if (f.kind === 'pairs') {
+      const count = f.max ? `${f.min}–${f.max}` : `${f.min}+`
+      if (v === undefined) { err(`${name} needs ${count} ${f.about}`, name); continue }
+      if (!Array.isArray(v)) { err(`${name} must be a list of ${f.about}`, name); continue }
+      if (v.length < (f.min ?? 0) || v.length > (f.max ?? Infinity)) { err(`${name} needs ${count} ${f.about}`, name); continue }
+      for (const p of v) {
+        if (!Array.isArray(p) || p.length !== 2 || !str(p[0]) || !str(p[1])) {
+          err(`each ${name} entry must be [left, right] non-empty strings`, name)
+          continue
+        }
+        checkHtmlField(p[0], name, 'a match card (items are buttons)')
+        checkHtmlField(p[1], name, 'a match card (items are buttons)')
+      }
+      continue
+    }
     if (f.kind !== 'html' && f.kind !== 'plain') continue
     const count = f.max ? `${f.min}–${f.max}` : `${f.min}+`
     if (f.list === 'list' || f.list === 'choices' || f.list === 'multi') {
@@ -271,7 +332,12 @@ function validateCard(c, err, languages, glossary) {
     for (const item of [].concat(v ?? [])) {
       if (typeof item !== 'string') continue
       if (f.kind === 'html') {
-        checkHtmlField(item, name, c.t === 'mcq' && name === 'o' ? 'an mcq option (options are buttons)' : undefined)
+        const forbidden = c.t === 'mcq' && name === 'o'
+          ? 'an mcq option (options are buttons)'
+          : c.t === 'match' && name === 'extra'
+            ? 'a match card (items are buttons)'
+            : undefined
+        checkHtmlField(item, name, forbidden)
       } else {
         for (const p of shownProblems(item, f.kind)) err(p.msg, name, undefined, true)
         if (f.shows?.(c)) checkWidth(item, f.shows(c), blankColumns(c, name), (msg, find) => err(msg, name, find))
@@ -2401,6 +2467,13 @@ export function analyzeGlossaryCoverage({ UNITS, GLOSSARY, PLAYGROUNDS = [], TER
         const cardLocalCorpus = `${typeof c.code === 'string' ? c.code : ''} ${extractSvgPlain(qHtml)} ${extractVizPlain(qHtml)}`.toLowerCase()
         const codeSources = [qHtml]
         if (c.t === 'mcq' && Array.isArray(c.o) && Number.isInteger(c.a) && typeof c.o[c.a] === 'string') codeSources.push(c.o[c.a])
+        if (c.t === 'match' && Array.isArray(c.pairs)) {
+          for (const p of c.pairs) {
+            if (!Array.isArray(p)) continue
+            if (typeof p[0] === 'string') codeSources.push(p[0])
+            if (typeof p[1] === 'string') codeSources.push(p[1])
+          }
+        }
         for (const tok of codeSources.flatMap(extractCodeTerms)) {
           if (isAcronymToken(tok)) {
             if (!taughtAcronyms.has(tok) && !taughtGlossaryAcronyms.has(tok) && !expandedInline(qProsePlain, tok) && !warnedAcronyms.has(tok)) {
@@ -2601,6 +2674,13 @@ export function validateLessonParity(defLesson, locLesson, code) {
       const dExt = Array.isArray(dc.extra) ? dc.extra.length : 0
       const lExt = Array.isArray(lc.extra) ? lc.extra.length : 0
       if (dExt !== lExt) err(`has ${lExt} extra chip(s), but default locale has ${dExt}`, 'extra')
+    } else if (dc.t === 'match') {
+      const dPairs = Array.isArray(dc.pairs) ? dc.pairs.length : 0
+      const lPairs = Array.isArray(lc.pairs) ? lc.pairs.length : 0
+      if (dPairs !== lPairs) err(`has ${lPairs} pair(s), but default locale has ${dPairs}`, 'pairs')
+      const dExt = Array.isArray(dc.extra) ? dc.extra.length : 0
+      const lExt = Array.isArray(lc.extra) ? lc.extra.length : 0
+      if (dExt !== lExt) err(`has ${lExt} extra item(s), but default locale has ${dExt}`, 'extra')
     } else if (dc.t === 'hotspot') {
       const dIds = Array.isArray(dc.targets) ? dc.targets.map(t => parseTarget(t).id) : []
       const lIds = Array.isArray(lc.targets) ? lc.targets.map(t => parseTarget(t).id) : []
