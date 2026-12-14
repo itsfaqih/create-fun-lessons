@@ -54,11 +54,13 @@
 :root{ --muted-foreground:oklch(.47 0 0); --ok:oklch(.6 .15 155); --ok-soft:oklch(.6 .15 155 / 12%); --bad:var(--destructive); --bad-soft:oklch(.577 .245 27.325 / 10%);
   --warn:oklch(.75 .16 75); --warn-soft:oklch(.75 .16 75 / 14%); --info:oklch(.56 .15 245); --info-soft:oklch(.56 .15 245 / 10%); --code-bg:#0a0a0b; --code-text:#e6e9f2; --code-line:oklch(1 0 0 / 10%);
   --ok-text:oklch(.48 .13 155); --bad-text:oklch(.48 .2 27); --warn-text:oklch(.48 .14 70); --info-text:oklch(.44 .14 245); --ok-fill:oklch(.52 .13 155); --bad-fill:oklch(.55 .22 27); --on-fill:#fff;
+  --mp0:oklch(.52 .16 255); --mp1:oklch(.50 .17 305); --mp2:oklch(.48 .08 205); --mp3:oklch(.52 .11 68); --mp4:oklch(.50 .17 348); --mp5:oklch(.49 .15 278); --mp-fg:#fff;
   --canvas:oklch(.978 .002 260); --bnav-h:60px; --bnav-offset:calc(var(--bnav-h) + env(safe-area-inset-bottom));
   --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-in-out:cubic-bezier(0.77,0,0.175,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
   --travel:var(--ease-out); --arrive:var(--ease-out); interpolate-size:allow-keywords; }
 .dark{ --muted-foreground:oklch(.708 0 0); --ok:oklch(.72 .16 155); --ok-soft:oklch(.72 .16 155 / 14%); --bad-soft:oklch(.704 .191 22.216 / 14%); --info:oklch(.74 .14 245); --info-soft:oklch(.74 .14 245 / 15%); --code-bg:#0a0a0b;
-  --ok-text:oklch(.8 .15 155); --bad-text:oklch(.75 .16 22); --warn-text:oklch(.82 .14 75); --info-text:oklch(.82 .12 245); --ok-fill:oklch(.78 .15 155); --bad-fill:oklch(.72 .17 22); --on-fill:oklch(.18 .02 155); --canvas:var(--background); }
+  --ok-text:oklch(.8 .15 155); --bad-text:oklch(.75 .16 22); --warn-text:oklch(.82 .14 75); --info-text:oklch(.82 .12 245); --ok-fill:oklch(.78 .15 155); --bad-fill:oklch(.72 .17 22); --on-fill:oklch(.18 .02 155);
+  --mp0:oklch(.76 .12 255); --mp1:oklch(.76 .14 305); --mp2:oklch(.77 .11 205); --mp3:oklch(.79 .13 72); --mp4:oklch(.76 .14 348); --mp5:oklch(.75 .12 278); --mp-fg:oklch(.16 .01 260); --canvas:var(--background); }
 html,body{margin:0}
 body{overflow-x:clip}
 body{background:var(--canvas);color:var(--foreground);font-family:Inter,var(--font-sans,system-ui),system-ui,sans-serif;font-feature-settings:"liga" 1,"calt" 1;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;font-optical-sizing:auto}
@@ -312,6 +314,37 @@ pre .blank.fix{color:#86efac;border-bottom:2px solid #4ade80;padding:0 2px}
 .fb pre{margin:8px 0 0;font-size:13px}
 .fb .cloze{font-size:15px;line-height:1.6;margin:4px 0 0}
 .fb .cloze b{color:var(--ok-text)}
+
+/* Matching cards: two side-by-side columns with numbered pair-slot accents. */
+.match-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:start;margin-top:8px}
+.match-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.match-item{width:100%;min-width:0;min-height:48px;padding:10px 11px;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:14.5px;line-height:1.35;font-weight:500;color:var(--foreground);box-shadow:0 1px 2px oklch(0 0 0 / 4%);transition:background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease,opacity 180ms ease,scale 140ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.match-item:not([disabled]):hover{background:var(--accent)}}
+.match-item:not([disabled]):active{scale:.985}
+.match-item code{background:none !important;border-color:transparent !important;padding:0 !important;word-break:break-word}
+.match-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.m-badge{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--muted);color:var(--muted-foreground);display:grid;place-items:center;font:600 11.5px/1 "Geist Mono",monospace;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
+.m-badge:empty{display:none}
+.match-item[data-pair="0"]{--mp:var(--mp0)}
+.match-item[data-pair="1"]{--mp:var(--mp1)}
+.match-item[data-pair="2"]{--mp:var(--mp2)}
+.match-item[data-pair="3"]{--mp:var(--mp3)}
+.match-item[data-pair="4"]{--mp:var(--mp4)}
+.match-item[data-pair="5"]{--mp:var(--mp5)}
+.match-item.is-paired{border-color:var(--mp,var(--primary));box-shadow:0 0 0 1px var(--mp,var(--primary));background:color-mix(in oklab,var(--mp,var(--primary)) 10%,var(--card))}
+.match-item.is-paired .m-badge{background:var(--mp,var(--primary));border-color:var(--mp,var(--primary));color:var(--mp-fg)}
+.match-item.is-pick{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);background:color-mix(in oklab,var(--primary) 8%,var(--card))}
+.match-item.is-pick .m-badge{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.match-item.given{border-style:dashed}
+.match-item.right{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok);background:var(--ok-soft);border-style:solid}
+.match-item.right .m-badge{background:var(--ok-fill);border-color:var(--ok-fill);color:var(--on-fill)}
+.match-item.wrong{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad);background:var(--bad-soft);border-style:solid;animation:nudge 260ms var(--ease-out)}
+.match-item.wrong .m-badge{background:var(--bad-fill);border-color:var(--bad-fill);color:var(--on-fill)}
+.match-item[disabled]{cursor:default}
+.fb-pairs{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.fb-pairs li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.fb-pair-sep{color:var(--muted-foreground);font-family:"Geist Mono",monospace;flex:none}
+@media (max-width:420px){.match-grid{gap:6px 7px}.match-col{gap:6px}.match-item{padding:8px 9px;gap:6px;font-size:13.5px;min-height:44px}.m-badge{width:20px;height:20px;font-size:11px}}
 
 /* Visuals: inline SVG drawn with these classes, so every diagram, chart and
    illustration follows the theme. Patterns: references/visuals.md. */
@@ -919,7 +952,7 @@ body.has-bnav .fb{max-height:min(26dvh,180px);overflow-y:auto}
 .lang-opt-check svg{width:15px;height:15px}
 [dir="rtl"] pre,[dir="rtl"] code,[dir="rtl"] .pg-arith-eq,[dir="rtl"] .viz-arith,[dir="rtl"] .code-bar{direction:ltr;unicode-bidi:isolate}
 [dir="rtl"] .g-sidebar{inset:0 auto 0 0;border-left:0;border-right:1px solid var(--border);box-shadow:8px 0 32px oklch(0 0 0 / 16%)}
-[dir="rtl"] .resume,[dir="rtl"] .node,[dir="rtl"] .opt,[dir="rtl"] .chip,[dir="rtl"] .recap,[dir="rtl"] .sr-missed,[dir="rtl"] .pg-empty-item,[dir="rtl"] .lang-opt,[dir="rtl"] .repeat-lesson{text-align:right}
+[dir="rtl"] .resume,[dir="rtl"] .node,[dir="rtl"] .opt,[dir="rtl"] .chip,[dir="rtl"] .match-item,[dir="rtl"] .recap,[dir="rtl"] .sr-missed,[dir="rtl"] .pg-empty-item,[dir="rtl"] .lang-opt,[dir="rtl"] .repeat-lesson{text-align:right}
 [dir="rtl"] .resume .go svg,[dir="rtl"] #prev svg,[dir="rtl"] #fc-prev svg{transform:scaleX(-1)}
 [dir="rtl"] .lrow .lreset{margin-right:0;margin-left:6px}
 [dir="rtl"] .chip .grip{margin:-8px 0 -8px -10px}
@@ -928,7 +961,7 @@ body.has-bnav .fb{max-height:min(26dvh,180px);overflow-y:auto}
 @media (max-width:480px){.topbar .wrap,.lesson-top{height:52px;gap:6px}.logo{font-size:14.5px}.g-trigger,.theme-btn{min-height:36px;height:36px;padding:0 9px;gap:4px;font-size:12.5px}.g-trigger svg,.theme-btn svg{width:14px;height:14px}.lang-btn{min-height:36px;height:36px;min-width:36px;padding:0 7px;gap:3px}.lang-btn .lang-ico{display:none}.lesson-top .theme-btn,.topbar .wrap:has(#lang-toggle) .theme-btn{padding:0 8px;min-width:36px}.lesson-top .theme-btn .theme-label,.topbar .wrap:has(#lang-toggle) .theme-btn .theme-label{display:none}.fb-close,.g-pop-close,.cfl-dlg-x{width:36px;height:36px;min-width:36px}.fb-close,.g-pop-close{margin:-2px 0 0 0}.g-pop-all{min-height:36px;height:36px;padding:0 10px}.btn.viz-replay{min-height:36px;height:36px;padding:0 12px}.btn.viz-reset{min-height:32px;height:32px;padding:0 10px}.viz-tab{min-height:36px;padding:8px 12px}.viz-stepbar .btn{height:36px;min-width:48px}.viz-stepbar [data-act="play"]{width:36px;height:36px;min-width:36px}.viz-tour [data-act="tour-play"]{width:36px;height:36px;min-width:36px;min-height:36px}.viz-sdot{width:28px;height:36px}.viz-ctrl label{white-space:normal}.viz-stepper button{width:36px;height:36px;min-width:36px}.code-bar{height:40px}.code-copy{height:36px;min-height:36px;padding:0 10px}.fc-filter,.pg-lab-rail .fc-filter,.pg-presets-rail .btn,.pg-lg-gates .btn,.pg-lg-gates .fc-filter{height:36px}.pg-seg button{height:36px;min-height:36px}.viz-toggle{height:36px}.viz-ev{min-height:36px;height:auto}.btn[data-size="sm"]{min-height:36px}.pg-unit-link{min-height:36px;padding:6px 12px}.chip-act{width:36px;height:36px}.tbl td,.tbl th{padding:6px 10px;font-size:13.5px}}
 @media (max-width:400px){.lesson-top{gap:4px}.lesson-top .step-count{font-size:11.5px}.lesson-top .step-retry{font-size:10.5px;padding:2px 5px}.lesson-top .lang-btn{padding:0 6px;min-width:34px}}
 @media (max-width:380px){.panel>pre,.code-wrap>pre{white-space:pre-wrap;overflow-wrap:anywhere}}
-@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.btn,.opt,.chip,.node,.resume,.viz-card,.fc-filter,.lang-opt,.pg-empty-item,.g-backdrop,.footer::before,.footer::after{transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,opacity 120ms ease !important}.fc-card.is-flipped .fc-front,.fc-card:not(.is-flipped) .fc-back{visibility:hidden}.fc-card.is-flipped .fc-inner,.fc-back{transform:none !important}.viz-replay{display:none !important}.viz .viz-animbar figcaption{text-align:center}.viz .edge:not(.back){stroke-dasharray:none !important}.viz .edge.back{stroke-dasharray:5 4 !important}.viz-tour-dot{animation:none !important;transform:none !important}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.btn,.opt,.chip,.match-item,.node,.resume,.viz-card,.fc-filter,.lang-opt,.pg-empty-item,.g-backdrop,.footer::before,.footer::after{transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,opacity 120ms ease !important}.fc-card.is-flipped .fc-front,.fc-card:not(.is-flipped) .fc-back{visibility:hidden}.fc-card.is-flipped .fc-inner,.fc-back{transform:none !important}.viz-replay{display:none !important}.viz .viz-animbar figcaption{text-align:center}.viz .edge:not(.back){stroke-dasharray:none !important}.viz .edge.back{stroke-dasharray:5 4 !important}.viz-tour-dot{animation:none !important;transform:none !important}}
 </style>
 </head>
 <body>
@@ -998,7 +1031,7 @@ const UNITS = [
   id:'u1', title:'Using this template', blurb:'Every card type and visual, once.',
   color:'#1f9d6b', dark:'#157a52',
   lessons:[
-  { id:'u1l1', title:'Card types', recap:'learn teaches; mcq, fill, blanks and order check; type asks for the answer itself.', flashcards:[['What does <code>learn</code> do compared to quiz cards?','<code>learn</code> teaches one concept ungraded; quiz cards check recall and queue misses for retry.'],['What happens when you use a hint before answering right?','The card passes without counting toward first-try accuracy.']], cards:[
+  { id:'u1l1', title:'Card types', recap:'learn teaches; mcq, fill, blanks, order and match check; type asks for the answer itself.', flashcards:[['What does <code>learn</code> do compared to quiz cards?','<code>learn</code> teaches one concept ungraded; quiz cards check recall and queue misses for retry.'],['What happens when you use a hint before answering right?','The card passes without counting toward first-try accuracy.']], cards:[
     {t:'learn', h:'A learn <span class="g-term" data-term="card">card</span>', body:`<p>Body is HTML. Use <code>code</code>, lists, and the helpers below; quiz cards offer a guidance prompt when stuck.</p>
 <div class="flow"><div class="step">Step one<small>detail</small></div><div class="arrow">↓</div><div class="step">Step two</div></div>
 <div class="where"><code>path/to/file.ts</code></div><div class="tip">A highlighted tip.</div>
@@ -1009,6 +1042,7 @@ const UNITS = [
     {t:'fill', q:'Fill the blank.', code:`const answer = ____`, o:['42','"forty-two"'], a:0, hint:'The answer is a number, not a string.', why:'The blank is four underscores in <code>code</code>.'},
     {t:'order', q:'Put these in order.', items:['First','Second','Third','Fourth'], why:'Write <code>items</code> in the correct order; the page shuffles them.'},
     {t:'type', q:'List every file, hidden ones included, in long format.', lang:'shell', accept:['ls -la','ls -al','/^ls -l -a$|^ls -a -l$/'], expect:'One command, flags in any order.', hint:['The command that lists files is <code>ls</code>.','Combine two flags: one for long format, one for all files.'], why:'<code>-l</code> is long format and <code>-a</code> includes dotfiles; flags combine in any order.'},
+    {t:'match', q:'Match each <span class="g-term" data-term="card">card</span> type to its job.', pairs:[['<code>mcq</code>','Pick one answer from choices'],['<code>order</code>','Arrange items in sequence'],['<code>blanks</code>','Fill missing slots from chips'],['<code>match</code>','Pair items across two columns']], why:'<code>mcq</code> chooses one, <code>order</code> sequences, <code>blanks</code> fills slots, and <code>match</code> pairs two sides.'},
   ]},
   { id:'u1l2', title:'Visuals', recap:'Draw what is spatial, a flow, or numeric: diagrams, charts and illustrations.', flashcards:[['When should a flow use inline SVG instead of <code>.flow</code>?','Use <code>.flow</code> for straight pipelines; use inline SVG when steps branch or loop.'],['What does a dashed arrow mean in a sequence diagram?','A reply or return message back to the caller.']], cards:[
     {t:'learn', h:'A flow diagram', body:`<p>Draw a branch as a <span class="g-term" data-term="Visual">visual</span> diagram; a straight pipeline fits the <code>.flow</code> helper.</p>
@@ -1140,7 +1174,7 @@ const UNITS = [
 ];
 
 const GLOSSARY = [
-  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order, type, hotspot or challenge.'],
+  ['Card','One screen of a lesson: learn, mcq, fill, blanks, order, match, type, hotspot or challenge.'],
   ['Visual','A static or interactive diagram, chart or illustration drawn in inline SVG inside a card.<figure class="viz"><svg viewBox="0 0 320 44" role="img" aria-label="Idea arrow Visual box"><rect class="box" x="12" y="6" width="112" height="32" rx="8"/><text x="68" y="22" dy=".35em" text-anchor="middle">Concept</text><path class="edge" d="M124 22H184"/><rect class="box hi" x="186" y="6" width="122" height="32" rx="8"/><text x="247" y="22" dy=".35em" text-anchor="middle">Visual SVG</text></svg></figure>'],
   ['Hint','Help on a quiz card. A right answer after a hint does not count as first try.<div class="tip"><b>Example:</b> Tapping Hint on an mcq crosses out one wrong choice so you can pass.</div>'],
 ];
@@ -1749,6 +1783,28 @@ function optionOrder(c){
     return buildChoicePerm(n,c.a,targetSlot,'rdist:'+(srId||c.q||''));
   }
   return seededPerm(n,'opt:'+(srId||c.q||''));
+}
+const matchRightPool=c=>[...c.pairs.map(p=>p[1]),...(c.extra||[])];
+function matchRightOrder(c){
+  const n=matchRightPool(c).length;
+  if(n<=1) return Array.from({length:n},(_,i)=>i);
+  const srId=c._srId||(L?.lesson?CANONICAL_SR_IDS.get(`${L.lesson.id}:${c._i}`):null);
+  const baseKey=srId||`${c.q||''}|${n}`;
+  const isIdentity=p=>p.every((v,i)=>v===i);
+  const nonIdentity=seed=>{
+    const p=seededPerm(n,seed);
+    return isIdentity(p)?[...p.slice(1),p[0]]:p;
+  };
+  const first=nonIdentity('match:'+baseKey);
+  if(!c._retry) return first;
+  if(n===2) return first;
+  for(let k=0;k<12;k++){
+    const cand=seededPerm(n,'match:'+baseKey+(k?`:r:${k}`:':r'));
+    if(!isIdentity(cand)&&cand.some((v,i)=>v!==first[i])) return cand;
+  }
+  const rot=[...first.slice(1),first[0]];
+  if(!isIdentity(rot)&&rot.some((v,i)=>v!==first[i])) return rot;
+  return [rot[1],rot[0],...rot.slice(2)];
 }
 const CANONICAL_GLOSSARY_FC_IDS=DEFAULT_GLOSSARY.map(([termHtml])=>`g:${fcHash(plainText(termHtml))}`);
 const GLOSSARY_TERMS_BY_IDX=DEFAULT_GLOSSARY.map(([termHtml],gi)=>{
@@ -2835,11 +2891,11 @@ function renderCard({restore=null,focusTab=false}={}){
     L.far=Math.max(L.far,L.pos); L.revisit=L.pos<L.far;
     saveLesson();
     L.phase='answer'; L.probed=false; L.probeSource=null; L.probeDismissed=false; L.outcome=null;
-    L.wrongOpts=new Set(); L.lastTyped=null; L.sel=null; L.order=[]; L.fills=[]; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
+    L.wrongOpts=new Set(); L.lastTyped=null; L.sel=null; L.order=[]; L.fills=[]; L.matches=[]; L.matchPick=null; L.wrongMatches=new Set(); L.lastMatches=null; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
     L.steps= c.t==='learn' ? [] : hintSteps(c); L.hinted=0; L.appliedHints=[];
   } else {
     L.phase=restore.phase; L.probed=restore.probed; L.probeSource=restore.probeSource; L.probeDismissed=restore.probeDismissed; L.outcome=restore.outcome;
-    L.wrongOpts=new Set(restore.wrongOpts); L.lastTyped=restore.lastTyped; L.sel=null; L.order=[]; L.fills=[]; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
+    L.wrongOpts=new Set(restore.wrongOpts); L.lastTyped=restore.lastTyped; L.sel=null; L.order=[]; L.fills=[]; L.matches=[]; L.matchPick=null; L.wrongMatches=new Set(); L.lastMatches=null; L.given=new Set(); L.picks=new Set(); L.challenge=null; L.redraw=null;
     L.steps= c.t==='learn' ? [] : rebuildHintSteps(c,restore.stepsMeta);
     L.hinted=restore.hinted;
     L.appliedHints=[...restore.appliedHints];
@@ -2860,6 +2916,9 @@ function renderCard({restore=null,focusTab=false}={}){
   } else if(c.t==='blanks'){
     c._bank = c._bank || shuffle(blankPool(c).map((_,i)=>i));
     body=`${kicker(c._retry?t('lesson.kickerRetry'):t('lesson.kickerBlanks'))}<h3>${c.q}</h3>${blanksMarkup(c)}<p class="expect">${blanksExpect(c)}</p><div class="bank chips" id="bank">${c._bank.map(i=>`<button class="chip" data-i="${i}">${esc(blankPool(c)[i])}</button>`).join('')}</div><p class="sr" id="said" aria-live="polite"></p>`;
+  } else if(c.t==='match'){
+    const rPool=matchRightPool(c), rOrd=matchRightOrder(c);
+    body=`${kicker(c._retry?t('lesson.kickerRetry'):t('lesson.kickerMatch'))}<h3>${c.q}</h3><p class="expect">${matchExpect(c)}</p><div class="match-grid" id="matchgrid"><div class="match-col match-col-left" role="group" aria-label="${escAttr(t('lesson.matchLeftColAria'))}">${c.pairs.map((p,i)=>`<button type="button" class="match-item match-left" data-side="left" data-i="${i}" aria-pressed="false"><span class="m-badge" aria-hidden="true">${i+1}</span><span class="match-tx">${p[0]}</span></button>`).join('')}</div><div class="match-col match-col-right" role="group" aria-label="${escAttr(t('lesson.matchRightColAria'))}">${rOrd.map(j=>`<button type="button" class="match-item match-right" data-side="right" data-j="${j}" aria-pressed="false"><span class="m-badge" aria-hidden="true"></span><span class="match-tx">${rPool[j]}</span></button>`).join('')}</div></div><p class="sr" id="said" aria-live="polite"></p>`;
   } else if(c.t==='type'){
     body=`${kicker(c._retry?t('lesson.kickerRetry'):t('lesson.kickerType'))}<h3>${c.q}</h3>${c.code?`<pre><code class="language-${c.lang||'code'}">${esc(c.code)}</code></pre>`:''}<p class="expect" id="expect">${expectText(c)}</p>${field(c)}`;
   } else if(c.t==='hotspot'){
@@ -2918,6 +2977,7 @@ function renderCard({restore=null,focusTab=false}={}){
   if(c.t==='order') wireOrder(c,cta);
   if(c.t==='blanks') wireBlanks(c,cta);
   if(c.t==='hotspot') wireHotspot(c,cta);
+  if(c.t==='match') wireMatch(c,cta);
   document.getElementById('skipbtn').onclick=()=>grade(c,false,true);
   const hb=document.getElementById('hintbtn');
   if(hb) hb.onclick=()=>{ if(L.phase==='feedback'||L.hinted>=L.steps.length) return; const idx=L.hinted++; L.appliedHints.push(idx); useHint(c,L.steps[idx]); syncHintBtn(true); };
@@ -6496,6 +6556,132 @@ function giveBlank(c,k){
   L.fills[k]=j; L.given.add(k); L.redraw();
 }
 
+/* ---------- Matching cards ---------- */
+function matchExpect(c){
+  const spare=(c.extra||[]).length;
+  return spare?t('lesson.matchExpectSpare',{count:c.pairs.length,n:spare}):t('lesson.matchExpectExact');
+}
+function wireMatch(c,cta){
+  const n=c.pairs.length, rPool=matchRightPool(c);
+  const grid=document.getElementById('matchgrid');
+  const leftBtns=[...grid.querySelectorAll('.match-left')];
+  const rightBtns=[...grid.querySelectorAll('.match-right')];
+  L.matches=Array(n).fill(null);
+  const matchesSameAsLast=()=>!!(L.lastMatches&&L.lastMatches.length===n&&L.matches.every((rj,li)=>rj===L.lastMatches[li]));
+  const redraw=()=>{
+    leftBtns.forEach(btn=>{
+      const li=+btn.dataset.i, rj=L.matches[li];
+      const paired=rj!==null&&rj!==undefined;
+      const locked=L.given.has(li);
+      const picked=!!(L.matchPick&&L.matchPick.side==='left'&&L.matchPick.idx===li);
+      const wrong=L.phase==='probe'&&L.wrongMatches.has(li);
+      btn.classList.toggle('is-paired',paired);
+      btn.classList.toggle('is-pick',picked);
+      btn.classList.toggle('given',locked);
+      btn.classList.toggle('wrong',wrong);
+      if(paired) btn.dataset.pair=String(li%6); else delete btn.dataset.pair;
+      const badge=btn.querySelector('.m-badge');
+      if(badge) badge.textContent=String(li+1);
+      btn.disabled=L.phase==='feedback'||locked;
+      btn.setAttribute('aria-pressed',picked?'true':'false');
+      const lTxt=plainText(c.pairs[li][0]);
+      if(locked&&paired) btn.setAttribute('aria-label',t('lesson.matchItemLockedAria',{label:lTxt,partner:plainText(rPool[rj])}));
+      else if(paired) btn.setAttribute('aria-label',t('lesson.matchItemPairedAria',{label:lTxt,partner:plainText(rPool[rj]),n:li+1}));
+      else btn.removeAttribute('aria-label');
+    });
+    rightBtns.forEach(btn=>{
+      const rj=+btn.dataset.j, li=L.matches.indexOf(rj);
+      const paired=li>=0;
+      const locked=paired&&L.given.has(li);
+      const picked=!!(L.matchPick&&L.matchPick.side==='right'&&L.matchPick.idx===rj);
+      const wrong=L.phase==='probe'&&paired&&L.wrongMatches.has(li);
+      btn.classList.toggle('is-paired',paired);
+      btn.classList.toggle('is-pick',picked);
+      btn.classList.toggle('given',locked);
+      btn.classList.toggle('wrong',wrong);
+      if(paired) btn.dataset.pair=String(li%6); else delete btn.dataset.pair;
+      const badge=btn.querySelector('.m-badge');
+      if(badge) badge.textContent=paired?String(li+1):'';
+      btn.disabled=L.phase==='feedback'||locked;
+      btn.setAttribute('aria-pressed',picked?'true':'false');
+      const rTxt=plainText(rPool[rj]);
+      if(locked&&paired) btn.setAttribute('aria-label',t('lesson.matchItemLockedAria',{label:rTxt,partner:plainText(c.pairs[li][0])}));
+      else if(paired) btn.setAttribute('aria-label',t('lesson.matchItemPairedAria',{label:rTxt,partner:plainText(c.pairs[li][0]),n:li+1}));
+      else btn.removeAttribute('aria-label');
+    });
+    if(L.phase!=='feedback'){
+      const allPaired=L.matches.length===n&&L.matches.every(rj=>rj!==null&&rj!==undefined);
+      cta.disabled=!allPaired||(L.phase==='probe'&&matchesSameAsLast());
+      syncCtaLabel(c,cta);
+    }
+  };
+  L.redraw=redraw; redraw();
+  grid.addEventListener('click',e=>{
+    const btn=e.target.closest('.match-item');
+    if(!btn||L.phase==='feedback'||btn.disabled) return;
+    const side=btn.dataset.side;
+    const idx=side==='left'?+btn.dataset.i:+btn.dataset.j;
+    if(side==='left'?L.given.has(idx):(idx<n&&L.given.has(idx))) return;
+    const pick=L.matchPick;
+    if(pick&&pick.side===side&&pick.idx===idx){
+      L.matchPick=null; redraw(); return;
+    }
+    if(pick&&pick.side!==side){
+      const li=side==='left'?idx:pick.idx;
+      const rj=side==='right'?idx:pick.idx;
+      const prevLi=L.matches.indexOf(rj);
+      if(prevLi>=0&&prevLi!==li){
+        if(L.given.has(prevLi)) return;
+        L.matches[prevLi]=null;
+        L.wrongMatches.delete(prevLi);
+      }
+      L.matches[li]=rj;
+      L.wrongMatches.delete(li);
+      L.matchPick=null;
+      redraw();
+      say(t('lesson.matchPaired',{left:plainText(c.pairs[li][0]),right:plainText(rPool[rj]),n:li+1}));
+      return;
+    }
+    if(!pick){
+      if(side==='left'&&L.matches[idx]!==null&&L.matches[idx]!==undefined){
+        L.matches[idx]=null;
+        L.wrongMatches.delete(idx);
+        redraw();
+        say(t('lesson.matchUnpaired',{label:plainText(c.pairs[idx][0])}));
+        return;
+      }
+      if(side==='right'){
+        const ownerLi=L.matches.indexOf(idx);
+        if(ownerLi>=0){
+          if(L.given.has(ownerLi)) return;
+          L.matches[ownerLi]=null;
+          L.wrongMatches.delete(ownerLi);
+          redraw();
+          say(t('lesson.matchUnpaired',{label:plainText(rPool[idx])}));
+          return;
+        }
+      }
+    }
+    L.matchPick={side,idx};
+    redraw();
+    const lbl=side==='left'?plainText(c.pairs[idx][0]):plainText(rPool[idx]);
+    say(t('lesson.matchPicked',{label:lbl}));
+  });
+  L.cleanup.push(U.attachRovingFocus(grid,'.match-item',{spatial:true,focusable:el=>!el.disabled}));
+}
+function givePair(c,k){
+  const prevLi=L.matches.indexOf(k);
+  if(prevLi>=0&&prevLi!==k&&!L.given.has(prevLi)){
+    L.matches[prevLi]=null;
+    L.wrongMatches.delete(prevLi);
+  }
+  L.matches[k]=k;
+  L.given.add(k);
+  L.wrongMatches.delete(k);
+  if(L.matchPick&&((L.matchPick.side==='left'&&L.matchPick.idx===k)||(L.matchPick.side==='right'&&L.matchPick.idx===k))) L.matchPick=null;
+  L.redraw?.();
+}
+
 /* Hints: the card's own `hint` text first, then automatic help where the card
    type allows it: strike out wrong options (keeping one), place the next item
    in order, fill the next blank, or reveal how a typed answer starts. */
@@ -6514,6 +6700,7 @@ function makeHintStep(c,meta,chCache=null){
   if(meta.kind==='drop') return {meta,drop:meta.optIdx};
   if(meta.kind==='place') return {meta,place:meta.itemIdx};
   if(meta.kind==='give') return {meta,give:meta.blankIdx};
+  if(meta.kind==='givePair') return {meta,givePair:meta.pairIdx};
   if(meta.kind==='typePrefix'){
     const a=c.accept[0], w=a.split(/\s+/);
     const prefix=esc(w.length>1?w[0]:a.slice(0,Math.ceil(a.length/3)));
@@ -6541,6 +6728,10 @@ function hintSteps(c){
   if(c.t==='mcq'||c.t==='fill') shuffle(c.o.map((_,i)=>i).filter(i=>i!==c.a)).slice(1).forEach(i=>steps.push({meta:{kind:'drop',optIdx:i},drop:i}));
   if(c.t==='order') c.items.slice(0,-1).forEach((_,k)=>steps.push({meta:{kind:'place',itemIdx:k},place:k}));
   if(c.t==='blanks') c.answers.slice(0,-1).forEach((_,k)=>steps.push({meta:{kind:'give',blankIdx:k},give:k}));
+  if(c.t==='match'){
+    const autoCount=(c.extra&&c.extra.length)?c.pairs.length-1:Math.max(0,c.pairs.length-2);
+    for(let k=0;k<autoCount;k++) steps.push({meta:{kind:'givePair',pairIdx:k},givePair:k});
+  }
   if(c.t==='type'){ const st=makeHintStep(c,{kind:'typePrefix'}); if(st) steps.push(st); }
   if(c.t==='hotspot') shuffle(c.targets.map((_,i)=>i).filter(i=>!c.a.includes(i))).slice(1).forEach(i=>steps.push({meta:{kind:'dropTarget',targetIdx:i},dropTarget:i}));
   if(c.t==='challenge'){
@@ -6595,6 +6786,8 @@ function resolveProbe(c){
   } else if(c.t==='hotspot'){
     const enabled=new Set([...app.querySelectorAll('.panel .viz [data-target-idx]:not(.is-gone)')].map(el=>el.dataset.targetIdx)).size;
     if(enabled<=c.a.length) return null;
+  } else if(c.t==='match'){
+    if(c.pairs.length-L.given.size<2) return null;
   }
   if((c.t==='mcq'||c.t==='fill')&&c.wrong?.[L.sel]) return {html:c.wrong[L.sel],consumeHint:false,source:{kind:'wrong',optIdx:L.sel}};
   const nextHint=L.steps[L.hinted];
@@ -6671,6 +6864,12 @@ function enterProbe(c,probe){
     app.querySelectorAll('.panel .viz [data-target-idx]').forEach(el=>{ const i=+el.dataset.targetIdx; if(L.picks.has(i)&&!rightSet.has(i)) el.classList.add('is-wrong'); });
   } else if(c.t==='challenge'){
     L.challenge?.fig.classList.add('wrong');
+  } else if(c.t==='match'){
+    L.lastMatches=[...L.matches];
+    L.wrongMatches=new Set();
+    L.matches.forEach((rj,li)=>{ if(rj!==li) L.wrongMatches.add(li); });
+    L.matchPick=null;
+    L.redraw?.();
   }
   renderProbeUI(c,probe.html,{dismissed:false});
 }
@@ -6707,6 +6906,7 @@ function useHint(c,h,{replayOnly=false}={}){
   }
   if(h.place!==undefined&&!replayOnly){ L.order=c.items.map((_,i)=>i).slice(0,h.place+1); L.redraw(); }
   if(h.give!==undefined&&!replayOnly) giveBlank(c,h.give);
+  if(h.givePair!==undefined&&!replayOnly) givePair(c,h.givePair);
   highlight(document.getElementById('hints')||app);
 }
 function fillCode(c,sel){
@@ -6721,6 +6921,7 @@ function check(c){
   else if(c.t==='type') ok=accepts(c,document.getElementById('entry').value);
   else if(c.t==='hotspot') ok=L.picks.size===c.a.length&&c.a.every(i=>L.picks.has(i));
   else if(c.t==='challenge') ok=!!(L.challenge&&evalExpr(c.goal,L.challenge.handle.getState()));
+  else if(c.t==='match') ok=L.matches.length===c.pairs.length&&L.matches.every((rj,li)=>rj===li);
   else ok=L.sel===c.a;
   grade(c,ok);
 }
@@ -6748,6 +6949,18 @@ function renderFeedbackUI(c,outcome,{animate=true}={}){
     L.challenge?.fig.classList.remove('wrong');
     L.challenge?.fig.classList.add(ok?'right':'wrong');
   }
+  else if(c.t==='match'){
+    const grid=document.getElementById('matchgrid');
+    if(grid){
+      grid.querySelectorAll('.match-item').forEach(b=>{ b.disabled=true; b.classList.remove('is-pick','wrong'); });
+      L.matches.forEach((rj,li)=>{
+        if(rj===null||rj===undefined) return;
+        const cls=rj===li?'right':'wrong';
+        grid.querySelector(`.match-left[data-i="${li}"]`)?.classList.add(cls);
+        grid.querySelector(`.match-right[data-j="${rj}"]`)?.classList.add(cls);
+      });
+    }
+  }
   else {
     const rg=app.querySelector('ui-radio-group.options'); if(rg) rg.disabled=true;
     app.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; const r=b.closest('ui-radio'); if(r) r.disabled=true; const i=+b.dataset.i; if(i===c.a && ok) b.classList.add('right'); if((i===sel && !ok)||L.wrongOpts.has(i)) b.classList.add('wrong'); });
@@ -6755,7 +6968,7 @@ function renderFeedbackUI(c,outcome,{animate=true}={}){
   const footer=document.getElementById('footer'); footer.classList.remove('probe'); footer.classList.add(ok?'ok':'no');
   const diag = !ok && !skipped && (c.t==='mcq'||c.t==='fill') && c.wrong?.[sel] ? `<p>${c.wrong[sel]}</p>` : '';
   const ansLbl=esc(t('lesson.revealAnswer'));
-  const answer = ok ? '' : c.t==='type' ? `<p><b>${ansLbl}</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='challenge' ? `<p><b>${ansLbl}</b> <code>${esc(c.solution)}</code></p>` : c.t==='hotspot' ? `<p><b>${ansLbl}</b> ${c.a.map(i=>esc(parseTarget(c.targets[i]).label)).join(', ')}</p>` : c.t==='blanks' ? `<p><b>${esc(t('lesson.revealCorrectFill'))}</b></p>${blanksMarkup(c,true)}` : (c.t==='order' ? `<p><b>${esc(t('lesson.revealCorrectOrder'))}</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>${ansLbl}</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
+  const answer = ok ? '' : c.t==='type' ? `<p><b>${ansLbl}</b> <code>${esc(c.accept[0])}</code></p>` : c.t==='challenge' ? `<p><b>${ansLbl}</b> <code>${esc(c.solution)}</code></p>` : c.t==='hotspot' ? `<p><b>${ansLbl}</b> ${c.a.map(i=>esc(parseTarget(c.targets[i]).label)).join(', ')}</p>` : c.t==='blanks' ? `<p><b>${esc(t('lesson.revealCorrectFill'))}</b></p>${blanksMarkup(c,true)}` : c.t==='match' ? `<p><b>${esc(t('lesson.revealCorrectMatches'))}</b></p><ul class="fb-pairs">${c.pairs.map(([l,r])=>`<li><span>${l}</span><span class="fb-pair-sep" aria-hidden="true">↔</span><span>${r}</span></li>`).join('')}</ul>` : (c.t==='order' ? `<p><b>${esc(t('lesson.revealCorrectOrder'))}</b> ${c.items.map((x,i)=>`${i+1}. ${esc(x)}`).join(' → ')}</p>` : `<p><b>${ansLbl}</b> ${c.t==='fill'?`<code>${esc(c.o[c.a])}</code>`:c.o[c.a]}</p>`);
   let extraNote='';
   if(L.mode==='review'){
     if(L.revisit) extraNote=`<p><i>${esc(t('lesson.revisitReviewNote'))}</i></p>`;
@@ -6829,6 +7042,10 @@ function captureCardSnapshot(){
     wrongOpts:[...L.wrongOpts],
     order:[...L.order],
     fills:[...L.fills],
+    matches:[...L.matches],
+    matchPick:L.matchPick?{...L.matchPick}:null,
+    wrongMatches:[...L.wrongMatches],
+    lastMatches:L.lastMatches?[...L.lastMatches]:null,
     given:[...L.given],
     blankCursor:L.blankCursor??0,
     typedValue:en?en.value:'',
@@ -6861,6 +7078,8 @@ function applyCardRestore(c,panel,cta,snap){
     L.order=[...snap.order]; L.redraw?.();
   } else if(c.t==='blanks'){
     L.fills=[...snap.fills]; L.given=new Set(snap.given); L.blankCursor=snap.blankCursor; L.redraw?.();
+  } else if(c.t==='match'){
+    L.matches=[...(snap.matches||[])]; L.matchPick=snap.matchPick?{...snap.matchPick}:null; L.wrongMatches=new Set(snap.wrongMatches||[]); L.lastMatches=snap.lastMatches?[...snap.lastMatches]:null; L.given=new Set(snap.given||[]); L.redraw?.();
   } else if(c.t==='type'){
     const en=document.getElementById('entry');
     if(en){
@@ -7493,6 +7712,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(SIDEBAR.open){ e.preventDefault(); closeSidebar(); return; }
     if(POP.mode!=='closed'){ e.preventDefault(); closePop(); return; }
+    if(L?.matchPick){ L.matchPick=null; L.redraw?.(); e.preventDefault(); return; }
     if(L?.phase==='probe'&&document.getElementById('fb-close')){ e.preventDefault(); document.getElementById('fb-close').click(); return; }
   }
   if(SIDEBAR.open) return;
@@ -7526,7 +7746,7 @@ document.addEventListener('keydown',e=>{
     const b=app.querySelector(`.opt[data-pos="${+e.key-1}"]`); if(b&&!b.disabled){ b.click(); return; }
     const ht=app.querySelector(`.panel .viz [data-target-idx="${+e.key-1}"]`); if(ht&&!ht.classList.contains('is-gone')) ht.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   }
-  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.chip-act,.slot,.g-term,.g-pop-all,.g-pop-close,.viz-ix,.viz-hit,.fc-filter,.repeat-lesson,.code-copy,#sr-shuffle,#kbd-open,#lang-toggle,#g-open,#fb-close,#fb-reveal')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
+  if(e.key==='Enter' && document.activeElement?.id!=='cta' && !document.activeElement?.closest('.chip,.chip-act,.slot,.match-item,.g-term,.g-pop-all,.g-pop-close,.viz-ix,.viz-hit,.fc-filter,.repeat-lesson,.code-copy,#sr-shuffle,#kbd-open,#lang-toggle,#g-open,#fb-close,#fb-reveal')){ const c=document.getElementById('cta'); if(c&&!c.disabled){ e.preventDefault(); c.click(); } }
 });
 syncChromeLocale();
 initBottomNav();
@@ -8051,6 +8271,47 @@ async function selfCheck(){
         }
       }
     }
+    if(c.t==='match'){
+      const n=c.pairs.length, poolLen=matchRightPool(c).length;
+      if(L.matchPick){ L.matchPick=null; L.redraw?.(); }
+      if(right){
+        for(let li=0;li<n;li++){
+          if(L.given.has(li)||L.matches[li]===li) continue;
+          click($(`.match-left[data-i="${li}"]`));
+          if(!L.matchPick) click($(`.match-left[data-i="${li}"]`));
+          click($(`.match-right[data-j="${li}"]`));
+        }
+      } else {
+        for(let li=0;li<n;li++){
+          if(!L.given.has(li)&&L.matches[li]!==null&&L.matches[li]!==undefined) click($(`.match-left[data-i="${li}"]`));
+        }
+        const unlocked=[], rightFree=[];
+        for(let li=0;li<n;li++) if(!L.given.has(li)) unlocked.push(li);
+        for(let rj=0;rj<poolLen;rj++) if(!(rj<n&&L.given.has(rj))) rightFree.push(rj);
+        const buildWrong=off=>{
+          const m=new Map();
+          unlocked.forEach((li,idx)=>m.set(li,rightFree[(idx+off)%rightFree.length]));
+          return m;
+        };
+        const isGoodWrong=m=>unlocked.some(li=>m.get(li)!==li)&&!(L.phase==='probe'&&L.lastMatches&&unlocked.every(li=>m.get(li)===L.lastMatches[li]));
+        let assign=buildWrong(L.phase==='probe'?2:1);
+        if(!isGoodWrong(assign)){
+          for(let off=1;off<rightFree.length;off++){
+            const cand=buildWrong(off);
+            if(isGoodWrong(cand)){ assign=cand; break; }
+          }
+          if(!isGoodWrong(assign)&&rightFree.length>=2){
+            const rev=new Map();
+            unlocked.forEach((li,idx)=>rev.set(li,rightFree[rightFree.length-1-idx]));
+            if(isGoodWrong(rev)) assign=rev;
+          }
+        }
+        unlocked.forEach(li=>{
+          click($(`.match-left[data-i="${li}"]`));
+          click($(`.match-right[data-j="${assign.get(li)}"]`));
+        });
+      }
+    }
     click(cta());
   };
   look('map');
@@ -8082,7 +8343,7 @@ async function selfCheck(){
     }
     if(!hb) fail(at,'no Hint button');
     else if(c._retry){
-      const shown=()=>app.querySelectorAll('.hint-item,.opt.gone,.slot.given,#slots .chip,.viz-hit.is-gone').length, before=shown();
+      const shown=()=>app.querySelectorAll('.hint-item,.opt.gone,.slot.given,.match-item.given,#slots .chip,.viz-hit.is-gone').length, before=shown();
       click(hb);
       if(shown()>before) tally.hints++; else fail(at,'the Hint button showed nothing');
     }
@@ -8197,9 +8458,10 @@ async function selfCheck(){
       if(qc&&qc.t!=='learn'){
         if(qc.t==='mcq'||qc.t==='fill'){ click($(`.opt[data-i="${qc.a}"]`)); }
         else if(qc.t==='type'){ type(qc.accept[0]); }
-        const prevPos=L.pos, prevSel=L.sel;
+        else if(qc.t==='match'){ click($('.match-left[data-i="0"]')); click($('.match-right[data-j="0"]')); }
+        const prevPos=L.pos, prevSel=L.sel, prevMatches=qc.t==='match'?JSON.stringify(L.matches):null;
         setLocale(loc.code,{persist:false});
-        if(L.pos!==prevPos||L.sel!==prevSel) fail(`i18n ${loc.code} lesson`,'mid-lesson locale switch lost selection or card position');
+        if(L.pos!==prevPos||L.sel!==prevSel||(prevMatches!==null&&JSON.stringify(L.matches)!==prevMatches)) fail(`i18n ${loc.code} lesson`,'mid-lesson locale switch lost selection or card position');
         look(`lesson answer [${loc.code}]`);
         answer(L.queue[L.pos],false);
         if(L.phase==='probe'){

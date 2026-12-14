@@ -718,4 +718,246 @@ describe('lesson card components', () => {
     }
     expect(selfchecked.q('#selfcheck')?.textContent).toMatch(/^Self-check PASS\b/)
   })
+
+  test('match card supports bidirectional pairing, spares, deterministic order, keyboard nav, hints, probe, feedback, and light/dark responsive layouts', async () => {
+    const baseCard = {
+      t: 'match',
+      q: 'Match each HTTP method to its effect.',
+      pairs: [
+        ['<code>GET</code>', 'Read a resource safely'],
+        ['<code>POST</code>', 'Create a new resource'],
+        ['<code>PUT</code>', 'Replace a resource'],
+        ['<code>DELETE</code>', 'Remove a resource'],
+      ],
+      extra: ['Open a raw TCP socket'],
+      hint: ['Start with the read-only method.'],
+      why: 'HTTP methods signal intent: GET reads, POST creates, PUT replaces, and DELETE removes.',
+    }
+
+    // 1. Deterministic non-identity right order across remounts + distinct retry order
+    const getOrders = async () => {
+      const h = await mountCard(baseCard)
+      const firstOrder = h.qa('.match-right').map(el => +el.dataset.j)
+      h.state().L.queue[0] = { ...h.state().L.queue[0], _retry: true }
+      h.win.renderCard()
+      const retryOrder = h.qa('.match-right').map(el => +el.dataset.j)
+      expect(h.errors).toEqual([])
+      await h.unmount()
+      return { firstOrder, retryOrder }
+    }
+    const r1 = await getOrders()
+    const r2 = await getOrders()
+    expect(r2.firstOrder).toEqual(r1.firstOrder)
+    expect(r2.retryOrder).toEqual(r1.retryOrder)
+    expect(r1.firstOrder).not.toEqual([0, 1, 2, 3, 4])
+    expect(r1.retryOrder).not.toEqual([0, 1, 2, 3, 4])
+    expect(r1.retryOrder).not.toEqual(r1.firstOrder)
+
+    // 2. Responsive + light/dark audit, bidirectional pairing, unpairing, reassigning, keyboard, Escape
+    for (const [vp, theme] of [
+      [VIEWPORTS.narrow, 'light'],
+      [VIEWPORTS.mobile, 'dark'],
+      [VIEWPORTS.desktop, 'light'],
+    ]) {
+      const c = await mountCard(baseCard, { viewport: vp, theme })
+      expect(c.q('.kicker').textContent.trim()).toBe('Match the pairs')
+      expect(c.q('.expect').textContent).toContain('Match all 4 items; 1 item on the other side is spare.')
+      expect(c.cta.disabled).toBe(true)
+      expect(c.auditLayout()).toEqual([])
+
+      // Left -> right pairing
+      c.click('.match-left[data-i="0"]')
+      expect(c.q('.match-left[data-i="0"]').classList.contains('is-pick')).toBe(true)
+      expect(c.q('.match-left[data-i="0"]').getAttribute('aria-pressed')).toBe('true')
+      // Switch pick on same side
+      c.click('.match-left[data-i="1"]')
+      expect(c.q('.match-left[data-i="0"]').classList.contains('is-pick')).toBe(false)
+      expect(c.q('.match-left[data-i="1"]').classList.contains('is-pick')).toBe(true)
+      // Escape cancels pick
+      c.press('Escape')
+      expect(c.q('.match-left[data-i="1"]').classList.contains('is-pick')).toBe(false)
+      expect(c.state().L.matchPick).toBeNull()
+
+      // Left -> right pair (0 -> 0)
+      c.click('.match-left[data-i="0"]')
+      c.click('.match-right[data-j="0"]')
+      expect(c.state().L.matches[0]).toBe(0)
+      expect(c.q('.match-left[data-i="0"]').classList.contains('is-paired')).toBe(true)
+      expect(c.q('.match-right[data-j="0"]').classList.contains('is-paired')).toBe(true)
+      expect(c.q('.match-right[data-j="0"] .m-badge').textContent.trim()).toBe('1')
+      expect(c.q('.match-left[data-i="0"]').dataset.pair).toBe('0')
+      expect(c.q('.match-right[data-j="0"]').dataset.pair).toBe('0')
+
+      // Right -> left pairing (right 2 -> left 2)
+      c.click('.match-right[data-j="2"]')
+      expect(c.q('.match-right[data-j="2"]').classList.contains('is-pick')).toBe(true)
+      c.click('.match-left[data-i="2"]')
+      expect(c.state().L.matches[2]).toBe(2)
+      expect(c.q('.match-right[data-j="2"] .m-badge').textContent.trim()).toBe('3')
+
+      // Reassigning right 0 to left 1 cleanly unpairs left 0
+      c.click('.match-left[data-i="1"]')
+      c.click('.match-right[data-j="0"]')
+      expect(c.state().L.matches[1]).toBe(0)
+      expect(c.state().L.matches[0]).toBeNull()
+      expect(c.q('.match-left[data-i="0"]').classList.contains('is-paired')).toBe(false)
+      expect(c.q('.match-right[data-j="0"] .m-badge').textContent.trim()).toBe('2')
+
+      // Tapping an already-paired card with no active pick unpairs it
+      c.click('.match-right[data-j="0"]')
+      expect(c.state().L.matches[1]).toBeNull()
+      expect(c.q('.match-right[data-j="0"]').classList.contains('is-paired')).toBe(false)
+      expect(c.q('.match-right[data-j="0"] .m-badge').textContent.trim()).toBe('')
+
+      // Spatial arrow focus + Enter on focused match card does not prematurely submit
+      await c.flush()
+      const left0 = c.q('.match-left[data-i="0"]')
+      left0.focus()
+      c.press('ArrowDown', { target: left0 })
+      expect(c.doc.activeElement).toBe(c.q('.match-left[data-i="1"]'))
+      c.press('ArrowRight', { target: c.doc.activeElement })
+      expect(c.doc.activeElement?.dataset.side).toBe('right')
+
+      expect(c.auditLayout()).toEqual([])
+      expect(c.errors).toEqual([])
+      await c.unmount()
+    }
+
+    // 3. Socratic probe, unchanged-resubmission guard, 2nd-try recovery (Box 0), and Enter guard
+    const p = await mountCard(baseCard)
+    // Pair 0->0 (right), 1->2 (wrong), 2->1 (wrong), 3->4 (wrong spare)
+    for (const [li, rj] of [[0, 0], [1, 2], [2, 1], [3, 4]]) {
+      p.click(`.match-left[data-i="${li}"]`)
+      p.click(`.match-right[data-j="${rj}"]`)
+    }
+    expect(p.cta.disabled).toBe(false)
+    // Pressing Enter while focused on a match-item must not trigger #cta submit
+    const left0p = p.q('.match-left[data-i="0"]')
+    left0p.focus()
+    p.press('Enter', { target: left0p })
+    expect(p.state().L.phase).toBe('answer')
+
+    p.click('#cta')
+    expect(p.state().L.phase).toBe('probe')
+    expect(p.footer.classList.contains('probe')).toBe(true)
+    expect(p.q('#fb').textContent).toContain('Start with the read-only method.')
+    expect(p.cta.disabled).toBe(true)
+    expect(p.cta.textContent.trim()).toBe('Adjust answer to retry')
+    expect(p.q('.match-left[data-i="0"]').classList.contains('wrong')).toBe(false)
+    expect(p.q('.match-left[data-i="1"]').classList.contains('wrong')).toBe(true)
+    expect(p.q('.match-left[data-i="2"]').classList.contains('wrong')).toBe(true)
+    expect(p.q('.match-left[data-i="3"]').classList.contains('wrong')).toBe(true)
+
+    // Unpairing and re-pairing the exact same wrong pairing keeps CTA disabled
+    p.click('.match-left[data-i="3"]')
+    expect(p.cta.disabled).toBe(true)
+    p.click('.match-left[data-i="3"]')
+    p.click('.match-right[data-j="4"]')
+    expect(p.cta.disabled).toBe(true)
+    expect(p.cta.textContent.trim()).toBe('Adjust answer to retry')
+
+    // Fix the 3 wrong pairs and recover on second try
+    for (const [li, rj] of [[1, 1], [2, 2], [3, 3]]) {
+      p.click(`.match-left[data-i="${li}"]`)
+      if (!p.state().L.matchPick) p.click(`.match-left[data-i="${li}"]`)
+      p.click(`.match-right[data-j="${rj}"]`)
+    }
+    expect(p.cta.disabled).toBe(false)
+    expect(p.cta.textContent.trim()).toBe('Check')
+    p.click('#cta')
+    expect(p.footer.classList.contains('ok')).toBe(true)
+    expect(p.q('#fb').textContent).toContain('Right on the second try')
+    expect(p.qa('.match-item.right').length).toBe(8)
+    expect(p.q('.match-right[data-j="4"]').disabled).toBe(true)
+    expect(p.auditLayout()).toEqual([])
+    p.click('#cta')
+    expect(p.q('.done .tile b').textContent).toBe('0%')
+    expect(Object.values(p.state().S.sr)[0][0]).toBe(0)
+    expect(p.errors).toEqual([])
+    await p.unmount()
+
+    // 4. Hints (authored + givePair lock) and miss feedback reveal + retry re-order
+    const exactCard = {
+      t: 'match',
+      q: 'Match each data structure to its rule.',
+      pairs: [
+        ['Stack', 'Last in, first out'],
+        ['Queue', 'First in, first out'],
+        ['Set', 'Stores unique values'],
+        ['Map', 'Stores key-value pairs'],
+      ],
+      why: 'Each structure defines a distinct access pattern.',
+    }
+    const h = await mountCard(exactCard)
+    // Exact 4 pairs -> autoCount = 4 - 2 = 2 givePair hints
+    expect(h.q('.expect').textContent).toContain('Tap a card on one side, then its match on the other.')
+    expect(h.q('#hintleft').textContent.trim()).toBe('2')
+
+    // Give first pair hint (locks pair 0)
+    h.click('#hintbtn')
+    expect(h.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+    expect(h.q('.match-right[data-j="0"]').classList.contains('given')).toBe(true)
+    expect(h.q('.match-left[data-i="0"]').disabled).toBe(true)
+    expect(h.q('.match-right[data-j="0"]').disabled).toBe(true)
+    expect(h.q('.match-left[data-i="0"]').getAttribute('aria-label')).toContain('(from a hint)')
+
+    // Give second pair hint (locks pair 1); hints exhausted
+    h.click('#hintbtn')
+    expect(h.q('.match-left[data-i="1"]').classList.contains('given')).toBe(true)
+    expect(h.q('#hintbtn').disabled).toBe(true)
+
+    // Submit wrong for pairs 2 and 3 (swapped) -> miss feedback with .fb-pairs
+    h.click('.match-left[data-i="2"]')
+    h.click('.match-right[data-j="3"]')
+    h.click('.match-left[data-i="3"]')
+    h.click('.match-right[data-j="2"]')
+    const firstOrderH = h.qa('.match-right').map(el => +el.dataset.j)
+    h.click('#cta')
+
+    expect(h.footer.classList.contains('no')).toBe(true)
+    expect(h.q('#fb').textContent).toContain('Correct matches:')
+    expect(h.qa('#fb .fb-pairs li').length).toBe(4)
+    expect(h.q('.match-left[data-i="0"]').classList.contains('right')).toBe(true)
+    expect(h.q('.match-left[data-i="2"]').classList.contains('wrong')).toBe(true)
+    expect(h.q('.match-right[data-j="3"]').classList.contains('wrong')).toBe(true)
+    expect(h.auditLayout()).toEqual([])
+
+    // Advance to retry -> right column re-ordered
+    h.click('#cta')
+    expect(h.state().L.queue[h.state().L.pos]._retry).toBe(true)
+    const retryOrderH = h.qa('.match-right').map(el => +el.dataset.j)
+    expect(retryOrderH).not.toEqual(firstOrderH)
+    expect(h.errors).toEqual([])
+    await h.unmount()
+
+    // 5. #selfcheck passes on a course with match cards (with extra & authored hint)
+    const sc = await mountCourse({
+      viewport: VIEWPORTS.mobile,
+      hash: '#selfcheck',
+      units: [{
+        id: 'u1',
+        title: 'Unit 1',
+        blurb: 'Match selfcheck',
+        color: '#1f9d6b',
+        dark: '#157a52',
+        lessons: [{
+          id: 'u1l1',
+          title: 'Matching',
+          recap: 'Done.',
+          cards: [
+            { t: 'learn', h: 'Intro', body: '<p>Match pairs.</p>' },
+            { t: 'mcq', q: 'First quiz (skipped)?', o: ['A', 'B', 'C'], a: 0, why: 'A.' },
+            baseCard,
+            exactCard,
+          ],
+        }],
+      }],
+    })
+    await sc.win.document.fonts.ready
+    for (let i = 0; i < 60 && !sc.doc.title.startsWith('Self-check '); i++) {
+      await new Promise(r => setTimeout(r, 50))
+    }
+    expect(sc.q('#selfcheck')?.textContent).toMatch(/^Self-check PASS\b/)
+    expect(sc.errors).toEqual([])
+  })
 })

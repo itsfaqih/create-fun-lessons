@@ -57,7 +57,7 @@ test('init then build gives a page that check.mjs passes', () => {
   assert.equal(init.code, 0, init.out)
   const built = lessons(root, 'build', 'my-course')
   assert.equal(built.code, 0, built.out)
-  assert.match(built.out, /^OK: 1 units, 4 lessons, 21 cards, \d+ syllabus rows/)
+  assert.match(built.out, /^OK: 1 units, 4 lessons, 22 cards, \d+ syllabus rows/)
   const checked = run(root, CHECK, 'my-course/index.html')
   assert.equal(checked.code, 0, checked.out)
   assert.match(checked.out, /^OK: /)
@@ -226,7 +226,7 @@ const broken = [
   }],
   ['a lesson of 7 cards', dir => {
     const f = join(dir, 'lessons/u1.md')
-    edit(f, '## order', '## learn: One more\n<p>One more.</p>\n\n## learn: Two more\n<p>Two more.</p>\n\n## order')
+    edit(f, '## order', '## learn: One more\n<p>One more.</p>\n\n## order')
     return [f, lineOf(f, '# Card types'), /the lesson has 7 cards; a lesson holds 3–6, so split it into two lessons, or move a card to the lesson before or after it/]
   }],
   ['a lesson of 1 card', dir => {
@@ -569,7 +569,7 @@ test('check with ids validates only those lessons and units', () => {
   writeFileSync(join(dir, 'lessons/stray.md'), STRAY)
   const one = lessons(root, 'check', 'course', 'u1l1')
   assert.equal(one.code, 0, one.out)
-  assert.match(one.out, /^OK: 1 lessons, 5 cards \(u1l1\)/)
+  assert.match(one.out, /^OK: 1 lessons, 6 cards \(u1l1\)/)
   const other = lessons(root, 'check', 'course', 'u1l2')
   assert.equal(other.code, 1)
   assert.match(other.out, new RegExp(`^1 problem\\(s\\):\ncourse/lessons/u1\\.md:${lineOf(join(dir, 'lessons/u1.md'), '- [ ] v3')}: mcq card 5: mark exactly one o item`))
@@ -655,7 +655,7 @@ test('a copy of the template with its own storageKey passes check.mjs', () => {
   writeFileSync(join(root, 'syllabus.md'), TWO_ROWS)
   const r = run(root, CHECK, 'index.html')
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^OK: 1 units, 4 lessons, 21 cards, 4 syllabus rows/)
+  assert.match(r.out, /^OK: 1 units, 4 lessons, 22 cards, 4 syllabus rows/)
 })
 
 test('every example in references/lessons.md builds', () => {
@@ -858,7 +858,7 @@ test('a check of some units skips the repo coverage rule, even with --repo', () 
   gitRepo(join(root, 'other'), ['lib/a.ts'])
   const some = lessons(root, 'check', 'course', 'u1', '--repo', 'other')
   assert.equal(some.code, 0, some.out)
-  assert.match(some.out, /^OK: 4 lessons, 21 cards \(u1\)/)
+  assert.match(some.out, /^OK: 4 lessons, 22 cards \(u1\)/)
   const all = lessons(root, 'check', 'course', '--repo', 'other')
   assert.equal(all.code, 1)
   assert.match(all.out, /course\/syllabus\.md: top-level directory "lib\/" of the repo "other" appears in no Sources cell/)
@@ -877,12 +877,12 @@ test('index.html#selfcheck plays every card at 400px, names a card that sticks o
   assert.equal(lessons(root, 'build', 'wide').code, 0)
   const good = await selfcheck(join(dir, 'index.html'))
   if (good.report.includes('highlight.js did not load')) return t.skip('highlight.js could not load from its CDN')
-  assert.match(good.report, /^Self-check PASS\nPlayed 21 cards in 4 lessons in a 400px window: 4 quiz cards skipped twice and 7 answered wrong, then retried with 7 hints and answered right; 7 code blocks checked for colour\./, good.report)
-  assert.match(good.resume, /Continue where you left off\s+Card types\s+Card 2 of 5/)
+  assert.match(good.report, /^Self-check PASS\nPlayed 22 cards in 4 lessons in a 400px window: 4 quiz cards skipped twice and 8 answered wrong, then retried with 8 hints and answered right; 7 code blocks checked for colour\./, good.report)
+  assert.match(good.resume, /Continue where you left off\s+Card types\s+Card 2 of 6/)
   assert.ok(resumeMatches(good.report, good.resume))
   const r = lessons(root, 'selfcheck', 'course')
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^Self-check PASS\n[\s\S]*\nAfter a reload, the map's resume card reads: Continue where you left off Card types Card 2 of 5\nResume OK\.\n$/)
+  assert.match(r.out, /^Self-check PASS\n[\s\S]*\nAfter a reload, the map's resume card reads: Continue where you left off Card types Card 2 of 6\nResume OK\.\n$/)
   const bad = lessons(root, 'selfcheck', 'wide')
   assert.equal(bad.code, 1, bad.out)
   assert.match(bad.out, /^Self-check FAIL: 2 problem\(s\)\n/, bad.out)
@@ -3238,7 +3238,7 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
   const sc = lessons(root, 'selfcheck', 'course')
   assert.equal(sc.code, 0, sc.out)
   assert.match(sc.out, /^Self-check PASS/)
-  assert.match(sc.out, /Played 21 cards in 4 lessons/)
+  assert.match(sc.out, /Played 22 cards in 4 lessons/)
   assert.match(sc.out, /Resume OK\./)
 
   await withChrome(join(dir, 'index.html'), async ({ send, evalJs }) => {
@@ -3289,6 +3289,9 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
       en.value = 'ls -la'
       en.dispatchEvent(new Event('input', { bubbles: true }))
       document.getElementById('cta').click()
+      document.getElementById('cta').click() // -> card 6 match
+      ;[0, 1, 2, 3].forEach(i => { document.querySelector('.match-left[data-i="' + i + '"]').click(); document.querySelector('.match-right[data-j="' + i + '"]').click() })
+      document.getElementById('cta').click()
       document.getElementById('cta').click() // -> mcq retry
       document.querySelector('.opt[data-i="1"]').click() // right on retry
       document.getElementById('cta').click()
@@ -3304,9 +3307,9 @@ test('spaced repetition review quizzes schedule via Leitner, offer Repeat lesson
         badge: document.querySelector('[data-nav="review"] .bnav-badge')?.textContent,
       }
     })()`)
-    assert.equal(afterU1L1.srTotal, 4)
+    assert.equal(afterU1L1.srTotal, 5)
     assert.equal(afterU1L1.dueCount, 1)
-    assert.equal(afterU1L1.box1Count, 3)
+    assert.equal(afterU1L1.box1Count, 4)
     assert.equal(afterU1L1.badge, '1')
 
     // 3. Start u1l2 partially so S.cur exists, then open Review -> S.cur preserved, wrong shows Repeat lesson

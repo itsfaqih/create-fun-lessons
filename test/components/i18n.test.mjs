@@ -115,6 +115,18 @@ function buildMultilingualFixture({ includeArabic = false } = {}) {
             hint: ['Use the <code>-I</code> flag.'],
             why: '<code>curl -I</code> sends a HEAD request for headers only.',
           },
+          {
+            t: 'match',
+            q: 'Match each HTTP status code to its meaning.',
+            pairs: [
+              ['<code>200</code>', 'Request succeeded'],
+              ['<code>304</code>', 'Cached copy is still fresh'],
+              ['<code>404</code>', 'Resource was not found'],
+            ],
+            extra: ['Connection timed out'],
+            hint: ['4xx codes indicate client-side errors.'],
+            why: '200 signals success, 304 validates a cache entry, and 404 reports a missing resource.',
+          },
         ],
       },
       {
@@ -224,6 +236,18 @@ function buildMultilingualFixture({ includeArabic = false } = {}) {
               accept: ['curl -I https://example.test'],
               hint: ['Gunakan opsi <code>-I</code>.'],
               why: '<code>curl -I</code> mengirim permintaan HEAD untuk header saja.',
+            },
+            {
+              t: 'match',
+              q: 'Pasangkan setiap kode status HTTP dengan artinya.',
+              pairs: [
+                ['<code>200</code>', 'Permintaan berhasil'],
+                ['<code>304</code>', 'Salinan tembolok masih segar'],
+                ['<code>404</code>', 'Sumber daya tidak ditemukan'],
+              ],
+              extra: ['Koneksi habis waktu'],
+              hint: ['Kode 4xx menandakan galat di sisi klien.'],
+              why: '200 menandakan berhasil, 304 memvalidasi tembolok, dan 404 melaporkan sumber daya hilang.',
             },
           ],
         },
@@ -339,6 +363,18 @@ function buildMultilingualFixture({ includeArabic = false } = {}) {
                 lang: 'shell',
                 accept: ['curl -I https://example.test'],
                 why: 'يرسل <code>curl -I</code> طلب HEAD.',
+              },
+              {
+                t: 'match',
+                q: 'طابق كل رمز حالة HTTP مع معناه.',
+                pairs: [
+                  ['<code>200</code>', 'نجح الطلب'],
+                  ['<code>304</code>', 'النسخة المخزنة لا تزال صالحة'],
+                  ['<code>404</code>', 'المورد غير موجود'],
+                ],
+                extra: ['انتهت مهلة الاتصال'],
+                hint: ['رموز 4xx تشير إلى أخطاء العميل.'],
+                why: '200 للنجاح و304 للتخزين المؤقت و404 للمورد المفقود.',
               },
             ],
           },
@@ -668,6 +704,45 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
     c.click('#cta')
     c.click('#cta')
 
+    // Match card (card index 5): preserve right-column order, pairings, hints, and probe across live locale switch
+    const matchOrderId = c.qa('.match-right').map(el => +el.dataset.j)
+    c.click('.match-left[data-i="0"]')
+    c.click('.match-right[data-j="0"]')
+    c.click('.match-left[data-i="1"]')
+    c.click('.match-right[data-j="2"]')
+    c.click('.match-left[data-i="2"]')
+    c.click('.match-right[data-j="1"]')
+    c.click('#lang-toggle')
+    expect(c.doc.documentElement.lang).toBe('en')
+    expect(c.qa('.match-right').map(el => +el.dataset.j)).toEqual(matchOrderId)
+    expect(c.state().L.matches).toEqual([0, 2, 1])
+
+    c.click('#cta')
+    expect(c.state().L.phase).toBe('probe')
+    expect(c.q('#fb').textContent).toContain('4xx codes indicate client-side errors.')
+    c.click('#lang-toggle')
+    expect(c.doc.documentElement.lang).toBe('id')
+    expect(c.state().L.phase).toBe('probe')
+    expect(c.q('#fb').textContent).toContain('Kode 4xx menandakan galat di sisi klien.')
+    expect(c.q('.match-left[data-i="1"]').classList.contains('wrong')).toBe(true)
+    expect(c.q('#cta').disabled).toBe(true)
+
+    c.click('#hintbtn')
+    expect(c.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+    c.click('#lang-toggle')
+    expect(c.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+    expect(c.q('.match-left[data-i="0"]').disabled).toBe(true)
+    c.click('#lang-toggle')
+
+    for (const [li, rj] of [[1, 1], [2, 2]]) {
+      c.click(`.match-left[data-i="${li}"]`)
+      if (!c.state().L.matchPick) c.click(`.match-left[data-i="${li}"]`)
+      c.click(`.match-right[data-j="${rj}"]`)
+    }
+    c.click('#cta')
+    expect(c.q('#footer').classList.contains('ok')).toBe(true)
+    c.click('#cta')
+
     expect(c.q('.done h2').textContent).toBe('Pelajaran selesai')
     expect(c.q('#cta').textContent).toBe('Berikutnya: Kode Status')
     const doneSnapshot = JSON.stringify(c.state().S.done)
@@ -881,6 +956,59 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
       }
     }
 
+    expect(c.errors).toEqual([])
+  })
+
+  test('match card preserves pairings, right order, hint locks, probe state, RTL alignment, and layout across EN, ID, and AR switches', async () => {
+    const c = await mountCourse(buildMultilingualFixture({ includeArabic: true }), { viewport: VIEWPORTS.mobile })
+    c.cfl.startLesson('u1l1', { restart: true, cardIdx: 5 })
+    await c.waitForFrame()
+
+    const enOrder = c.qa('.match-right').map(el => +el.dataset.j)
+    expect(enOrder).not.toEqual([0, 1, 2, 3])
+    expect(c.auditLayout()).toEqual([])
+
+    // Pair (0->0) and pick left 1
+    c.click('.match-left[data-i="0"]')
+    c.click('.match-right[data-j="0"]')
+    c.click('.match-left[data-i="1"]')
+    expect(c.state().L.matchPick).toEqual({ side: 'left', idx: 1 })
+
+    // Switch EN -> AR (RTL)
+    c.cfl.setLocale('ar', { persist: false })
+    expect(c.doc.documentElement.lang).toBe('ar')
+    expect(c.doc.documentElement.dir).toBe('rtl')
+    expect(c.qa('.match-right').map(el => +el.dataset.j)).toEqual(enOrder)
+    expect(c.state().L.matches).toEqual([0, null, null])
+    expect(c.state().L.matchPick).toEqual({ side: 'left', idx: 1 })
+    expect(c.q('.match-left[data-i="1"]').classList.contains('is-pick')).toBe(true)
+    expect(c.win.getComputedStyle(c.q('.match-left[data-i="0"]')).textAlign).toBe('right')
+    expect(c.auditLayout()).toEqual([])
+
+    // Finish pairing wrong to enter probe in AR, then take givePair hint and switch AR -> ID -> EN
+    c.click('.match-right[data-j="2"]')
+    c.click('.match-left[data-i="2"]')
+    c.click('.match-right[data-j="1"]')
+    c.click('#cta')
+    expect(c.state().L.phase).toBe('probe')
+    expect(c.auditLayout()).toEqual([])
+
+    c.click('#hintbtn')
+    expect(c.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+
+    c.cfl.setLocale('id', { persist: false })
+    expect(c.doc.documentElement.lang).toBe('id')
+    expect(c.doc.documentElement.dir).toBe('ltr')
+    expect(c.qa('.match-right').map(el => +el.dataset.j)).toEqual(enOrder)
+    expect(c.state().L.phase).toBe('probe')
+    expect(c.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+    expect(c.q('.match-left[data-i="1"]').classList.contains('wrong')).toBe(true)
+    expect(c.auditLayout()).toEqual([])
+
+    c.cfl.setLocale('ar', { persist: false })
+    expect(c.doc.documentElement.dir).toBe('rtl')
+    expect(c.q('.match-left[data-i="0"]').classList.contains('given')).toBe(true)
+    expect(c.auditLayout()).toEqual([])
     expect(c.errors).toEqual([])
   })
 })
