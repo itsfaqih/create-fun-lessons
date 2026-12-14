@@ -289,8 +289,11 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     s.click('[data-fb-close]')
     expect(s.q('[data-player-footer]').classList.contains('is-probe')).toBe(false)
 
+    const h1Opts = s.qa('[data-h1-opts] .opt')
+    expect(h1Opts[0].dataset.right).toBeUndefined()
+    expect(h1Opts[1].dataset.right).toBe('1')
     s.q('[data-val="forget"]').focus()
-    s.press('1', { target: player })
+    s.press('2', { target: player })
     expect(s.q('[data-h1-blank]').classList.contains('is-filled')).toBe(true)
     s.press('Enter', { target: player })
     expect(player.classList.contains('is-graded')).toBe(true)
@@ -317,6 +320,9 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     expect(s.q('.pg-reset-mini').hidden).toBe(true)
     expect(s.q('[data-done-acc]').textContent).toBe('67%')
     expect(s.q('.pg-explore-btn').getAttribute('href')).toBe('#cards')
+    expect(s.q('[data-done-explore]').textContent).toBe('Explore 8 formats')
+    s.click('[data-hero-lang]')
+    expect(s.q('[data-done-explore]').textContent).toBe('Jelajahi 8 format')
     expect(s.errors).toEqual([])
   })
 
