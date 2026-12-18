@@ -16,7 +16,7 @@ Ask your agent for a course and it writes a single offline HTML file. Open it in
 - **Interactive playgrounds.** Standalone (`playgrounds.md`) or inline labs run in four modes: `arithmetic` (multi-base column math with carry and borrow checks), `logic` (gate circuits with live truth tables), `formula` (parameterized problems with `{expr}` interpolation and worked steps), and `custom` scripted sandboxes.
 - **Spaced repetition across lessons.** **Review Quiz** pulls cards from every completed lesson with filters including **Weak** (Box 0). **Flashcards** builds a 3D flip deck from lessons and the glossary on a 1, 3, 7, 14, and 30 day Leitner schedule.
 - **Rich glossary with lesson-order checks.** Explicit `[[Term]]` links open inline popovers or a searchable sidebar with diagrams, tables, code, and media. The build warns when a quiz tests a term before the course teaches it.
-- **Multi-language courses.** One HTML file can bundle multiple languages from `locales/<code>/` with live in-place language switching, built-in English and Indonesian UI chrome, custom UI dictionaries, automatic RTL layout, and preserved progress across switches.
+- **Multi-language courses.** One HTML file can bundle multiple languages from `locales/<code>/` with live in-place language switching, built-in English UI chrome, localized UI dictionaries for any other language, automatic RTL layout, and preserved progress across switches.
 - **Offline persistence and navigation.** Inline fallback styles and bundled `@ui-sdk` runtime keep exported files working offline over `file://`. Progress saves locally after every card, transfers via a copyable progress code, supports confirmed resets, keeps **Back** inside lessons ungraded, returns to the map on browser Back, and highlights every code snippet and command.
 
 ### Card types
@@ -56,7 +56,7 @@ Open your AI agent and ask for a course on whatever you want to learn:
 
 > Make me a course on behavioral economics, from basics to real decisions.
 
-It works for any subject ("Teach me how memory works as fun lessons"), a PDF or book ("Turn this handbook into an interactive course"), a library ("Make me a course on the public API of this package"), a codebase ("Make me a course on this repo so I can start contributing"), or a bilingual course ("Make me a bilingual English and Indonesian course on distributed systems with interactive diagrams").
+It works for any subject ("Teach me how memory works as fun lessons"), a PDF or book ("Turn this handbook into an interactive course"), a library ("Make me a course on the public API of this package"), a codebase ("Make me a course on this repo so I can start contributing"), or a bilingual course ("Make me a bilingual English and Spanish course on distributed systems with interactive diagrams").
 
 The agent then:
 
@@ -90,8 +90,8 @@ A course folder contains `course.json`, `syllabus.md`, one file per unit in `les
 
 ```sh
 node skills/create-fun-lessons/scripts/lessons.mjs init path/to/course [--from page.html] [--repo path/to/repo]
-node skills/create-fun-lessons/scripts/lessons.mjs i18n-init path/to/course id --label "Bahasa Indonesia"
-node skills/create-fun-lessons/scripts/lessons.mjs check path/to/course [u2] [--locale id]
+node skills/create-fun-lessons/scripts/lessons.mjs i18n-init path/to/course es --label "Español"
+node skills/create-fun-lessons/scripts/lessons.mjs check path/to/course [u2] [--locale es]
 node skills/create-fun-lessons/scripts/lessons.mjs build path/to/course [--repo path/to/repo]
 node skills/create-fun-lessons/scripts/lessons.mjs selfcheck path/to/course
 ```
@@ -120,7 +120,7 @@ skills/create-fun-lessons/
   template.html            offline course engine with bundled @ui-sdk runtime and fallback CSS
   scripts/lessons.mjs      init, i18n-init, check, build, and selfcheck CLI
   scripts/schema.mjs       card, visual, playground, glossary, and locale parity validation
-  scripts/i18n.mjs         built-in EN/ID UI chrome packs, RTL detection, and locale helpers
+  scripts/i18n.mjs         built-in English UI chrome, UI dictionary validation, RTL detection, and locale helpers
   scripts/selfcheck.mjs    headless Chrome 400px multi-locale course verifier
   scripts/check.mjs        static verifier for a built HTML page and syllabus.md
 scripts/                   build script and entrypoints that bundle @ui-sdk into template.html

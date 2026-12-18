@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { UI_EN } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { TEST_UI_ID } from '../fixtures/ui-id.mjs'
 import { VIEWPORTS, encodeVizFigure, mountCard, mountCourse } from './harness.mjs'
 
 describe('lesson card components', () => {
@@ -629,7 +630,7 @@ describe('lesson card components', () => {
           { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
           { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
         ],
-        ui: { id: UI_ID, en: UI_EN },
+        ui: { id: TEST_UI_ID, en: UI_EN },
         content: {
           en: {
             course: { title: 'Logic', logoHtml: '<span>Logic</span>', heading: 'Logic', subtitle: 'Bits' },

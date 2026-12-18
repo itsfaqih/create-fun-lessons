@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { UI_EN } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { TEST_UI_ID } from '../fixtures/ui-id.mjs'
 import { VIEWPORTS, mountCard, mountCourse, mountPlayground, mountViz } from './harness.mjs'
 
 describe('visual components and animations', () => {
@@ -358,7 +359,7 @@ describe('visual components and animations', () => {
         { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
         { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
       ],
-      ui: { id: UI_ID, en: UI_EN },
+      ui: { id: TEST_UI_ID, en: UI_EN },
       content: {
         en: {
           course: { title: 'Binary', logoHtml: '<span>Binary</span>', heading: 'Binary', subtitle: 'Bits' },
@@ -847,7 +848,7 @@ describe('visual components and animations', () => {
         { code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' },
         { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
       ],
-      ui: { id: UI_ID, en: UI_EN },
+      ui: { id: TEST_UI_ID, en: UI_EN },
       content: {
         en: {
           course: { title: 'Flow', logoHtml: '<span>Flow</span>', heading: 'Flow', subtitle: 'Nodes' },
@@ -1615,7 +1616,7 @@ describe('visual components and animations', () => {
     const i18nId = {
       defaultLocale: 'id',
       locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
-      ui: { id: UI_ID },
+      ui: { id: TEST_UI_ID },
     }
     const reducedId = await mountViz(
       { ...tourSpec, manualNote: undefined },

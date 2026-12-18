@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { UI_EN, UI_ID, resolveUiPack } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { UI_EN, resolveUiPack } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { TEST_UI_ID } from '../fixtures/ui-id.mjs'
 import { VIEWPORTS, encodeVizFigure, mountCourse } from './harness.mjs'
 
 function buildArUi() {
@@ -294,7 +295,7 @@ function buildMultilingualFixture({ includeArabic = false } = {}) {
   ]
   const ui = {
     en: resolveUiPack('en').ui,
-    id: resolveUiPack('id').ui,
+    id: resolveUiPack('id', TEST_UI_ID).ui,
   }
   const content = { id: idContent }
 
@@ -478,7 +479,7 @@ describe('i18n global language switching, state preservation, RTL, WebMCP, and l
       i18n: {
         defaultLocale: 'id',
         locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID', dir: 'ltr' }],
-        ui: { id: UI_ID },
+        ui: { id: TEST_UI_ID },
       },
     })
 

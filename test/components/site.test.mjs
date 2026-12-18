@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
 import { siteDistReady } from 'virtual:cfl-meta'
-import { UI_EN, UI_ID } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { UI_EN } from '../../skills/create-fun-lessons/scripts/i18n.mjs'
+import { TEST_UI_ID } from '../fixtures/ui-id.mjs'
 import { transitionTour } from '../../site/src/scripts/viz-tour.ts'
 import { VIEWPORTS, mountSite } from './harness.mjs'
 
@@ -857,13 +858,13 @@ describe.runIf(siteDistReady)('landing page components (site/dist)', () => {
     s.click(langBtn)
     await s.waitForFrame(2)
     expect(langBtn.dataset.locale).toBe('id')
-    expect(s.q('[data-how-i18n="glossary"]').textContent).toBe(UI_ID['shell.glossary'])
-    expect(s.q('[data-how-i18n="themeLight"]').textContent).toBe(UI_ID['theme.light'])
-    expect(s.q('[data-how-i18n="start"]').textContent).toBe(UI_ID['home.tagStart'])
-    expect(s.q('[data-how-i18n="navLearn"]').textContent).toBe(UI_ID['nav.learn'])
-    expect(s.q('[data-how-i18n="navReview"]').textContent).toBe(UI_ID['nav.review'])
-    expect(s.q('[data-how-i18n="navFlashcards"]').textContent).toBe(UI_ID['nav.flashcards'])
-    expect(s.q('[data-how-i18n="navPlayground"]').textContent).toBe(UI_ID['nav.playground'])
+    expect(s.q('[data-how-i18n="glossary"]').textContent).toBe(TEST_UI_ID['shell.glossary'])
+    expect(s.q('[data-how-i18n="themeLight"]').textContent).toBe(TEST_UI_ID['theme.light'])
+    expect(s.q('[data-how-i18n="start"]').textContent).toBe(TEST_UI_ID['home.tagStart'])
+    expect(s.q('[data-how-i18n="navLearn"]').textContent).toBe(TEST_UI_ID['nav.learn'])
+    expect(s.q('[data-how-i18n="navReview"]').textContent).toBe(TEST_UI_ID['nav.review'])
+    expect(s.q('[data-how-i18n="navFlashcards"]').textContent).toBe(TEST_UI_ID['nav.flashcards'])
+    expect(s.q('[data-how-i18n="navPlayground"]').textContent).toBe(TEST_UI_ID['nav.playground'])
     expect(progressBadge.textContent).toBe('2/4')
     expect(logo.scrollWidth).toBeLessThanOrEqual(logo.clientWidth + 1)
     expect(s.auditLayout()).toEqual([])

@@ -16,7 +16,7 @@ Build a single self-contained HTML course from Markdown/JSON files in a course f
    - **Knowledge level**: `Beginner` (teach terms, prerequisites, and basics from scratch), `Intermediate` (skip basics; focus on connections, tradeoffs, and usage), or `Master` (tight and skimmable; lead with architecture, invariants, edge cases, and gotchas).
    - **Scope**: boundaries (one feature vs surrounding app, or whole codebase vs selected areas).
    - **Depth**: **high-level** (principles, flows, design, behaviour) or **low-level** (code, files, APIs, implementation details).
-   - **Languages**: single language or multiple requested languages (such as English and Indonesian), plus the default language.
+   - **Languages**: single language or multiple languages, plus the default language (English by default).
 
    When the user is unsure of their level, asks for placement, or has uneven background across areas, ask 3 short diagnostic questions one at a time (easy, medium, hard) to calibrate per-unit depth; otherwise use their stated level.
 
@@ -63,9 +63,9 @@ Edit lesson files or `course.json`, then rebuild. To revise a pre-existing built
 ## Multi-language courses (i18n)
 
 - **Default language at root**: single-language courses and the default language of multi-language courses stay at the course root (`course.json`, `syllabus.md`, `lessons/*.md`, optional `playgrounds.md`).
-- **Single non-English course**: set `i18n` with one entry in `course.json` (matching `defaultLocale`) and omit `locales/`.
-- **Adding a language**: for a new course or an existing course (without moving root files or breaking saved progress), run `node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> <code> [--default <root-code>] [--label "<Autonym>"]` (pass `--default id` when upgrading an existing Indonesian-root course to add `en`). Translate `locales/<code>/course.json`, `locales/<code>/lessons/*.md`, and `locales/<code>/playgrounds.md` (when present), check that locale with `node <skill-dir>/scripts/lessons.mjs check <course-dir> --locale <code>`, then run `build` and `selfcheck`.
-- **UI chrome dictionaries**: built-in UI strings ship for `en` and `id`. Any other language needs a complete `"ui"` dictionary in `locales/<code>/course.json` (or `i18n.ui` in root `course.json` for a non-built-in default locale); `i18n-init` seeds those keys from English automatically.
+- **Single non-English course**: set `i18n` with one entry in `course.json` (matching `defaultLocale`), provide a complete `i18n.ui` dictionary, and omit `locales/`.
+- **Adding a language**: for a new or existing course (without moving root files or breaking saved progress), run `node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> <code> [--default <root-code>] [--label "<Autonym>"]` (pass `--default <root-code>` when upgrading a non-English root course). Translate `locales/<code>/course.json`, `locales/<code>/lessons/*.md`, and `locales/<code>/playgrounds.md` (when present), check that locale with `node <skill-dir>/scripts/lessons.mjs check <course-dir> --locale <code>`, then run `build` and `selfcheck`.
+- **UI chrome dictionaries**: English (`en`) is the sole built-in UI pack. Every other language needs a complete `"ui"` dictionary in `locales/<code>/course.json` (or `i18n.ui` in root `course.json` for a non-English default locale); `i18n-init` seeds those keys from English automatically.
 - See [`references/lessons.md`](references/lessons.md) for the `i18n` schema and strict cross-locale parity rules, and [`references/visuals.md`](references/visuals.md) for localizing diagrams and interactive visuals.
 
 ## Syllabus

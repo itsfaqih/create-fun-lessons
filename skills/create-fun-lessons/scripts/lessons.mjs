@@ -1463,10 +1463,12 @@ function i18nInit(dir, rawLocale, { defaultLocale: rawDefault, label, short, dir
   } else {
     nextLocales.push(newEntry)
   }
+  const seededDefaultUi = !findBuiltInUiPack(defCode) && !isPlainObj(existingI18n?.ui)
   const candidateI18n = {
     ...(isPlainObj(existingI18n) ? existingI18n : {}),
     defaultLocale: defCode,
     locales: nextLocales,
+    ...(seededDefaultUi ? { ui: { ...UI_EN } } : {}),
   }
   const { problems: cfgProblems } = normalizeI18nConfig(candidateI18n)
   if (cfgProblems.length) throw new Error(`invalid locale config:\n- ${cfgProblems.join('\n- ')}`)
@@ -1523,7 +1525,7 @@ function i18nInit(dir, rawLocale, { defaultLocale: rawDefault, label, short, dir
   if (playgroundsMd) writeFileSync(join(locDir, 'playgrounds.md'), playgroundsMd)
   for (const [id, text] of files) writeFileSync(join(locDir, 'lessons', `${id}.md`), text)
   writeFileSync(courseFile, JSON.stringify(updatedRoot, null, 2) + '\n')
-  return { code, locDir, lessons: lessonCount, files: files.size, hasPlaygrounds: !!playgroundsMd, hasBuiltIn }
+  return { code, defaultLocale: defCode, locDir, lessons: lessonCount, files: files.size, hasPlaygrounds: !!playgroundsMd, hasBuiltIn, seededDefaultUi }
 }
 
 
@@ -1548,6 +1550,7 @@ function main(argv) {
       const r = i18nInit(dir, ids[0], { defaultLocale, label, short, dir: textDir })
       console.log(`OK: scaffolded locale "${r.code}" in ${rel(r.locDir)} (${r.lessons} lesson(s) in ${r.files} unit file(s)${r.hasPlaygrounds ? ', plus playgrounds.md' : ''})`)
       if (!r.hasBuiltIn) console.log(`Locale "${r.code}" has no built-in UI pack; translate the "ui" keys in ${rel(join(r.locDir, 'course.json'))}.`)
+      if (r.seededDefaultUi) console.log(`Default locale "${r.defaultLocale}" has no built-in UI pack; translate the "i18n.ui" keys in ${rel(join(dir, 'course.json'))}.`)
     } catch (e) { console.error(e.message); process.exit(1) }
     return
   }

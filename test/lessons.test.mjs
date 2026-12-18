@@ -9,7 +9,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { loadPage } from '../skills/create-fun-lessons/scripts/check.mjs'
 import { selfcheck, resumeMatches, findChrome, chromeArgs, SCREEN } from '../skills/create-fun-lessons/scripts/selfcheck.mjs'
 import { ANIM_PRESETS, CODE_COLUMNS, analyzeGlossaryCoverage, validateCourse, validateLesson, validateLessonParity } from '../skills/create-fun-lessons/scripts/schema.mjs'
-import { UI_EN, UI_ID, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
+import { UI_EN, UI_PACKS, extractPlaceholders, formatUiMessage, normalizeI18nConfig, resolveUiPack } from '../skills/create-fun-lessons/scripts/i18n.mjs'
+import { TEST_UI_ID } from './fixtures/ui-id.mjs'
 
 const SKILL = fileURLToPath(new URL('../skills/create-fun-lessons/', import.meta.url))
 const LESSONS = join(SKILL, 'scripts/lessons.mjs')
@@ -5867,7 +5868,7 @@ test('built index.html embeds offline <script data-ui-sdk>, exposes window.agent
   })
 })
 
-function makeBilingualCourse(dir, { enUi, idUi, extraLocales = [] } = {}) {
+function makeBilingualCourse(dir, { enUi, idUi = TEST_UI_ID, extraLocales = [] } = {}) {
   mkdirSync(join(dir, 'lessons'), { recursive: true })
   mkdirSync(join(dir, 'locales/id/lessons'), { recursive: true })
   const locales = [
@@ -6077,17 +6078,9 @@ function makeBilingualCourse(dir, { enUi, idUi, extraLocales = [] } = {}) {
   ].join('\n'))
 }
 
-test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, formatUiMessage, normalizeI18nConfig, and resolveUiPack', () => {
+test('i18n registry invariants: English-only built-in pack, template.html UI_DEFAULT sync, formatUiMessage, normalizeI18nConfig, and resolveUiPack', () => {
   const enKeys = Object.keys(UI_EN).sort()
-  const idKeys = Object.keys(UI_ID).sort()
-  assert.deepEqual(idKeys, enKeys)
-  for (const k of enKeys) {
-    assert.deepEqual(
-      extractPlaceholders(UI_ID[k]),
-      extractPlaceholders(UI_EN[k]),
-      `placeholder parity mismatch for UI key "${k}"`,
-    )
-  }
+  assert.deepEqual(Object.keys(UI_PACKS), ['en'])
 
   const tmpl = readFileSync(TEMPLATE, 'utf8')
   const uiBlock = tmpl.match(/\/\* ===== UI DEFAULT ===== \*\/([\s\S]*?)\/\* ===== END UI DEFAULT ===== \*\//)?.[1]
@@ -6098,13 +6091,13 @@ test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, for
   assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 1 }), '1 lesson')
   assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 0 }), '0 lessons')
   assert.equal(formatUiMessage(UI_EN, UI_EN, 'en', 'home.lessonCount', { n: 4 }), '4 lessons')
-  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 1 }), '1 pelajaran')
-  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 5 }), '5 pelajaran')
+  assert.equal(formatUiMessage(TEST_UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 1 }), '1 pelajaran')
+  assert.equal(formatUiMessage(TEST_UI_ID, UI_EN, 'id', 'home.lessonCount', { n: 5 }), '5 pelajaran')
   const withZero = { 'test.items': { zero: 'No items', one: '{n} item', other: '{n} items' } }
   assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 0 }), 'No items')
   assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 1 }), '1 item')
   assert.equal(formatUiMessage(withZero, UI_EN, 'en', 'test.items', { n: 3 }), '3 items')
-  assert.equal(formatUiMessage(UI_ID, UI_EN, 'id', 'lesson.srNextReview', { n: 3, box: 2 }), 'Ulasan berikutnya dalam 3 hari (Kotak 2).')
+  assert.equal(formatUiMessage(TEST_UI_ID, UI_EN, 'id', 'lesson.srNextReview', { n: 3, box: 2 }), 'Ulasan berikutnya dalam 3 hari (Kotak 2).')
   assert.equal(formatUiMessage({}, UI_EN, 'en', 'shell.glossary'), 'Glossary')
   assert.equal(formatUiMessage({}, {}, 'en', 'missing.key'), 'missing.key')
 
@@ -6113,7 +6106,7 @@ test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, for
     defaultLocale: 'EN',
     locales: [
       { code: 'EN', label: 'English' },
-      { code: 'id-ID', label: 'Bahasa Indonesia', short: 'idn' },
+      { code: 'es-MX', label: 'Español', short: 'esmx' },
       { code: 'ar', label: 'العربية' },
     ],
   })
@@ -6122,10 +6115,16 @@ test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, for
     defaultLocale: 'en',
     locales: [
       { code: 'en', label: 'English', short: 'EN', dir: 'ltr' },
-      { code: 'id-id', label: 'Bahasa Indonesia', short: 'IDN', dir: 'ltr' },
+      { code: 'es-mx', label: 'Español', short: 'ESMX', dir: 'ltr' },
       { code: 'ar', label: 'العربية', short: 'AR', dir: 'rtl' },
     ],
   })
+
+  const nonEnDefaultMissingUi = normalizeI18nConfig({
+    defaultLocale: 'id',
+    locales: [{ code: 'id', label: 'Bahasa Indonesia' }],
+  })
+  assert.ok(nonEnDefaultMissingUi.problems.some(p => /locale "id" has no built-in UI pack/.test(p)))
 
   const badCfg = normalizeI18nConfig({
     defaultLocale: 'fr',
@@ -6145,13 +6144,12 @@ test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, for
   assert.ok(badCfg.problems.some(p => /defaultLocale "fr" is not listed/.test(p)))
 
   assert.deepEqual(resolveUiPack('en').problems, [])
-  assert.deepEqual(resolveUiPack('id').problems, [])
-  const regional = resolveUiPack('id-ID', { 'shell.glossary': 'Daftar Istilah' })
+  const regional = resolveUiPack('en-GB', { 'shell.glossary': 'Word list' })
   assert.deepEqual(regional.problems, [])
-  assert.equal(regional.ui['shell.glossary'], 'Daftar Istilah')
-  assert.equal(regional.ui['nav.learn'], UI_ID['nav.learn'])
+  assert.equal(regional.ui['shell.glossary'], 'Word list')
+  assert.equal(regional.ui['nav.learn'], UI_EN['nav.learn'])
 
-  const badOverrides = resolveUiPack('id', {
+  const badOverrides = resolveUiPack('en', {
     'no.such.key': 'x',
     'home.lessonsDone': 'Only {done} here',
     'home.unitCount': { one: '{n} unit', bogus: '{n} units' },
@@ -6161,12 +6159,13 @@ test('i18n registry invariants: UI_ID parity, template.html UI_DEFAULT sync, for
   assert.ok(badOverrides.problems.some(p => /home\.unitCount.*\.bogus is not a valid plural category/.test(p)))
   assert.ok(badOverrides.problems.some(p => /home\.unitCount.*must include a non-empty "other" form/.test(p)))
 
-  for (const code of ['fr', 'ja']) {
+  for (const code of ['id', 'fr', 'ja']) {
     const missing = resolveUiPack(code, { 'shell.glossary': 'Lexique' })
     assert.ok(missing.problems.some(p => new RegExp(`locale "${code}" has no built-in UI pack.*missing ${enKeys.length - 1}`).test(p)))
   }
   const fullFr = Object.fromEntries(enKeys.map(k => [k, UI_EN[k]]))
   assert.deepEqual(resolveUiPack('fr', fullFr).problems, [])
+  assert.deepEqual(resolveUiPack('id', TEST_UI_ID).problems, [])
 })
 
 test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-English, bilingual check/build/idempotency, and 3-locale courses', () => {
@@ -6178,12 +6177,13 @@ test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-E
   assert.doesNotMatch(singleHtml, /\bconst I18N\b/)
   assert.equal(pageData(join(single.dir, 'index.html')).I18N, null)
 
-  // i18n-init scaffolds built-in id (without covers:) and custom ja (with full ui map), refuses overwrite
+  // i18n-init scaffolds non-English locales (with seeded ui map, without covers:), refuses overwrite
   const root = tmp(), dir = join(root, 'course')
   makePlaygroundCourse(dir, { playgroundsMd: ALL_KINDS_PLAYGROUNDS_MD })
   const initId = lessons(root, 'i18n-init', 'course', 'id', '--label', 'Bahasa Indonesia')
   assert.equal(initId.code, 0, initId.out)
   assert.match(initId.out, /OK: scaffolded locale "id".*plus playgrounds\.md/)
+  assert.match(initId.out, /no built-in UI pack; translate the "ui" keys/)
   const rootCfg = JSON.parse(read(dir, 'course.json'))
   assert.equal(rootCfg.i18n.defaultLocale, 'en')
   assert.deepEqual(rootCfg.i18n.locales.map(l => [l.code, l.label, l.short]), [
@@ -6191,7 +6191,7 @@ test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-E
     ['id', 'Bahasa Indonesia', 'ID'],
   ])
   const idCfg = JSON.parse(read(dir, 'locales/id/course.json'))
-  assert.equal(idCfg.ui, undefined)
+  assert.deepEqual(Object.keys(idCfg.ui).sort(), Object.keys(UI_EN).sort())
   assert.ok(idCfg.units.u1.title)
   assert.ok(existsSync(join(dir, 'locales/id/playgrounds.md')))
   assert.doesNotMatch(read(dir, 'locales/id/lessons/u1.md'), /^covers:/m)
@@ -6210,18 +6210,21 @@ test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-E
   const jaCfg = JSON.parse(read(dir, 'locales/ja/course.json'))
   assert.deepEqual(Object.keys(jaCfg.ui).sort(), Object.keys(UI_EN).sort())
 
-  // Upgrading a non-English root course via --default id scaffolds locales/en/ cleanly
-  const idRootCourse = freshCourse()
-  const initEnFromId = lessons(idRootCourse.root, 'i18n-init', 'course', 'en', '--default', 'id')
-  assert.equal(initEnFromId.code, 0, initEnFromId.out)
-  const idRootCfg = JSON.parse(read(idRootCourse.dir, 'course.json'))
-  assert.equal(idRootCfg.i18n.defaultLocale, 'id')
-  assert.deepEqual(idRootCfg.i18n.locales.map(l => [l.code, l.label, l.short]), [
-    ['id', 'Bahasa Indonesia', 'ID'],
+  // Upgrading any non-English root course via --default <code > seeds root i18n.ui and scaffolds locales/en/ cleanly
+  const esRootCourse = freshCourse()
+  const initEnFromEs = lessons(esRootCourse.root, 'i18n-init', 'course', 'en', '--default', 'es')
+  assert.equal(initEnFromEs.code, 0, initEnFromEs.out)
+  assert.match(initEnFromEs.out, /Default locale "es" has no built-in UI pack; translate the "i18n\.ui" keys/)
+  const esRootCfg = JSON.parse(read(esRootCourse.dir, 'course.json'))
+  assert.equal(esRootCfg.i18n.defaultLocale, 'es')
+  assert.deepEqual(Object.keys(esRootCfg.i18n.ui).sort(), Object.keys(UI_EN).sort())
+  assert.deepEqual(esRootCfg.i18n.locales.map(l => [l.code, l.label, l.short]), [
+    ['es', 'Español', 'ES'],
     ['en', 'English', 'EN'],
   ])
-  assert.ok(existsSync(join(idRootCourse.dir, 'locales/en/course.json')))
-  assert.equal(lessons(idRootCourse.root, 'build', 'course').code, 0)
+  const enSecCfg = JSON.parse(read(esRootCourse.dir, 'locales/en/course.json'))
+  assert.equal(enSecCfg.ui, undefined)
+  assert.equal(lessons(esRootCourse.root, 'build', 'course').code, 0)
 
   // Monolingual non-English course (defaultLocale: "id", single locale, no locales/ folder)
   const monoDir = join(root, 'mono-id')
@@ -6238,6 +6241,7 @@ test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-E
     i18n: {
       defaultLocale: 'id',
       locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
+      ui: TEST_UI_ID,
     },
     units: [{ id: 'u1', title: 'Unit 1', blurb: 'Dasar bit.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
   }, null, 2) + '\n')
@@ -6272,7 +6276,7 @@ test('i18n CLI workflows: single-language omission, i18n-init, monolingual non-E
   assert.match(monoHtml, /<html lang="id" dir="ltr">/)
   const monoData = pageData(join(monoDir, 'index.html'))
   assert.equal(monoData.I18N.defaultLocale, 'id')
-  assert.deepEqual(monoData.I18N.ui.id, UI_ID)
+  assert.deepEqual(monoData.I18N.ui.id, TEST_UI_ID)
   assert.deepEqual(monoData.I18N.content, {})
   assert.equal(run(root, CHECK, 'mono-id/index.html').code, 0)
 
@@ -6496,9 +6500,10 @@ for (const [name, mutate] of i18nParityBroken) {
 
 test('init --from losslessly round-trips multi-locale built HTML including playgrounds, flashcards, terms, and custom ui overrides', () => {
   const root = tmp(), dir = join(root, 'course')
+  const customIdUi = { ...TEST_UI_ID, 'home.tagStart': 'Ayo mulai' }
   makeBilingualCourse(dir, {
     enUi: { 'home.tagStart': 'Begin' },
-    idUi: { 'home.tagStart': 'Ayo mulai' },
+    idUi: customIdUi,
   })
   const built = lessons(root, 'build', 'course')
   assert.equal(built.code, 0, built.out)
@@ -6512,7 +6517,7 @@ test('init --from losslessly round-trips multi-locale built HTML including playg
   const reRootCfg = JSON.parse(read(root, 'reimported/course.json'))
   assert.deepEqual(reRootCfg.i18n.ui, { 'home.tagStart': 'Begin' })
   const reIdCfg = JSON.parse(read(root, 'reimported/locales/id/course.json'))
-  assert.deepEqual(reIdCfg.ui, { 'home.tagStart': 'Ayo mulai' })
+  assert.deepEqual(reIdCfg.ui, customIdUi)
   assert.ok(existsSync(join(root, 'reimported/locales/id/playgrounds.md')))
 
   const rebuilt = lessons(root, 'build', 'reimported')
@@ -6573,6 +6578,7 @@ test('i18n selfcheck and live CDP language switching pass on bilingual en+id and
     i18n: {
       defaultLocale: 'id',
       locales: [{ code: 'id', label: 'Bahasa Indonesia', short: 'ID' }],
+      ui: TEST_UI_ID,
     },
     units: [{ id: 'u1', title: 'Dasar Bit', blurb: 'Cara bit bekerja.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1'] }],
   }, null, 2) + '\n')
@@ -6676,6 +6682,7 @@ test('lessons.mjs and schema validate 4-bit param toggles, {expr} templates, tog
         { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
         { code: 'en', label: 'English', short: 'EN' },
       ],
+      ui: TEST_UI_ID,
     },
     units: [{ id: 'u1', title: 'Bit dan Gerbang', blurb: 'Dasar biner.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
   }, null, 2) + '\n')
@@ -6941,6 +6948,7 @@ test('selfcheck passes bilingual 4-bit toggle + cloze FLIP course at 400px and f
         { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
         { code: 'en', label: 'English', short: 'EN' },
       ],
+      ui: TEST_UI_ID,
     },
     units: [{ id: 'u1', title: 'Bit', blurb: 'Sakelar.', color: '#1f9d6b', dark: '#157a52', lessons: ['u1l1', 'u1l2'] }],
   }, null, 2) + '\n')
@@ -7252,7 +7260,6 @@ test('selfcheck fails on low-resting-opacity SVG text and inert custom param con
 
 test('directed flow attributes (data-flow and edge flow) validate in schema, round-trip through init --from, pass selfcheck, and sync viz.resetView i18n', async t => {
   assert.equal(UI_EN['viz.resetView'], 'Reset view')
-  assert.equal(UI_ID['viz.resetView'], 'Reset posisi')
   assert.match(readFileSync(TEMPLATE, 'utf8'), /"viz\.resetView"\s*:\s*"Reset view"/)
 
   const root = tmp()
@@ -7512,6 +7519,7 @@ test('viz-cards HTML stages compile, round-trip through init --from, validate sc
     heading: 'Kartu bit fleksibel',
     subtitle: 'Tahap HTML .viz-cards responsif.',
     units: { u1: { title: 'Bit', blurb: 'Bobot.' } },
+    ui: TEST_UI_ID,
   }, null, 2) + '\n')
   writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| Bit cards | `references/visuals.md` | |\n')
 
@@ -7750,12 +7758,6 @@ test('param guided tour validates schema, compiles inline markdown/glossary link
   assert.equal(UI_EN['viz.tourPlay'], 'Play guided tour')
   assert.equal(UI_EN['viz.tourPause'], 'Pause guided tour')
   assert.ok(typeof UI_EN['viz.tourManualNote'] === 'string' && UI_EN['viz.tourManualNote'].length > 10)
-  assert.equal(UI_ID['viz.tourAuto'], 'Otomatis · {n} / {total}')
-  assert.equal(UI_ID['viz.tourPaused'], 'Dijeda · {n} / {total}')
-  assert.equal(UI_ID['viz.tourManual'], 'Kontrolmu')
-  assert.equal(UI_ID['viz.tourPlay'], 'Putar tur otomatis')
-  assert.equal(UI_ID['viz.tourPause'], 'Jeda tur otomatis')
-  assert.equal(UI_ID['viz.tourManualNote'], 'Ubah kontrol di bawah sesukamu, atau ketuk tombol putar untuk melihat tur otomatis.')
 
   const andSvg = [
     '<svg viewBox="0 0 380 96" role="img" aria-label="Two input pins A and B driving an AND gate to output Y">',
@@ -7899,6 +7901,7 @@ test('param guided tour validates schema, compiles inline markdown/glossary link
     heading: 'Tur otomatis diagram',
     subtitle: 'Tur sakelar terpandu dengan kendali langsung.',
     units: { u1: { title: 'Gerbang', blurb: 'Sakelar AND.' } },
+    ui: TEST_UI_ID,
   }, null, 2) + '\n')
   writeFileSync(join(dir, 'syllabus.md'), '| Area | Sources | Lessons |\n|---|---|---|\n| AND gate | `and-spec` | |\n')
 
@@ -8038,7 +8041,6 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
     'lesson.revealCorrectMatches',
   ]) {
     assert.ok(Object.prototype.hasOwnProperty.call(UI_EN, key), `UI_EN missing ${key}`)
-    assert.ok(Object.prototype.hasOwnProperty.call(UI_ID, key), `UI_ID missing ${key}`)
   }
   assert.equal(
     formatUiMessage(UI_EN, UI_EN, 'en', 'lesson.matchExpectSpare', { count: 3, n: 1 }),
@@ -8049,7 +8051,7 @@ test('match cards: parsing pairs/extra with inline :: in backticks, schema error
     'Match all 3 items; 2 items on the other side are spare. Tap a paired card to unpair it.',
   )
   assert.equal(
-    formatUiMessage(UI_ID, UI_EN, 'id', 'lesson.matchExpectSpare', { count: 3, n: 2 }),
+    formatUiMessage(TEST_UI_ID, UI_EN, 'id', 'lesson.matchExpectSpare', { count: 3, n: 2 }),
     'Pasangkan semua 3 item; ada 2 item pengecoh di sisi lain. Ketuk kartu terpasang untuk melepasnya.',
   )
 

@@ -480,33 +480,33 @@ Add an `i18n` object to root `course.json`. Keep `lang` and `languages` strictly
   "defaultLocale": "en",
   "locales": [
     { "code": "en", "label": "English", "short": "EN" },
-    { "code": "id", "label": "Bahasa Indonesia", "short": "ID" }
+    { "code": "es", "label": "Español", "short": "ES" }
   ]
 }
 ```
 
 - `defaultLocale`: lowercase BCP 47 tag matching one entry in `locales`.
 - `locales`: ordered array of `{ code, label, short?, dir? }` objects:
-  - `code`: lowercase BCP 47 language tag (`en`, `id`, `pt-br`).
-  - `label`: autonym displayed in the language switcher and picker (`English`, `Bahasa Indonesia`, `Español`).
+  - `code`: lowercase BCP 47 language tag (`en`, `es`, `pt-br`).
+  - `label`: autonym displayed in the language switcher and picker (`English`, `Español`, `日本語`).
   - `short` (optional): 1–4 character uppercase badge shown on the topbar button (defaults to the primary subtag, up to 4 characters).
   - `dir` (optional): `"ltr"` or `"rtl"` (defaults to `"rtl"` for `ar`, `fa`, `he`, `iw`, `ps`, `sd`, `ug`, `ur`, `yi`, and `"ltr"` otherwise).
-- `ui` (optional, root `course.json` only): UI chrome string overrides for `defaultLocale`. Built-in UI packs ship in `scripts/i18n.mjs` for `en` and `id` (matched by exact tag or primary subtag). For any other default locale, `i18n.ui` must provide every key from `UI_EN` in `scripts/i18n.mjs` with matching `{placeholder}` names and valid `Intl.PluralRules` plural objects (`zero`, `one`, `two`, `few`, `many`, `other`, always including `other`).
-- **Monolingual non-English courses**: list a single locale in `i18n.locales` matching `defaultLocale` and omit `locales/`.
+- `ui` (optional for English, required for any other default locale; root `course.json` only): UI chrome dictionary for `defaultLocale`. English (`en`, matched by exact tag or primary subtag such as `en-gb`) is the sole built-in UI pack in `scripts/i18n.mjs`. For any other default locale, `i18n.ui` must provide every key from `UI_EN` in `scripts/i18n.mjs` with matching `{placeholder}` names and valid `Intl.PluralRules` plural objects (`zero`, `one`, `two`, `few`, `many`, `other`, always including `other`).
+- **Monolingual non-English courses**: list a single locale in `i18n.locales` matching `defaultLocale`, provide `i18n.ui`, and omit `locales/`.
 
 ### Secondary locale layout (`locales/<code>/`)
 
 Store each non-default locale in `locales/<code>/`:
 
 ```text
-locales/id/
-  course.json       localized title, logoHtml, heading, subtitle, units, and optional ui
+locales/es/
+  course.json       localized title, logoHtml, heading, subtitle, units, and ui
   lessons/u1.md     translated unit files with matching id: lines and no covers:
   playgrounds.md    required if and only if root has playgrounds.md
 ```
 
 - **`locales/<defaultLocale>/` is forbidden**: `build` rejects it because the default locale lives at the course root.
-- **`locales/<code>/course.json` allowlist**: accepts only `title`, `logoHtml`, `heading`, `subtitle`, `units` (an object mapping each root unit `id` to `{ "title": "...", "blurb": "..." }`), and optional `ui` (UI chrome overrides, or a full dictionary when `<code>` has no built-in pack). Structural fields (`storageKey`, `homeUrl`, `lang`, `languages`, `repo`, `i18n`, unit `color`/`dark`/`lessons`) belong only in root `course.json`.
+- **`locales/<code>/course.json` allowlist**: accepts only `title`, `logoHtml`, `heading`, `subtitle`, `units` (an object mapping each root unit `id` to `{ "title": "...", "blurb": "..." }`), and `ui` (optional overrides for `en*`; required full dictionary for every other language). Structural fields (`storageKey`, `homeUrl`, `lang`, `languages`, `repo`, `i18n`, unit `color`/`dark`/`lessons`) belong only in root `course.json`.
 - **`locales/<code>/lessons/*.md`**: keep the exact lesson `id:` lines from root. Omit `covers:` because `syllabus.md` coverage lives on root lessons (`build` rejects `covers:` in secondary locales).
 - **`locales/<code>/playgrounds.md`**: include it if and only if the course root has `playgrounds.md` (`build` rejects missing or extra `playgrounds.md` files).
 
@@ -514,13 +514,13 @@ locales/id/
 
 ```sh
 # Add a new locale to a course and scaffold locales/<code>/ from root files
-node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> id --label "Bahasa Indonesia"
-node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> en --default id --label "English"
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> es --label "Español"
+node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> en --default es --label "English"
 node <skill-dir>/scripts/lessons.mjs i18n-init <course-dir> ar --label "العربية" --short AR --dir rtl
 
 # Validate one locale (or specific units/lessons in that locale) against root parity
-node <skill-dir>/scripts/lessons.mjs check <course-dir> --locale id
-node <skill-dir>/scripts/lessons.mjs check <course-dir> u1 --locale id
+node <skill-dir>/scripts/lessons.mjs check <course-dir> --locale es
+node <skill-dir>/scripts/lessons.mjs check <course-dir> u1 --locale es
 
 # Validate all locales, build index.html, and run multi-locale browser self-checks
 node <skill-dir>/scripts/lessons.mjs build <course-dir>
@@ -530,7 +530,7 @@ node <skill-dir>/scripts/lessons.mjs selfcheck <course-dir>
 node <skill-dir>/scripts/lessons.mjs init <course-dir> --from <page.html>
 ```
 
-`i18n-init` updates root `course.json`, copies root lessons (without `covers:`) and `playgrounds.md` into `locales/<code>/`, seeds `"ui"` from `UI_EN` when no built-in pack exists, and refuses to overwrite existing files. `init --from` round-trips all embedded locales and preserves custom `ui` overrides.
+`i18n-init` updates root `course.json`, copies root lessons (without `covers:`) and `playgrounds.md` into `locales/<code>/`, seeds `"ui"` from `UI_EN` for any non-English locale (including `i18n.ui` in root `course.json` when upgrading a non-English root course with `--default <root-code>`), and refuses to overwrite existing files. `init --from` round-trips all embedded locales and preserves custom `ui` dictionaries.
 
 ### Structural parity rules
 
